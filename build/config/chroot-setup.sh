@@ -275,9 +275,10 @@ rm -rf /tmp/axon-gaming-debs
 
 if [[ "${EDITION}" == "nvidia" ]]; then
     # The driver is the whole point of this edition: fail the build if it is not there
-    dpkg -s axon-nvidia >/dev/null 2>&1 || { log "ERROR: axon-nvidia is not installed"; exit 1; }
-    dpkg -s libnvidia-gl-595:i386 >/dev/null 2>&1 \
-        || { log "ERROR: 32-bit NVIDIA GL libraries (needed by Steam) are missing"; exit 1; }
+    # and loads on the kernel the ISO boots (a lagging NVIDIA module build means a desktop
+    # with no driver, so this stops the build instead).
+    bash "${SRC}/build/config/verify-nvidia.sh" "$(iso_kernel_version)" \
+        || { log "ERROR: the NVIDIA driver will not load on the ISO kernel"; exit 1; }
 fi
 
 # The live-session installer stays out of the package: the install engine

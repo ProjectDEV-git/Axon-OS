@@ -38,6 +38,12 @@ except ImportError:
         return text
 
 
+try:
+    import nvidia_kernel_guard
+except ImportError:
+    nvidia_kernel_guard = None  # type: ignore[assignment]
+
+
 # ---------------------------------------------------------------------------
 # Logging — use the shared Axon logger when available, otherwise stdlib
 # ---------------------------------------------------------------------------
@@ -230,6 +236,29 @@ def _print_error(message: str) -> None:
     print(f"{ERROR_PREFIX}{message}", flush=True)  # noqa: T201
 
 
+def _upgrade_with_nvidia_guard() -> bool:
+    """Run the APT upgrade, holding back a kernel whose NVIDIA modules are not published yet.
+
+    Without this, a kernel that reaches the archive before Ubuntu's prebuilt NVIDIA modules
+    for it is installed and booted with no driver. See services/nvidia_kernel_guard.py.
+    """
+    guard = nvidia_kernel_guard
+    if guard is None:
+        return _run_cmd_logged(APT_UPGRADE_CMD, extra_env={"DEBIAN_FRONTEND": "noninteractive"})
+    stale = guard.release()
+    if stale:
+        logger.info("Released kernel holds left by an earlier run: %s", " ".join(stale))
+    packages, reasons = guard.holds_needed()
+    for reason in reasons:
+        logger.warning("%s", reason)
+    held = guard.hold(packages) if packages else []
+    try:
+        return _run_cmd_logged(APT_UPGRADE_CMD, extra_env={"DEBIAN_FRONTEND": "noninteractive"})
+    finally:
+        if held:
+            guard.release()
+
+
 def run_headless_update(report_progress: bool = False) -> int:
     """Run the update pipeline as root.
 
@@ -261,7 +290,7 @@ def run_headless_update(report_progress: bool = False) -> int:
         return error("Failed to update package lists.")
 
     progress(0.50, "Phase 2 / 4", "Installing System Upgrades…")
-    if not _run_cmd_logged(APT_UPGRADE_CMD, extra_env={"DEBIAN_FRONTEND": "noninteractive"}):
+    if not _upgrade_with_nvidia_guard():
         return error("System package update failed.")
 
     progress(0.75, "Phase 3 / 4", "Updating Sandboxed Apps (Flatpak)…")

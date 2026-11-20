@@ -79,7 +79,9 @@ def test_chroot_setup_reads_the_edition_lists_and_fails_without_the_driver():
     text = (ROOT / "build" / "config" / "chroot-setup.sh").read_text()
     assert "build/package-lists/common.list" in text
     assert "build/package-lists/${EDITION}.list" in text
-    assert "dpkg -s axon-nvidia" in text and "libnvidia-gl-595:i386" in text
+    assert 'verify-nvidia.sh" "$(iso_kernel_version)"' in text, "driver checked on the ISO kernel"
+    verify = (ROOT / "build" / "config" / "verify-nvidia.sh").read_text()
+    assert "axon-nvidia is not installed" in verify and "libnvidia-gl-${BRANCH}:i386" in verify
     assert "snapd" in text and "language-pack-" in text, "slimming step"
     assert "rm -f /tmp/axon-gaming-debs/axon-nvidia_*.deb" in text, "standard edition has no driver"
 
