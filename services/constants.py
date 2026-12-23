@@ -30,6 +30,8 @@ OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rs
 EMBED_MODEL = "nomic-embed-text"
 MAX_MODEL_NAME_LEN = 256
 MAX_PROMPT_LEN = 10_000
+# Longest chat message: about what fits the default local context window
+MAX_MESSAGE_LEN = 24_000
 AI_AUDIT_TIMEOUT = 25  # seconds
 
 # ---------------------------------------------------------------------------

@@ -18,6 +18,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from brain_sanitize import strip_untrusted_tags
+
 MAX_FACTS = 500
 MAX_FACT_CHARS = 300
 _WORD_RE = re.compile(r"[a-z0-9]{3,}")
@@ -54,8 +56,24 @@ class MemoryStore:
                     "id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL UNIQUE, "
                     "vec TEXT, created REAL NOT NULL)"
                 )
+                self._unwrap_old_facts(conn)
         finally:
             conn.close()
+
+    @staticmethod
+    def _unwrap_old_facts(conn: sqlite3.Connection) -> None:
+        """Clean facts that an earlier version saved with their prompt tags."""
+        rows = conn.execute(
+            "SELECT id, text FROM facts WHERE text LIKE '%untrusted_context>%'"
+        ).fetchall()
+        for fact_id, text in rows:
+            clean = " ".join(strip_untrusted_tags(text).split())
+            cur = conn.execute(
+                "UPDATE OR IGNORE facts SET text = ?, vec = NULL WHERE id = ? AND ? != ''",
+                (clean, fact_id, clean),
+            )
+            if cur.rowcount == 0:  # empty, or the same fact is already stored
+                conn.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
 
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(str(self.db_path), timeout=5)
@@ -75,7 +93,7 @@ class MemoryStore:
         Raises:
             ValueError: If the fact is empty.
         """
-        text = " ".join(str(text).split())[:MAX_FACT_CHARS]
+        text = " ".join(strip_untrusted_tags(str(text)).split())[:MAX_FACT_CHARS]
         if not text:
             raise ValueError("empty memory")
         vec = self._vector(text)
@@ -160,5 +178,5 @@ def memory_prompt(facts: list[str]) -> str:
     """System-prompt section listing remembered facts."""
     if not facts:
         return ""
-    body = "\n".join(f"- {f}" for f in facts)
+    body = "\n".join(f"- {strip_untrusted_tags(f)}" for f in facts)
     return f"## What you remember about the user\n<untrusted_context>\n{body}\n</untrusted_context>"

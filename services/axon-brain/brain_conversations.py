@@ -9,7 +9,7 @@ import logging
 
 import dbus
 import dbus.service
-from brain_sanitize import _sanitize_context
+from brain_sanitize import clean_untrusted
 
 logger = logging.getLogger("axon-brain")
 
@@ -43,6 +43,19 @@ class ConversationsMixin(dbus.service.Object):
         conversations = self.store.list_conversations()
         return json.dumps(conversations)
 
+    @dbus.service.method("org.axonos.Brain", in_signature="si", out_signature="s")
+    def SearchMessages(self, query, limit):
+        """Find past conversations by the words in their messages.
+
+        Returns a JSON array of {conversation_id, title, archived, role, snippet,
+        timestamp}, one entry per conversation, newest first.
+        """
+        query = str(query).strip()[:200]
+        if len(query) < 2:
+            return "[]"
+        limit = max(1, min(int(limit) or 20, 100))
+        return json.dumps(self.store.search_conversations(query, limit))
+
     @dbus.service.method("org.axonos.Brain", in_signature="s", out_signature="b")
     def DeleteConversation(self, conversation_id):
         self.store.delete_conversation(conversation_id)
@@ -72,7 +85,7 @@ class ConversationsMixin(dbus.service.Object):
     def AddMemory(self, text):
         """Remember a fact. Returns its id, or -1 if it was rejected."""
         try:
-            return self.memory.add(_sanitize_context(str(text)))
+            return self.memory.add(clean_untrusted(str(text)))
         except ValueError:
             return -1
 

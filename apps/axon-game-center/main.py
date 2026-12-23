@@ -29,7 +29,7 @@ for _base in (Path(__file__).resolve().parents[2], Path(__file__).resolve().pare
         sys.path.insert(0, str(_base / "services"))
         sys.path.insert(0, str(_base / "services" / "axon-gaming"))
         break
-from catalog import CatalogError, driver_item, load_catalog
+from catalog import Catalog, CatalogError, Item, driver_item, load_catalog
 from i18n import _
 from ui import GameCenterWindow, inst, log
 
@@ -44,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def resolve_items(catalog, ids: list[str], presets: list[str]):
+def resolve_items(catalog: Catalog, ids: list[str], presets: list[str]) -> list[Item]:
     """Catalog items for ids and presets, in order, without repeats. Unknown names raise."""
     wanted: list[str] = []
     for preset in presets:
@@ -98,7 +98,7 @@ class GameCenterApp(Adw.Application):
         self._window.queue_install(items)
         return 0
 
-    def _install_in_background(self, items) -> None:
+    def _install_in_background(self, items: list[Item]) -> None:
         """Install with no window; one notification at the end."""
         self.hold()
         self._outstanding = {i.id for i in items}

@@ -10,10 +10,18 @@ the real hyphenated directories, letting the import system load submodules from
 them. It is import-only — no service is instantiated here.
 """
 
+import contextlib
+import importlib
 import os
 import sys
 import types
 from pathlib import Path
+
+# Some test modules put a stub in place of any `dbus` module that isn't loaded yet.
+# Load the real ones first, or the tests depend on the order they are collected in.
+for _name in ("dbus.mainloop.glib", "dbus.service"):
+    with contextlib.suppress(ImportError):  # dbus-python isn't installed everywhere
+        importlib.import_module(_name)
 
 # Tests never write the developer's real GSettings (accent colour, Shell keys)
 os.environ["GSETTINGS_BACKEND"] = "memory"

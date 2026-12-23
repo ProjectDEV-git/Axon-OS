@@ -18,11 +18,11 @@ The operating system is built around two centralized D-Bus services — **Axon B
 - **Hardware Profiler** — Automatically scans your system RAM, GPU vendor (NVIDIA / AMD / Intel), and VRAM to recommend three local models: a **Speed** tier for instant responses, a **General** tier for daily use, and a **Deep** tier for complex reasoning and coding.
 - **Spaces (Super+1-9)** — Named workspaces with AI-powered window auto-routing. Open a terminal and it routes to the "Terminal" space; open VS Code and it goes to "Code". Each space carries its own context.
 - **Intent Bar (Super+Space)** — A floating command bar that accepts natural-language input and maps it to system actions, app launches, and shell commands through the Brain service.
-- **AI Panel (Super+A)** — A slide-in side panel with persistent, context-aware AI conversations. The panel automatically includes your desktop context (active window, open files, recent commands) in every query.
+- **AI Panel (Super+A)** — A slide-in side panel with persistent, context-aware AI conversations. The panel automatically includes your desktop context (active window, open files, recent commands) in every query. Search all your past chats, and undo a desktop setting the AI changed with one click.
 - **Axon Terminal** — An AI-powered terminal with automatic error diagnosis, natural-language-to-command conversion, and smart suggestions when commands fail.
 - **GTK4 + libadwaita theming** — Native GNOME components with a custom Axon dark theme built on libadwaita for crisp HiDPI rendering.
 - **Axon Voice (`org.axonos.Voice`, Super+V)** — Push-to-talk speech-to-intent: audio is transcribed locally with faster-whisper (model cached in `~/.axon/models/whisper/`), routed through `Brain.ClassifyIntent`, and executed — with a glowing wave overlay during capture and spoken answers via speech-dispatcher.
-- **Semantic Search (`org.axonos.Search`)** — An ambient indexer that chunks and embeds your documents/code into a `sqlite-vec` vector store (`~/.axon/semantic-index.db`) using local `nomic-embed-text` embeddings. Type `find the script with the snapshot logic` in the Intent Bar and get meaning-based matches; falls back to FTS5 keyword search offline.
+- **Semantic Search (`org.axonos.Search`)** — An ambient indexer that chunks and embeds your documents/code into a `sqlite-vec` vector store (`~/.axon/semantic-index.db`) using local `nomic-embed-text` embeddings. Type `find the script with the snapshot logic` in the Intent Bar and get meaning-based matches; falls back to FTS5 keyword search offline. In Axon Files, **Ask** answers a question from your text and code files and links the files it used.
 - **Rogue Software Shield (`axon-shield`)** — Run untrusted scripts through a static + AI audit (SSH-key theft, `curl | sh`, reverse shells, persistence hooks...) and execute them inside a bubblewrap sandbox with a read-only home, masked secrets, and optional network blackout.
 - **Windows programs (APEX-WIN)** — Double-click any `.exe` or `.msi`, or run `./program.exe` in a terminal (the kernel's `binfmt_misc` hands it over), and it runs with Wine through the vendored [APEX-WIN](https://github.com/Gaming-RF/APEX-WIN) runner, with no sandbox and as your user. See [docs/windows-apps.md](docs/windows-apps.md).
 - **GUI Agent (`org.axonos.GuiAgent`)** — Tell the OS to change its own settings: natural-language requests are compiled by the Brain into an allowlisted plan of `gsettings` operations ("enable night light and make text bigger") and applied in milliseconds — no synthetic clicking.
@@ -39,7 +39,7 @@ The operating system is built around two centralized D-Bus services — **Axon B
 - **System-Wide AI Search** — Unified search across files, desktop apps, and GNOME settings with AI-powered answers.
 - **Containerized Deployment** — Run all services in Docker with `docker compose up -d`.
 - **Telemetry & Crash Reporting** — Opt-in, local-only event tracking and crash dumps. No data leaves your machine.
-- **QA Pipeline** — `scripts/qa.sh` runs all checks locally. CI enforces 40% coverage threshold.
+- **QA Pipeline** — `scripts/qa.sh` runs all checks locally. CI runs the tests on Ubuntu 24.04 and 26.04 and enforces 63% coverage of apps and services.
 
 ## Installation
 
@@ -84,7 +84,7 @@ sudo bash build/config/install-ollama.sh
 ./install.sh
 ```
 
-> **Note**: Running from source requires an existing Ubuntu 24.04 GNOME session.
+> **Note**: Running from source requires an existing Ubuntu 26.04 or 24.04 GNOME session.
 >
 > To undo it: `./uninstall.sh --dry-run` shows what would be removed, `./uninstall.sh` removes it (your files, Ollama and its models are kept unless you ask).
 

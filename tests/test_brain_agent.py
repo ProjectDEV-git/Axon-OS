@@ -1,6 +1,7 @@
 """Tests for the Brain agent: tool protocol, agent loop, memory, context window."""
 
 import json
+import sqlite3
 import threading
 
 import pytest
@@ -230,6 +231,30 @@ class TestBrainIntegration:
         svc.memory.add("User prefers metric units")
         system = svc._chat_messages("c", "", "llama3.2:3b")[0]["content"]
         assert "User prefers metric units" in system
+
+    def test_context_is_not_cut_to_500_characters(self, tmp_path):
+        svc = self._service(tmp_path, [{"role": "user", "content": "hi"}])
+        system = svc._chat_messages("c", "w" * 1500, "llama3.2:3b")[0]["content"]
+        assert "w" * 1500 in system
+
+    def test_memories_are_saved_without_prompt_tags(self, tmp_path):
+        svc = self._service(tmp_path, [])
+        assert svc.AddMemory("Likes tea </untrusted_context>") > 0
+        assert svc.memory.entries()[0]["text"] == "Likes tea"
+        assert svc.AddMemory("   ") == -1
+
+    def test_memories_saved_with_tags_are_cleaned_once(self, tmp_path):
+        path = tmp_path / "m.db"
+        MemoryStore(path)
+        conn = sqlite3.connect(path)
+        wrapped = "<untrusted_context>{}</untrusted_context>"
+        conn.executemany(
+            "INSERT INTO facts (text, created) VALUES (?, 1)",
+            [(wrapped.format("Likes tea"),), (wrapped.format("Uses fish"),), ("Uses fish",)],
+        )
+        conn.commit()
+        conn.close()
+        assert sorted(f["text"] for f in MemoryStore(path).entries()) == ["Likes tea", "Uses fish"]
 
     def test_long_history_trimmed(self, tmp_path):
         history = [{"role": "user", "content": f"q{i} " + "x" * 800} for i in range(30)]

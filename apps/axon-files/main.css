@@ -177,3 +177,25 @@
     background-color: @axon_accent;
     color: @axon_accent_fg;
 }
+
+/* Ask your files */
+.ask-view {
+    padding: 8px;
+}
+
+.ask-answer {
+    color: @axon_fg;
+}
+
+.ask-source {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid @axon_border;
+    background-color: @axon_surface;
+    background-image: none;
+    font-weight: normal;
+}
+
+.ask-source:hover {
+    background-color: @axon_surface_raised;
+}

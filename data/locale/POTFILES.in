@@ -11,6 +11,7 @@ services/axon-sandbox/shield.py
 
 # Python apps
 apps/axon-terminal/terminal.py
+apps/axon-files/ask_view.py
 apps/axon-files/ui.py
 apps/axon-settings/settings.py
 apps/axon-ai-panel/ui/panel.py

@@ -18,9 +18,14 @@ from brain_ollama import (
     _OLLAMA_LOAD_TIMEOUT,
     _ollama_error_message,
 )
-from brain_sanitize import _sanitize_context, _sanitize_output
-from constants import OLLAMA_BASE_URL
-from context_window import context_limit, fit_messages, summarize_dropped
+from brain_sanitize import (
+    CONVERSATION_PROMPT_LEN,
+    DESKTOP_CONTEXT_LEN,
+    _sanitize_context,
+    _sanitize_output,
+)
+from constants import MAX_MESSAGE_LEN, OLLAMA_BASE_URL
+from context_window import context_budget, fit_messages, local_num_ctx, summarize_dropped
 from memory import MemoryStore, memory_prompt
 from prompts import CHAT_SYSTEM_PROMPT
 from providers import ProviderError
@@ -32,10 +37,29 @@ logger = logging.getLogger("axon-brain")
 class GenerationMixin(dbus.service.Object):
     """D-Bus API for text generation and chat, plus the helpers that build prompts and run completions."""
 
-    @dbus.service.method("org.axonos.Brain", in_signature="sssb", out_signature="s")
+    @dbus.service.method(
+        "org.axonos.Brain",
+        in_signature="sssb",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
     @rate_limited(rate=100, window_seconds=60)
-    def Generate(self, prompt, context, model, stream):
+    def Generate(self, prompt, context, model, stream, ok=None, err=None):
         """Unified text generation interface. If streaming, returns a transaction ID."""
+        return self._reply(stream, lambda: self._generate(prompt, context, model, stream), ok, err)
+
+    def _reply(self, stream, fn, ok, err):
+        """Answer a call that waits for the model from a worker thread.
+
+        Starting a stream is quick, so it is answered at once: the caller must
+        get the transaction id before the first signal about it.
+        """
+        if not stream or ok is None:
+            return self.run_in_worker(fn, ok, err)
+        ok(fn())
+        return None
+
+    def _generate(self, prompt, context, model, stream):
         if not self._validate_prompt(str(prompt)):
             return json.dumps({"error": "invalid prompt (empty or too long)"})
         if model and not self._validate_model_name(str(model)):
@@ -47,24 +71,32 @@ class GenerationMixin(dbus.service.Object):
 
         system_prompt = ""
         if context:
-            system_prompt = (
-                f"Here is the user's desktop context:\n\n{_sanitize_context(str(context))}"
-            )
+            system_prompt = f"Here is the user's desktop context:\n\n{_sanitize_context(str(context), DESKTOP_CONTEXT_LEN)}"
 
         if stream:
-            tx_id = str(uuid.uuid4())
-            # FIX 4: Register transaction for cancellation support
-            cancel_flag = threading.Event()
-            with self._streams_lock:
-                self._active_streams[tx_id] = cancel_flag
-            threading.Thread(
-                target=self._do_generate_stream,
-                args=(tx_id, prompt, system_prompt, model),
-                daemon=True,
-            ).start()
-            return tx_id
-        else:
-            return self._do_generate_sync(prompt, system_prompt, model)
+            return self._start_stream(self._do_generate_stream, prompt, system_prompt, model)
+        return self._do_generate_sync(prompt, system_prompt, model)
+
+    def _start_stream(self, target, *args):
+        """Run ``target(tx_id, *args)`` in a worker; returns the new transaction id.
+
+        The client waits for GenerationCompleted, so an error that *target*
+        does not handle still ends the stream.
+        """
+        tx_id = str(uuid.uuid4())
+        # Registered before the thread starts, so CancelStream always finds it
+        with self._streams_lock:
+            self._active_streams[tx_id] = threading.Event()
+
+        def work():
+            try:
+                target(tx_id, *args)
+            except Exception as e:
+                logger.exception("Request %s failed: %s", tx_id, e)
+                self._fail_stream(tx_id, "The AI request failed")
+
+        self.spawn_worker(work)
+        return tx_id
 
     @dbus.service.method("org.axonos.Brain", in_signature="s", out_signature="b")
     def CancelStream(self, transaction_id: str) -> bool:
@@ -81,10 +113,37 @@ class GenerationMixin(dbus.service.Object):
             return True
         return False
 
-    @dbus.service.method("org.axonos.Brain", in_signature="ssssb", out_signature="s")
+    @staticmethod
+    def _message_error(message):
+        """Why *message* can't be sent, as a JSON error, or None if it can."""
+        if not str(message).strip():
+            return json.dumps({"error": "the message is empty"})
+        if len(str(message)) > MAX_MESSAGE_LEN:
+            return json.dumps(
+                {"error": f"the message is too long (over {MAX_MESSAGE_LEN:,} characters)"}
+            )
+        return None
+
+    @dbus.service.method(
+        "org.axonos.Brain",
+        in_signature="ssssb",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
     @rate_limited(rate=100, window_seconds=60)
-    def SendMessage(self, conversation_id, message, context, model, stream):
+    def SendMessage(self, conversation_id, message, context, model, stream, ok=None, err=None):
         """Persists user message and streams or blocks assistant reply with ambient context."""
+        return self._reply(
+            stream,
+            lambda: self._send_message(conversation_id, message, context, model, stream),
+            ok,
+            err,
+        )
+
+    def _send_message(self, conversation_id, message, context, model, stream):
+        error = self._message_error(message)
+        if error:
+            return error
         if model and not self._validate_model_name(str(model)):
             return json.dumps({"error": f"invalid model name: {model!r}"})
         self.store.add_message(conversation_id, "user", message)
@@ -95,21 +154,11 @@ class GenerationMixin(dbus.service.Object):
         model = self._game_mode_model(model)
 
         if stream:
-            tx_id = str(uuid.uuid4())
-            # FIX 4: Register transaction for cancellation support
-            cancel_flag = threading.Event()
-            with self._streams_lock:
-                self._active_streams[tx_id] = cancel_flag
-            threading.Thread(
-                target=self._do_chat_stream,
-                args=(tx_id, conversation_id, context, model),
-                daemon=True,
-            ).start()
-            return tx_id
-        else:
-            resp = self._do_chat_sync(conversation_id, context, model)
+            return self._start_stream(self._do_chat_stream, conversation_id, context, model)
+        resp, ok = self._do_chat_sync(conversation_id, context, model)
+        if ok:  # an error is not something the assistant said
             self.store.add_message(conversation_id, "assistant", resp)
-            return resp
+        return resp
 
     @dbus.service.method("org.axonos.Brain", in_signature="ssss", out_signature="s")
     @rate_limited(rate=60, window_seconds=60)
@@ -120,19 +169,16 @@ class GenerationMixin(dbus.service.Object):
         Returns a transaction id. Progress arrives as ToolCall signals, the
         answer as TokenGenerated, and the end as GenerationCompleted.
         """
+        error = self._message_error(message)
+        if error:
+            return error
         if model and not self._validate_model_name(str(model)):
             return json.dumps({"error": f"invalid model name: {model!r}"})
         self.store.add_message(conversation_id, "user", message)
         if not model:
             model, _reason = self.router.select_model(str(message), str(context), needs_tools=True)
         model = self._game_mode_model(self._local_name(str(model)))
-        tx_id = str(uuid.uuid4())
-        with self._streams_lock:
-            self._active_streams[tx_id] = threading.Event()
-        threading.Thread(
-            target=self._do_agent, args=(tx_id, conversation_id, context, model), daemon=True
-        ).start()
-        return tx_id
+        return self._start_stream(self._do_agent, conversation_id, context, model)
 
     @dbus.service.signal("org.axonos.Brain", signature="ss")
     def TokenGenerated(self, transaction_id, token):
@@ -148,6 +194,10 @@ class GenerationMixin(dbus.service.Object):
     def GenerationCompleted(self, transaction_id, success, error_msg):
         """Fires when stream finishes."""
         pass
+
+    def _ollama_options(self, model: str, **extra: Any) -> dict[str, Any]:
+        """Ollama ``options`` for *model*; ``num_ctx`` must match in every request."""
+        return {"num_ctx": local_num_ctx(model, getattr(self, "config", None)), **extra}
 
     def _complete(
         self,
@@ -167,18 +217,23 @@ class GenerationMixin(dbus.service.Object):
             )
             return _sanitize_output("".join(chunks))
         model = self._resolve_local_model(model)
-        payload: dict[str, Any] = {"model": model, "prompt": prompt, "stream": False}
+        extra = {} if temperature is None else {"temperature": temperature}
+        payload: dict[str, Any] = {
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "options": self._ollama_options(model, **extra),
+        }
         if system:
             payload["system"] = system
-        if temperature is not None:
-            payload["options"] = {"temperature": temperature}
         with self._http_post(f"{OLLAMA_BASE_URL}/api/generate", payload, timeout=timeout) as resp:
             data = json.loads(resp.read().decode())
             return _sanitize_output(data.get("response", ""))
 
     def _ollama_stream(self, path, payload, extract):
         """Yield tokens from an Ollama NDJSON streaming endpoint."""
-        payload = {**payload, "model": self._resolve_local_model(payload["model"])}
+        model = self._resolve_local_model(payload["model"])
+        payload = {**payload, "model": model, "options": self._ollama_options(model)}
         try:
             r = self._http_post(f"{OLLAMA_BASE_URL}{path}", payload, timeout=_OLLAMA_LOAD_TIMEOUT)
         except (urllib.error.URLError, OSError) as e:
@@ -235,16 +290,17 @@ class GenerationMixin(dbus.service.Object):
         system_prompt = CHAT_SYSTEM_PROMPT
         conv_prompt = self.store.get_system_prompt(conv_id)
         if conv_prompt:
-            system_prompt += (
-                f"\n\nConversation instructions:\n{_sanitize_context(str(conv_prompt))}"
-            )
+            system_prompt += f"\n\nConversation instructions:\n{_sanitize_context(str(conv_prompt), CONVERSATION_PROMPT_LEN)}"
         model = str(model or "")
         # Auto context stays on the machine: cloud models only get context the
         # caller passed explicitly (the AI panel warns before sending it).
         if not context and model and not self._is_cloud(model):
             context = self._auto_context()
         if context:
-            system_prompt += f"\n\nHere is the user's current desktop context:\n{_sanitize_context(str(context))}"
+            system_prompt += (
+                "\n\nHere is the user's current desktop context:\n"
+                f"{_sanitize_context(str(context), DESKTOP_CONTEXT_LEN)}"
+            )
         history = [
             {"role": m["role"], "content": m["content"]}
             for m in self.store.get_messages(conv_id)
@@ -257,9 +313,8 @@ class GenerationMixin(dbus.service.Object):
         if extra_system:
             system_prompt += "\n\n" + extra_system
         msgs = [{"role": "system", "content": system_prompt}, *history]
-        budget = context_limit(model, cloud=self._is_cloud(model) if model else False)
-        cfg = getattr(self, "config", None) or {}
-        budget = min(budget, int(cfg.get("max_context_tokens", 32768)))
+        cloud = bool(model) and self._is_cloud(model)
+        budget = context_budget(model, cloud, getattr(self, "config", None))
         kept, dropped = fit_messages(msgs, budget)
         note = summarize_dropped(dropped)
         if note:
@@ -305,38 +360,37 @@ class GenerationMixin(dbus.service.Object):
         """One non-streamed chat completion for a full message list."""
         if self._is_cloud(model):
             return _sanitize_output("".join(self.providers.chat(model, msgs, stream=False)))
-        payload = {"model": self._resolve_local_model(model), "messages": msgs, "stream": False}
+        model = self._resolve_local_model(model)
+        payload = {
+            "model": model,
+            "messages": msgs,
+            "stream": False,
+            "options": self._ollama_options(model),
+        }
         with self._http_post(
             f"{OLLAMA_BASE_URL}/api/chat", payload, timeout=_OLLAMA_LOAD_TIMEOUT
         ) as resp:
             data = json.loads(resp.read().decode())
             return _sanitize_output(data.get("message", {}).get("content", ""))
 
-    def _do_chat_sync(self, conv_id, context, model):
-        api_msgs = self._chat_messages(conv_id, context, model)
+    def _do_chat_sync(self, conv_id: str, context: str, model: str) -> tuple[str, bool]:
+        """One reply for a conversation: ``(text, True)``, or ``(error text, False)``."""
         try:
-            if self._is_cloud(model):
-                return _sanitize_output("".join(self.providers.chat(model, api_msgs, stream=False)))
-            model = self._resolve_local_model(model)
-            payload = {
-                "model": model,
-                "messages": api_msgs,
-                "stream": False,
-            }
-            with self._http_post(
-                f"{OLLAMA_BASE_URL}/api/chat", payload, timeout=_OLLAMA_LOAD_TIMEOUT
-            ) as resp:
-                data = json.loads(resp.read().decode())
-                return _sanitize_output(data.get("message", {}).get("content", ""))
+            if not self._is_cloud(model):
+                model = self._resolve_local_model(model)
+            api_msgs = self._chat_messages(conv_id, context, model)
+            return self._complete_messages(model, api_msgs), True
         except ProviderError as e:
-            return f"[Error: {e}]"
+            return f"[Error: {e}]", False
         except (urllib.error.URLError, OSError) as e:
-            return f"[Error: {_ollama_error_message(e, model)}]"
+            return f"[Error: {_ollama_error_message(e, model)}]", False
         except Exception as e:
             logger.debug("Chat failed: %s", e)
-            return "[Error: AI chat unavailable]"
+            return "[Error: AI chat unavailable]", False
 
     def _do_chat_stream(self, tx_id, conv_id, context, model):
+        if not self._is_cloud(model):
+            model = self._resolve_local_model(model)  # its context window sizes the history
         api_msgs = self._chat_messages(conv_id, context, model)
         if self._is_cloud(model):
             tokens = self.providers.chat(model, api_msgs, stream=True)

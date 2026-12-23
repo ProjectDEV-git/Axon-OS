@@ -6,6 +6,8 @@ short extractive note of what was dropped so the model keeps the thread.
 
 from __future__ import annotations
 
+from typing import Any
+
 DEFAULT_LOCAL_TOKENS = 8192
 DEFAULT_CLOUD_TOKENS = 128_000
 RESERVE_TOKENS = 1024  # room for the reply
@@ -31,8 +33,13 @@ _KNOWN = (
 
 
 def estimate_tokens(text: str) -> int:
-    """Rough token count (about 4 characters per token)."""
-    return len(text) // 4 + 1
+    """Rough token count: 4 ASCII characters per token, 1 for any other character.
+
+    Thai, Chinese and similar scripts take about one token per character, so
+    counting them like English would overfill the context window.
+    """
+    ascii_chars = len(text.encode("ascii", "ignore"))
+    return ascii_chars // 4 + (len(text) - ascii_chars) + 1
 
 
 def context_limit(model: str, cloud: bool = False) -> int:
@@ -42,6 +49,35 @@ def context_limit(model: str, cloud: bool = False) -> int:
         if key in name:
             return size
     return DEFAULT_CLOUD_TOKENS if cloud else DEFAULT_LOCAL_TOKENS
+
+
+def _positive_int(value: Any, default: int) -> int:
+    try:
+        return int(value) if int(value) > 0 else default
+    except (TypeError, ValueError):
+        return default
+
+
+def local_num_ctx(model: str, config: dict[str, Any] | None = None) -> int:
+    """Context window to request from Ollama (``num_ctx``) for *model*.
+
+    Ollama uses its own, often smaller, default unless told, and silently cuts
+    what doesn't fit. Every request for a model must use the same value: a
+    different one makes Ollama reload the model. A larger window costs memory,
+    so the default is modest; ``local_context_tokens`` in the config changes it.
+    """
+    cfg = config or {}
+    wanted = _positive_int(cfg.get("local_context_tokens"), DEFAULT_LOCAL_TOKENS)
+    cap = _positive_int(cfg.get("max_context_tokens"), wanted)
+    return min(wanted, cap, context_limit(model))
+
+
+def context_budget(model: str, cloud: bool, config: dict[str, Any] | None = None) -> int:
+    """Tokens a conversation may use with *model*."""
+    if not cloud:
+        return local_num_ctx(model, config)
+    cap = _positive_int((config or {}).get("max_context_tokens"), 32_768)
+    return min(context_limit(model, cloud=True), cap)
 
 
 def fit_messages(

@@ -22,7 +22,7 @@ from axon_gtk_utils import allow_cpu_only, announce
 from context_settings import SENSITIVE_ITEMS, load_settings, sent_files
 from i18n import _
 from panel_bubble import MessageBubble
-from panel_compat import tool_sources
+from panel_compat import tool_sources, undo_ids
 from ui_logic import (
     announcement,
     answer_meta,
@@ -213,6 +213,8 @@ class StreamMixin:
                 self._show_bubble_error(
                     bubble, f"{body}\n\n{error}" if body else error, offline=False
                 )
+            # Also after an error: the settings may have changed before it
+            self._offer_undo(bubble, undo_ids(steps or []))
         return False
 
     def _offer_regenerate(self, bubble: MessageBubble, prompt: str) -> None:

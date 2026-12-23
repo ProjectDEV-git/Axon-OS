@@ -5,18 +5,30 @@ from __future__ import annotations
 import json
 import queue
 import re
+import sys
 import threading
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import dbus
 from dbus.mainloop.glib import DBusGMainLoop
+
+# services/ is next to apps/ in the source tree and the package, and next to the
+# app directories for install.sh.
+for _base in (Path(__file__).resolve().parents[2], Path(__file__).resolve().parents[1]):
+    if (_base / "services" / "ui_logic.py").is_file():
+        if str(_base / "services") not in sys.path:
+            sys.path.insert(0, str(_base / "services"))
+        break
+from ui_logic import PULL_DONE, pull_state
 
 _ERROR_NOT_RUNNING: str = "[error] Axon Brain service is not reachable."
 
 MAX_TOOL_SOURCES = 8
 _ASK_PATH_RE = re.compile(r"^\[(/[^\]\n]+)\]$", re.MULTILINE)
 _SEARCH_PATH_RE = re.compile(r"^(/[^:\n]+):", re.MULTILINE)
+_UNDO_ID_RE = re.compile(r'^\{"undo_id": "([0-9a-f]{32})"')
 
 
 def tool_sources(steps: list[dict[str, Any]]) -> list[str]:
@@ -42,6 +54,15 @@ def tool_sources(steps: list[dict[str, Any]]) -> list[str]:
     return out[:MAX_TOOL_SOURCES]
 
 
+def undo_ids(steps: list[dict[str, Any]]) -> list[str]:
+    """Undo ids of the desktop settings the agent changed, newest first."""
+    out: list[str] = []
+    for step in reversed(steps):
+        if step.get("name") == "desktop_action":
+            out += _UNDO_ID_RE.findall(str(step.get("result", "")))
+    return out
+
+
 class OllamaClient:
     """Proxy client that forwards calls to the org.axonos.Brain D-Bus service."""
 
@@ -63,6 +84,9 @@ class OllamaClient:
         self.q: queue.Queue[str | None] = queue.Queue()
         self.current_tx: str | None = None
         self._stream_lock: threading.Lock = threading.Lock()
+        # Signals that arrive while a request is starting, before its id is known
+        self._starting = False
+        self._early: list[tuple[str, str, tuple[Any, ...]]] = []
         # Latest model download progress from the Brain, for the status view
         self.pull_progress: dict[str, Any] | None = None
         # Tool calls the agent made for the current/last message
@@ -91,11 +115,9 @@ class OllamaClient:
         )
 
     def _on_pull_progress(self, model: str, completed: int, total: int, status: str) -> None:
-        done = bool(total) and int(completed) >= int(total)
-        finished = status in ("success", "Pull failed") or done
         self.pull_progress = (
             None
-            if finished and status != "Pull failed"
+            if pull_state(str(status)) == PULL_DONE
             else {
                 "model": str(model),
                 "completed": int(completed),
@@ -114,24 +136,72 @@ class OllamaClient:
         return data if isinstance(data, dict) else None
 
     def _on_token_generated(self, transaction_id: str, token: str) -> None:
-        if self.current_tx and transaction_id == self.current_tx:
-            self.q.put(token)
+        self._dispatch("token", transaction_id, token)
 
     def _on_tool_call(self, transaction_id: str, step_json: str) -> None:
-        if not self.current_tx or transaction_id != self.current_tx:
-            return
-        try:
-            step = json.loads(str(step_json))
-        except ValueError:
-            return
-        if isinstance(step, dict):
-            self.tool_steps.append(step)
+        self._dispatch("tool", transaction_id, step_json)
 
     def _on_generation_completed(self, transaction_id: str, success: bool, error_msg: str) -> None:
-        if self.current_tx and transaction_id == self.current_tx:
+        self._dispatch("done", transaction_id, success, error_msg)
+
+    def _dispatch(self, kind: str, transaction_id: str, *data: Any) -> None:
+        """Handle a signal for the current request; keep it if the id isn't known yet.
+
+        Signals arrive on the GLib thread while a worker thread is still waiting
+        for the call that returns the transaction id. Dropping them there would
+        lose the end of a request that failed at once, and the reader would wait
+        forever.
+        """
+        with self._stream_lock:
+            if self.current_tx and transaction_id == self.current_tx:
+                self._handle(kind, data)
+            elif self._starting:
+                self._early.append((kind, str(transaction_id), data))
+
+    def _handle(self, kind: str, data: tuple[Any, ...]) -> None:
+        if kind == "token":
+            self.q.put(data[0])
+        elif kind == "tool":
+            try:
+                step = json.loads(str(data[0]))
+            except ValueError:
+                return
+            if isinstance(step, dict):
+                self.tool_steps.append(step)
+        else:
+            success, error_msg = data
             if not success:
                 self.q.put(f"\n[error] {error_msg}")
             self.q.put(None)  # Sentinel to stop generator
+
+    def _begin_stream(self) -> None:
+        """Forget the previous request and start keeping early signals."""
+        with self._stream_lock:
+            while not self.q.empty():
+                self.q.get_nowait()
+            self._early.clear()
+            self._starting = True
+
+    def _read_stream(self, transaction_id: str) -> Iterator[str]:
+        """Yield the tokens of *transaction_id*, early ones included, until it ends."""
+        with self._stream_lock:
+            self.current_tx = transaction_id
+            self._starting = False
+            for kind, tx, data in self._early:
+                if tx == transaction_id:
+                    self._handle(kind, data)
+            self._early.clear()
+        while True:
+            token = self.q.get()
+            if token is None:
+                return
+            yield token
+
+    def _end_stream(self) -> None:
+        with self._stream_lock:
+            self.current_tx = None
+            self._starting = False
+            self._early.clear()
 
     def _get_brain(self) -> Any:
         if self.brain is None:
@@ -209,23 +279,16 @@ class OllamaClient:
         """Yield response tokens for *prompt* one by one (streaming) via D-Bus."""
         try:
             brain = self._get_brain()
-            # Reset queue
-            while not self.q.empty():
-                self.q.get_nowait()
-
-            # Call Generate to start stream and get transaction ID
-            self.current_tx = str(brain.Generate(prompt, system, self.model, True))
-
-            # Consume tokens from queue
-            while True:
-                token = self.q.get()
-                if token is None:
-                    break
-                yield token
+            self._begin_stream()
+            tx = str(brain.Generate(prompt, system, self.model, True))
+            if tx.startswith("{"):  # refused: a JSON error instead of an id
+                yield f"\n[error] {json.loads(tx).get('error', tx)}"
+                return
+            yield from self._read_stream(tx)
         except Exception as exc:
             yield f"\n[error] {exc}"
         finally:
-            self.current_tx = None
+            self._end_stream()
 
     # ------------------------------------------------------------------
     # Chat (multi-turn)
@@ -249,6 +312,25 @@ class OllamaClient:
             return list(json.loads(convs_json))
         except Exception:
             return []
+
+    def search_conversations(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Conversations with a message containing *query*. Blocking D-Bus call."""
+        try:
+            found = json.loads(str(self._get_brain().SearchMessages(query, dbus.Int32(limit))))
+        except Exception:
+            return []
+        return found if isinstance(found, list) else []
+
+    def undo_action(self, undo_id: str) -> dict[str, Any]:
+        """Undo one desktop action of the AI; the GUI agent's report. Blocking D-Bus call."""
+        try:
+            obj = self.bus.get_object("org.axonos.GuiAgent", "/org/axonos/GuiAgent")
+            report = json.loads(
+                str(obj.Undo(undo_id, dbus_interface="org.axonos.GuiAgent", timeout=60))
+            )
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        return report if isinstance(report, dict) else {"ok": False}
 
     def get_messages(self, conversation_id: str) -> list[dict[str, Any]]:
         """Retrieve all messages in a conversation."""
@@ -313,35 +395,28 @@ class OllamaClient:
         try:
             brain = self._get_brain()
             self.tool_steps = []
-            with self._stream_lock:
-                # Reset queue
-                while not self.q.empty():
-                    self.q.get_nowait()
+            self._begin_stream()
 
             # Start the stream and get its transaction ID
             tx = ""
             if agent:
                 try:
                     tx = str(brain.SendMessageAgent(conversation_id, message, ctx, model))
-                except Exception:
-                    tx = ""  # Brain without the agent API
-                if tx.startswith("{"):
-                    yield f"\n[error] {json.loads(tx).get('error', tx)}"
-                    return
+                except dbus.exceptions.DBusException as exc:
+                    # Only a Brain without the agent API: after any other error the
+                    # message may already be saved, and sending again would repeat it
+                    if exc.get_dbus_name() != "org.freedesktop.DBus.Error.UnknownMethod":
+                        raise
             if not tx:
                 tx = str(brain.SendMessage(conversation_id, message, ctx, model, True))
-            self.current_tx = tx
-
-            # Consume tokens from queue
-            while True:
-                token = self.q.get()
-                if token is None:
-                    break
-                yield token
+            if tx.startswith("{"):  # refused: a JSON error instead of an id
+                yield f"\n[error] {json.loads(tx).get('error', tx)}"
+                return
+            yield from self._read_stream(tx)
         except Exception as exc:
             yield f"\n[error] {exc}"
         finally:
-            self.current_tx = None
+            self._end_stream()
 
     # ------------------------------------------------------------------
     # Long-term memory (blocking D-Bus calls: run them off the GTK thread)

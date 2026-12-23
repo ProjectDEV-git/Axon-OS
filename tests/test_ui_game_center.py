@@ -75,11 +75,18 @@ def row_for(win, item_id, mode="discover"):
     return next(r for r in win._rows if r.item.id == item_id and r._mode == mode)
 
 
-def test_discover_lists_the_whole_catalog_with_legal_notes(tmp_path):
+@pytest.mark.parametrize(
+    ("codename", "not_offered"), [("noble", set()), ("resolute", {"gaming-kernel"})]
+)
+def test_discover_lists_the_whole_catalog_with_legal_notes(
+    tmp_path, monkeypatch, codename, not_offered
+):
+    monkeypatch.setattr(ui, "ubuntu_codename", lambda: codename)
     win, _ = make(tmp_path)
     ids = {r.item.id for r in win._rows}
     # items for one kind of graphics card are on the Drivers page instead
-    assert ids == {i.id for i in win.catalog.items.values() if not i.requires.get("gpu")}
+    catalog = {i.id for i in win.catalog.items.values() if not i.requires.get("gpu")}
+    assert ids == catalog - not_offered
     assert "legally obtained" in row_for(win, "dolphin").get_subtitle()
     assert win._stack.get_pages().get_n_items() == 5
     win.destroy()

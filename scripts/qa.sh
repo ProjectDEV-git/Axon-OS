@@ -54,6 +54,8 @@ run_check "Ruff format"      ruff format --check apps/ services/ tests/ installe
 
 # --- Type Checking ---
 run_check "Mypy"             mypy apps/ services/ --ignore-missing-imports
+run_check "Mypy"             mypy apps/axon-confirm/main.py --ignore-missing-imports
+run_check "Mypy"             mypy apps/axon-game-center/main.py --ignore-missing-imports
 
 # --- Syntax & Build Checks ---
 run_check "Python syntax"    python3 -m py_compile services/service_base.py

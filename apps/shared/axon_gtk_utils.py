@@ -243,6 +243,20 @@ def announce(widget: Gtk.Widget, text: str, important: bool = False) -> None:
     widget.announce(text, priority)
 
 
+def open_file(widget: Gtk.Widget, path: str) -> None:
+    """Open *path* in the user's default app."""
+    gfile = Gio.File.new_for_path(path)
+    launcher_cls = getattr(Gtk, "FileLauncher", None)
+    root = widget.get_root()
+    try:
+        if launcher_cls is not None:
+            launcher_cls.new(gfile).launch(root if isinstance(root, Gtk.Window) else None, None)
+        else:
+            Gio.AppInfo.launch_default_for_uri(gfile.get_uri(), None)
+    except GLib.Error:
+        pass  # best effort: no app opens this type, or the file is gone
+
+
 def allow_cpu_only(callback: Callable[[bool], None], seconds: int = 120) -> None:
     """Ask Brain to allow the Speed model on the CPU while game mode has the AI paused.
 

@@ -13,6 +13,7 @@ Services subclass ServiceBase and implement their D-Bus methods on top.
 import sys
 import threading
 import time
+from collections.abc import Callable
 from typing import Any
 
 import dbus
@@ -86,6 +87,56 @@ class ServiceBase(dbus.service.Object):
         Subclasses should override to close DB connections, kill subprocesses,
         or release other resources.
         """
+
+    # ------------------------------------------------------------------
+    # Worker threads
+    # ------------------------------------------------------------------
+
+    def _worker_done(self) -> None:
+        """Called in a worker thread just before it ends.
+
+        Subclasses override this to release per-thread resources.
+        """
+
+    def spawn_worker(self, target: Callable[..., Any], *args: Any) -> threading.Thread:
+        """Run ``target(*args)`` in a daemon thread that cleans up after itself."""
+
+        def work() -> None:
+            try:
+                target(*args)
+            finally:
+                self._worker_done()
+
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+        return thread
+
+    def run_in_worker(
+        self,
+        fn: Callable[[], Any],
+        ok: Callable[[Any], None] | None,
+        err: Callable[[Exception], None] | None,
+    ) -> Any:
+        """Answer a D-Bus method from a worker thread, keeping the main loop free.
+
+        For methods that wait for a model, another service or the network. Declare
+        them with ``async_callbacks=("ok", "err")`` and default both to ``None``;
+        a direct Python call then runs *fn* in place and returns its result.
+        """
+        if ok is None:
+            return fn()
+
+        def work() -> None:
+            try:
+                result = fn()
+            except Exception as exc:
+                if err is not None:
+                    GLib.idle_add(err, exc)
+            else:
+                GLib.idle_add(ok, result)
+
+        self.spawn_worker(work)
+        return None
 
     # ------------------------------------------------------------------
     # Health / status

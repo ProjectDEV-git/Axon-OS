@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import uuid
 from pathlib import Path
 
 # services/ must be importable before any local module: systemd runs this file
@@ -84,20 +85,29 @@ class GuiAgentService(ServiceBase):
     SERVICE_NAME = "axon-gui-agent"
 
     MAX_ROUNDS = 3
+    MAX_UNDO_RUNS = 10
 
     def _setup(self):
         self._undo_lock = threading.Lock()
-        # (schema, key, previous value) for the last run, newest last
-        self._last_undo: list[tuple[str, str, str]] = []
+        # (undo id, [(schema, key, previous value, value set)]), newest last
+        self._undo_runs: list[tuple[str, list[tuple[str, str, str, str]]]] = []
 
     # ------------------------------------------------------------------
     # D-Bus API
     # ------------------------------------------------------------------
 
-    @dbus.service.method("org.axonos.GuiAgent", in_signature="s", out_signature="s")
-    def Execute(self, instruction):
-        """Plan + run a desktop instruction synchronously; JSON report."""
-        return json.dumps(self._run(str(instruction)))
+    @dbus.service.method(
+        "org.axonos.GuiAgent",
+        in_signature="s",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
+    def Execute(self, instruction, ok=None, err=None):
+        """Plan + run a desktop instruction; JSON report.
+
+        ``undo_id`` in the report is for ``Undo``; it is empty if no setting changed.
+        """
+        return self.run_in_worker(lambda: json.dumps(self._run(str(instruction))), ok, err)
 
     @dbus.service.method("org.axonos.GuiAgent", in_signature="s", out_signature="s")
     def ExecuteAsync(self, instruction):
@@ -115,18 +125,44 @@ class GuiAgentService(ServiceBase):
     def UndoLast(self):
         """Restore the settings changed by the last instruction; JSON report."""
         with self._undo_lock:
-            items, self._last_undo = self._last_undo, []
+            items = self._undo_runs.pop()[1] if self._undo_runs else []
+        return json.dumps(self._restore(items))
+
+    @dbus.service.method("org.axonos.GuiAgent", in_signature="s", out_signature="s")
+    def Undo(self, undo_id):
+        """Restore the settings changed by one instruction; JSON report.
+
+        Each instruction can be undone once, and only the last few are kept.
+        """
+        with self._undo_lock:
+            items = next((run[1] for run in self._undo_runs if run[0] == str(undo_id)), None)
+            self._undo_runs = [run for run in self._undo_runs if run[0] != str(undo_id)]
+        if items is None:
+            return json.dumps(
+                {"ok": False, "error": "nothing to undo", "restored": [], "failed": [], "kept": []}
+            )
+        return json.dumps(self._restore(items))
+
+    def _restore(self, items):
+        """Put back previous values, except where the user has changed one since."""
         restored: list[str] = []
         failed: list[str] = []
-        for schema, key, old in reversed(items):
+        kept: list[str] = []
+        for schema, key, old, new in reversed(items):
+            if self._read_setting(schema, key) != new:
+                kept.append(f"{schema} {key}")
+                continue
             if not plan_mod.is_safe_gvariant_text(old):
                 failed.append(f"{schema} {key}: unsafe stored value")
                 continue
-            proc = self._gsettings("set", schema, key, old)
-            (restored if proc.returncode == 0 else failed).append(f"{schema} {key} = {old}")
+            try:
+                done = self._gsettings("set", schema, key, old).returncode == 0
+            except (OSError, subprocess.SubprocessError):
+                done = False
+            (restored if done else failed).append(f"{schema} {key} = {old}")
         if restored:
             self._notify("Axon GUI Agent", f"Undid {len(restored)} change(s)")
-        return json.dumps({"ok": not failed, "restored": restored, "failed": failed})
+        return {"ok": not failed, "restored": restored, "failed": failed, "kept": kept}
 
     @dbus.service.signal("org.axonos.GuiAgent", signature="s")
     def ActionsDone(self, report_json):
@@ -140,7 +176,7 @@ class GuiAgentService(ServiceBase):
         executed: list[str] = []
         failed: list[str] = []
         skipped: list[str] = []
-        undo: list[tuple[str, str, str]] = []
+        undo: list[tuple[str, str, str, str]] = []
         observations: list[str] = []
         rounds = 0
         for rounds in range(1, self.MAX_ROUNDS + 1):
@@ -158,20 +194,26 @@ class GuiAgentService(ServiceBase):
             skipped.extend(errors)
             observations = []
             for op in ops:
-                if op["type"] == "gsettings_set":
-                    prev = self._read_setting(op["schema"], op["key"])
-                    if prev is not None:
-                        undo.append((str(op["schema"]), str(op["key"]), prev))
+                is_set = op["type"] == "gsettings_set"
+                prev = self._read_setting(op["schema"], op["key"]) if is_set else None
                 ok, detail = self._apply(op)
+                if ok and prev is not None:
+                    new = self._read_setting(op["schema"], op["key"])
+                    if new is not None and new != prev:
+                        undo.append((str(op["schema"]), str(op["key"]), prev, new))
                 (executed if ok else failed).append(detail)
                 observations.append(("ok: " if ok else "failed: ") + detail)
             if done or not ops:
                 break
+        undo_id = ""
         if undo:
+            undo_id = uuid.uuid4().hex
             with self._undo_lock:
-                self._last_undo = undo
+                self._undo_runs = [*self._undo_runs, (undo_id, undo)][-self.MAX_UNDO_RUNS :]
         changed = [d for d in executed if not d.startswith("read ")]
         report = {
+            # First, so that it survives when a caller shortens the report
+            "undo_id": undo_id,
             "ok": bool(executed) and not failed,
             "executed": executed,
             "failed": failed,

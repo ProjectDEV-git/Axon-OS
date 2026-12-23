@@ -77,31 +77,55 @@ jobs:
             -exec python3 -m py_compile {} +
 
   test:
-    name: Unit & Integration Tests
+    name: Unit & Integration Tests (Ubuntu ${{ matrix.release }})
     runs-on: ubuntu-24.04
+    # The image is built on 26.04; 24.04 installs are still supported
+    container: ${{ matrix.container }}
     needs: [lint-python, syntax-check]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - release: "24.04"
+            container: ""
+            extra: ""
+          - release: "26.04"
+            container: ubuntu:26.04
+            # Already on the 24.04 runner, but not in the container image
+            extra: ca-certificates git libglib2.0-bin nodejs util-linux zstd
+    env:
+      DEBIAN_FRONTEND: noninteractive
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       # NOTE: deliberately NOT using actions/setup-python here — the tests
       # need the apt-installed PyGObject/python3-dbus bindings, which only
       # exist for the system Python. pytest-timeout is required by the
       # --timeout addopt in pyproject.toml.
       - name: Install system dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
+          SUDO=$(command -v sudo || true)
+          $SUDO apt-get update
+          $SUDO apt-get install -y ${{ matrix.extra }} \
             python3-gi python3-gi-cairo \
             gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-vte-3.91 \
             python3-dbus dbus-x11 \
-            python3-pytest python3-pytest-timeout \
-            xvfb gettext fonts-inter
+            python3-pytest python3-pytest-timeout python3-pytest-cov \
+            python3-jsonschema python3-yaml \
+            xvfb xauth gettext fonts-inter
+
+      # After the packages: the container has no git until then
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # The container runs as root in a checkout that another user owns
+      - name: Let git read the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       # xvfb-run gives GTK a virtual display, so the app UI tests run instead
       # of skipping; gettext provides xgettext for the translation template check;
       # fonts-inter is the UI font Axon OS ships, which the layout tests measure.
+      # Coverage is measured here, where the UI tests run (66% on 2026-12-23).
       - name: Run tests under D-Bus session and a virtual display
         run: |
           eval $(dbus-launch --sh-syntax)
-          xvfb-run -a python3 -m pytest tests/ -v --tb=short -rs
+          xvfb-run -a python3 -m pytest tests/ -v --tb=short -rs \
+            --cov=apps --cov=services --cov-report=term --cov-fail-under=63

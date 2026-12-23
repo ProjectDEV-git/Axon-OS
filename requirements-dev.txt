@@ -8,6 +8,8 @@ pytest-timeout==2.2.0
 pytest-xdist==3.5.0
 jsonschema>=4.0
 PyYAML>=6.0
+# Same version as build/config/chroot-setup.sh; the search index tests need it
+sqlite-vec==0.1.9
 
 # Linting & Code Quality
 # Keep ruff in sync with .pre-commit-config.yaml and .github/workflows/build.yml

@@ -16,14 +16,16 @@ _SEARCH = ("org.axonos.Search", "/org/axonos/Search")
 _CONTEXT = ("org.axonos.Context", "/org/axonos/Context")
 _GUI = ("org.axonos.GuiAgent", "/org/axonos/GuiAgent")
 _DBUS_TIMEOUT = 20
+# The GUI agent may ask the model up to 3 times, 60 seconds each
+_DESKTOP_TIMEOUT = 200
 
 
-def _call(target: tuple[str, str], method: str, *args: Any) -> Any:
+def _call(target: tuple[str, str], method: str, *args: Any, timeout: float = _DBUS_TIMEOUT) -> Any:
     import dbus
 
     name, path = target
     obj = dbus.SessionBus().get_object(name, path)
-    return getattr(dbus.Interface(obj, name), method)(*args, timeout=_DBUS_TIMEOUT)
+    return getattr(dbus.Interface(obj, name), method)(*args, timeout=timeout)
 
 
 def _arg(args: dict[str, Any], key: str, limit: int = 500) -> str:
@@ -73,7 +75,7 @@ def _calculate(args: dict[str, Any]) -> str:
 
 
 def _desktop_action(args: dict[str, Any]) -> str:
-    return str(_call(_GUI, "Execute", _arg(args, "instruction")))
+    return str(_call(_GUI, "Execute", _arg(args, "instruction"), timeout=_DESKTOP_TIMEOUT))
 
 
 def build_registry(brain: Any) -> ToolRegistry:

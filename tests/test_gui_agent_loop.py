@@ -47,7 +47,7 @@ class TestPlanOps:
 def _service(replies, settings):
     svc = GuiAgentService.__new__(GuiAgentService)
     svc._undo_lock = threading.Lock()
-    svc._last_undo = []
+    svc._undo_runs = []
     prompts = []
     it = iter(replies)
     svc._ask_brain = lambda p: (prompts.append(p), next(it, "[]"))[1]
@@ -91,8 +91,7 @@ class TestLoop:
             ),
         ]
         svc, prompts = _service(replies, settings)
-        with patch("subprocess.run") as run:
-            run.return_value = SimpleNamespace(returncode=0, stdout="", stderr="")
+        with patch("subprocess.run", lambda cmd, **_kw: svc._gsettings(*cmd[1:])):
             report = svc._run("toggle dark mode")
         assert report["rounds"] == 2 and report["ok"] and report["undoable"] == 1
         assert "read org.gnome.desktop.interface color-scheme = 'default'" in prompts[1]
@@ -110,3 +109,58 @@ class TestLoop:
         svc, prompts = _service([loop] * 10, {})
         report = svc._run("x")
         assert report["rounds"] == svc.MAX_ROUNDS == len(prompts)
+
+
+def _set(key, value):
+    op = {"type": "gsettings_set", "schema": SCHEMA, "key": key, "value": value}
+    return json.dumps([op])
+
+
+class TestUndo:
+    def _run_all(self, svc, count):
+        with patch("subprocess.run", lambda cmd, **_kw: svc._gsettings(*cmd[1:])):
+            return [svc._run("x") for _ in range(count)]
+
+    def test_undo_one_run_keeps_the_others(self):
+        settings = {(SCHEMA, "color-scheme"): "'default'", (SCHEMA, "gtk-theme"): "'Adwaita'"}
+        svc, _ = _service([_set("color-scheme", "prefer-dark"), _set("gtk-theme", "X")], settings)
+        first, second = self._run_all(svc, 2)
+        assert next(iter(first)) == "undo_id"  # stays readable if the report is cut
+        assert first["undo_id"] != second["undo_id"]
+
+        out = json.loads(svc.Undo(first["undo_id"]))
+        assert out["ok"] and len(out["restored"]) == 1
+        assert settings[(SCHEMA, "color-scheme")] == "'default'"
+        assert settings[(SCHEMA, "gtk-theme")] != "'Adwaita'"
+        assert json.loads(svc.Undo(first["undo_id"]))["error"] == "nothing to undo"
+        assert json.loads(svc.UndoLast())["ok"]
+        assert settings[(SCHEMA, "gtk-theme")] == "'Adwaita'"
+
+    def test_later_change_by_the_user_is_kept(self):
+        settings = {(SCHEMA, "color-scheme"): "'default'"}
+        svc, _ = _service([_set("color-scheme", "prefer-dark")], settings)
+        (report,) = self._run_all(svc, 1)
+        settings[(SCHEMA, "color-scheme")] = "'prefer-light'"
+        out = json.loads(svc.Undo(report["undo_id"]))
+        assert out["restored"] == [] and out["kept"] == [f"{SCHEMA} color-scheme"]
+        assert settings[(SCHEMA, "color-scheme")] == "'prefer-light'"
+
+    def test_failed_and_empty_changes_are_not_recorded(self):
+        settings = {(SCHEMA, "color-scheme"): "'default'"}
+        svc, _ = _service([_set("color-scheme", "prefer-dark")], settings)
+        svc._apply = lambda op: (False, "refused")
+        (report,) = self._run_all(svc, 1)
+        assert report["undo_id"] == "" and svc._undo_runs == []
+
+        svc, _ = _service([_set("color-scheme", "default")], settings)  # already so
+        (report,) = self._run_all(svc, 1)
+        assert report["ok"] and report["undo_id"] == "" and svc._undo_runs == []
+
+    def test_only_the_last_runs_are_kept(self):
+        settings = {(SCHEMA, "k"): "'start'"}
+        count = GuiAgentService.MAX_UNDO_RUNS + 2
+        svc, _ = _service([_set("k", f"v{i}") for i in range(count)], settings)
+        reports = self._run_all(svc, count)
+        assert len(svc._undo_runs) == svc.MAX_UNDO_RUNS
+        assert not json.loads(svc.Undo(reports[0]["undo_id"]))["ok"]
+        assert json.loads(svc.Undo(reports[-1]["undo_id"]))["ok"]

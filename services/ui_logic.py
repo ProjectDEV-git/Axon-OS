@@ -7,6 +7,7 @@ the parts it needs in ``shell/axon-shell/ui-logic.js``; keep the two in sync.
 
 from __future__ import annotations
 
+import html
 import ipaddress
 import json
 import os
@@ -39,6 +40,31 @@ GAME_MODE_MESSAGE = "Game mode is on. AI is paused to keep your game smooth."
 def is_game_mode_error(message: str) -> bool:
     """True if *message* is Brain saying the AI is paused for a game."""
     return GAME_MODE_MESSAGE in message
+
+
+PULL_RUNNING = "running"
+PULL_DONE = "done"
+PULL_FAILED = "failed"
+
+
+def pull_state(status: str) -> str:
+    """State of a model download, from the status text of Brain's PullProgress.
+
+    Only the final ``success`` means the model is ready. Ollama downloads a model
+    in layers, so a finished byte count or "verifying" comes before the end.
+    """
+    text = status.strip().lower()
+    if text == "success":
+        return PULL_DONE
+    if text.startswith(("error", "pull failed")):
+        return PULL_FAILED
+    return PULL_RUNNING
+
+
+def pull_error(status: str) -> str:
+    """The reason in a failed PullProgress status, or ``""`` if it gives none."""
+    prefix, sep, reason = status.partition(":")
+    return reason.strip() if sep and prefix.strip().lower() == "error" else ""
 
 
 def classify_stream_prefix(text: str) -> str:
@@ -118,6 +144,54 @@ def split_error(text: str) -> tuple[str, str | None]:
         return text.strip(), None
     message = (match.group("tag") or match.group("wrapped") or "").strip()
     return text[: match.start()].strip(), message or _("Something went wrong.")
+
+
+def undo_message(reports: list[dict[str, Any]]) -> str:
+    """One line on how undoing the AI's desktop changes went.
+
+    Args:
+        reports: Reports of the GUI agent's ``Undo``, one per instruction.
+    """
+    if any(r.get("failed") or r.get("error") for r in reports):
+        return _("Axon couldn't undo every change. Check the setting in Axon Settings.")
+    if any(r.get("kept") for r in reports):
+        return _("Undone, except for settings that were changed again since then.")
+    return _("The changes were undone.")
+
+
+def apply_markup(text: str) -> str:
+    """Convert a subset of Markdown-like markup to Pango markup."""
+    # 1. Escape HTML special characters first (NUL is the code placeholder)
+    escaped = html.escape(text.replace("\x00", ""))
+
+    # Code (fenced blocks, then `inline`) is set in monospace and kept out of
+    # the bold/italic rules below, so `**x**` inside code stays literal
+    code: list[str] = []
+
+    def keep(match: re.Match[str]) -> str:
+        code.append(match.group(1))
+        return f"\x00{len(code) - 1}\x00"
+
+    escaped = re.sub(r"```[\w+-]*\n?(.*?)\n?```", keep, escaped, flags=re.DOTALL)
+    escaped = re.sub(r"`([^`\n]+)`", keep, escaped)
+
+    # 2. Bold: **text**
+    escaped = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
+
+    # 3. Italic: *text* (not preceded/followed by another *)
+    escaped = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<i>\1</i>", escaped)
+
+    # 4. Bullet list items: lines starting with "- "
+    lines = escaped.split("\n")
+    result_lines: list[str] = []
+    for line in lines:
+        if re.match(r"^- ", line):
+            result_lines.append("  • " + line[2:])
+        else:
+            result_lines.append(line)
+
+    joined = "\n".join(result_lines)
+    return re.sub(r"\x00(\d+)\x00", lambda m: f"<tt>{code[int(m.group(1))]}</tt>", joined)
 
 
 def describe_action(action: dict[str, Any]) -> str:

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import html
-import re
 from pathlib import Path
 from typing import Any
 
@@ -11,24 +9,14 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 import panel_compat  # noqa: F401  # puts services/ on sys.path
-from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+from gi.repository import Gdk, GLib, Gtk, Pango
 
 # isort: split
+from axon_gtk_utils import open_file
 from i18n import _
+from ui_logic import apply_markup as _apply_markup
 
-
-def open_file(widget: Gtk.Widget, path: str) -> None:
-    """Open *path* in the user's default app."""
-    gfile = Gio.File.new_for_path(path)
-    launcher_cls = getattr(Gtk, "FileLauncher", None)
-    root = widget.get_root()
-    try:
-        if launcher_cls is not None:
-            launcher_cls.new(gfile).launch(root if isinstance(root, Gtk.Window) else None, None)
-        else:
-            Gio.AppInfo.launch_default_for_uri(gfile.get_uri(), None)
-    except GLib.Error:
-        pass
+__all__ = ["MessageBubble", "_apply_markup", "open_file"]
 
 
 # ---------------------------------------------------------------------------
@@ -211,43 +199,3 @@ class MessageBubble(Gtk.Box):
                 self._label.set_text(text)
         else:
             self._label.set_text(text)
-
-
-# ---------------------------------------------------------------------------
-# Markup rendering
-# ---------------------------------------------------------------------------
-
-
-def _apply_markup(text: str) -> str:
-    """Convert a subset of Markdown-like markup to Pango markup."""
-    # 1. Escape HTML special characters first (NUL is the code placeholder)
-    escaped = html.escape(text.replace("\x00", ""))
-
-    # Code (fenced blocks, then `inline`) is set in monospace and kept out of
-    # the bold/italic rules below, so `**x**` inside code stays literal
-    code: list[str] = []
-
-    def keep(match: re.Match[str]) -> str:
-        code.append(match.group(1))
-        return f"\x00{len(code) - 1}\x00"
-
-    escaped = re.sub(r"```[\w+-]*\n?(.*?)\n?```", keep, escaped, flags=re.DOTALL)
-    escaped = re.sub(r"`([^`\n]+)`", keep, escaped)
-
-    # 2. Bold: **text**
-    escaped = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
-
-    # 3. Italic: *text* (not preceded/followed by another *)
-    escaped = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<i>\1</i>", escaped)
-
-    # 4. Bullet list items: lines starting with "- "
-    lines = escaped.split("\n")
-    result_lines: list[str] = []
-    for line in lines:
-        if re.match(r"^- ", line):
-            result_lines.append("  • " + line[2:])
-        else:
-            result_lines.append(line)
-
-    joined = "\n".join(result_lines)
-    return re.sub(r"\x00(\d+)\x00", lambda m: f"<tt>{code[int(m.group(1))]}</tt>", joined)

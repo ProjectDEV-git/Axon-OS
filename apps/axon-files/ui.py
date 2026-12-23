@@ -13,6 +13,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
+from ask_view import AskView
 from file_indexer import FileIndexer, format_size, format_timestamp
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
@@ -205,6 +206,15 @@ class FilesWindow(Adw.ApplicationWindow):
         self.ai_toggle.connect("toggled", self.on_ai_toggled)
         search_box.append(self.ai_toggle)
 
+        # Ask a question about the files instead of searching for one
+        self.ask_toggle = Gtk.ToggleButton(label=_("Ask"))
+        self.ask_toggle.set_tooltip_text(_("Ask a question and get an answer from your files"))
+        self.ask_toggle.get_style_context().add_class("ai-toggle-btn")
+        self.ask_toggle.connect("toggled", self.on_ask_toggled)
+        self.search_entry.connect("activate", self.on_search_activated)
+        self.search_entry.connect("stop-search", lambda _e: self.ask_toggle.set_active(False))
+        search_box.append(self.ask_toggle)
+
         header.set_title_widget(search_box)
 
         root_box.append(header)
@@ -285,7 +295,12 @@ class FilesWindow(Adw.ApplicationWindow):
         self.add_controller(key_controller)
 
         scroll.set_child(self.file_list)
-        main_box.append(scroll)
+
+        self.ask_view = AskView()
+        self.main_stack = Gtk.Stack()
+        self.main_stack.add_named(scroll, "files")
+        self.main_stack.add_named(self.ask_view, "ask")
+        main_box.append(self.main_stack)
 
         # Bottom status label
         self.status_lbl = Gtk.Label(label=_("Index state: Loading..."))
@@ -379,12 +394,14 @@ class FilesWindow(Adw.ApplicationWindow):
         if row is None:
             return
         self.current_dir = row.path_val
+        self.ask_toggle.set_active(False)
         self.refresh_list()
         self.update_path_bar()
 
     def navigate_to(self, target_path):
         """Helper to navigate via breadcrumbs."""
         self.current_dir = str(target_path)
+        self.ask_toggle.set_active(False)
         self.refresh_list()
         self.update_path_bar()
 
@@ -507,7 +524,27 @@ class FilesWindow(Adw.ApplicationWindow):
 
     def on_search_changed(self, entry):
         self.search_query = entry.get_text()
-        self.refresh_list()
+        if not self.ask_toggle.get_active():
+            self.refresh_list()
+
+    def on_search_activated(self, entry):
+        if self.ask_toggle.get_active():
+            self.ask_view.ask(entry.get_text())
+
+    def on_ask_toggled(self, btn):
+        """Switch between the file list and the answer view."""
+        asking = btn.get_active()
+        self.ai_toggle.set_sensitive(not asking)
+        self.main_stack.set_visible_child_name("ask" if asking else "files")
+        if asking:
+            self.search_entry.set_placeholder_text(_("Ask a question about your files..."))
+            self.search_entry.grab_focus()
+        else:
+            self.search_entry.set_placeholder_text(_("Search files, folders or content..."))
+            self.ask_view.reset()
+            self.search_entry.set_text("")  # a question is no use as a file search
+            self.search_query = ""
+            self.refresh_list()
 
     def on_ai_toggled(self, btn):
         self.use_semantic = btn.get_active()
@@ -655,6 +692,8 @@ class FilesWindow(Adw.ApplicationWindow):
     # --- File Operations handlers & helper functions ---
 
     def on_key_pressed(self, controller, keyval, keycode, state):
+        if self.ask_toggle.get_active():
+            return False  # the file list is hidden: don't act on its selection
         keyname = Gdk.keyval_name(keyval)
         is_ctrl = (state & Gdk.ModifierType.CONTROL_MASK) != 0
         row = self.file_list.get_selected_row()

@@ -5,6 +5,7 @@ Mixed into ``AIPanelWindow`` (see ``panel.py``); methods rely on its widgets/sta
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import gi
@@ -13,7 +14,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 # Importing panel_compat first puts services/ and apps/shared on sys.path.
 import panel_compat  # noqa: F401
-from gi.repository import Gio, Gtk
+from gi.repository import Gio, GLib, Gtk
 
 # isort: split
 from axon_gtk_utils import announce
@@ -24,6 +25,7 @@ from ui_logic import (
     announcement,
     describe_action,
     is_game_mode_error,
+    undo_message,
 )
 
 
@@ -100,6 +102,28 @@ class ActionsMixin:
         result.add_css_class("monospace")
         bubble.append_widget(result)
         return False
+
+    def _offer_undo(self, bubble: MessageBubble, ids: list[str]) -> None:
+        """Add an Undo button if the AI changed desktop settings for this answer."""
+        if not ids or not hasattr(self._client, "undo_action"):
+            return
+
+        def undo() -> None:
+            button.set_sensitive(False)
+            threading.Thread(target=worker, daemon=True).start()
+
+        def worker() -> None:
+            GLib.idle_add(done, [self._client.undo_action(i) for i in ids])
+
+        def done(reports: list[dict[str, Any]]) -> bool:
+            button.set_visible(False)
+            text = undo_message(reports)
+            bubble.append_widget(Gtk.Label(label=text, xalign=0.0, wrap=True))
+            announce(self, text)
+            return False
+
+        button = bubble.add_action(_("Undo"), undo)
+        button.set_tooltip_text(_("Put back the settings the AI changed"))
 
     def _open_card_app(self, bubble: MessageBubble, card: Gtk.Box, name: str) -> None:
         launched = False

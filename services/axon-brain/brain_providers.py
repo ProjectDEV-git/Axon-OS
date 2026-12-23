@@ -51,7 +51,11 @@ class ProvidersMixin(dbus.service.Object):
     @dbus.service.method("org.axonos.Brain", in_signature="s", out_signature="b")
     @rate_limited(rate=10, window_seconds=60)
     def PullModel(self, model_name):
-        """Starts model pull in a background thread."""
+        """Starts model pull in a background thread. Returns False for an invalid name.
+
+        PullProgress reports each step and ends with the status ``success`` or
+        ``error: <reason>``.
+        """
         if not self._validate_model_name(str(model_name)):
             logger.warning("Rejected PullModel for invalid name: %r", model_name)
             return False

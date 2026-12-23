@@ -180,7 +180,7 @@ def say(text: str = "") -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    one = sub.add_parser("summarize", help="average and 1% low of each log")
+    one = sub.add_parser("summarize", help="average and 1%% low of each log")
     one.add_argument("logs", nargs="+", type=Path)
     two = sub.add_parser("compare", help="compare two result folders")
     two.add_argument("baseline", type=Path)

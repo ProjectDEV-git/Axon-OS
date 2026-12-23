@@ -5,11 +5,21 @@ import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 _parent = str(Path(__file__).resolve().parent.parent)
 if _parent not in sys.path:
     sys.path.insert(0, _parent)
 from constants import CONVERSATIONS_DB
+
+
+def snippet_around(text: str, query: str, width: int = 120) -> str:
+    """One line of *text* around the first occurrence of *query*."""
+    text = " ".join(text.split())
+    at = max(text.lower().find(" ".join(query.lower().split())), 0)
+    start = max(0, at - width // 3)
+    end = start + width
+    return ("…" if start else "") + text[start:end].strip() + ("…" if end < len(text) else "")
 
 
 class ConversationStore:
@@ -62,6 +72,8 @@ class ConversationStore:
             except Exception:
                 pass
             self._local.conn = None
+            with self._lock:
+                self._all_connections = [c for c in self._all_connections if c is not conn]
 
     def close_all(self):
         """Close every connection ever created, including those from dead threads.
@@ -205,6 +217,42 @@ class ConversationStore:
             )
             conn.commit()
             return cursor.rowcount > 0
+
+    def search_conversations(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Conversations with a user or assistant message containing *query*.
+
+        One result per conversation, for its newest matching message, newest first.
+        """
+        safe_query = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        with self._lock:
+            rows = (
+                self._get_connection()
+                .execute(
+                    """
+                    SELECT c.id, c.title, c.archived, m.role, m.content, m.timestamp
+                    FROM messages m JOIN conversations c ON m.conversation_id = c.id
+                    WHERE m.id IN (
+                        SELECT MAX(id) FROM messages
+                        WHERE content LIKE ? ESCAPE '\\' AND role IN ('user', 'assistant')
+                        GROUP BY conversation_id
+                    )
+                    ORDER BY m.id DESC LIMIT ?
+                    """,
+                    (f"%{safe_query}%", limit),
+                )
+                .fetchall()
+            )
+        return [
+            {
+                "conversation_id": r["id"],
+                "title": r["title"],
+                "archived": bool(r["archived"]),
+                "role": r["role"],
+                "snippet": snippet_around(r["content"], query),
+                "timestamp": r["timestamp"],
+            }
+            for r in rows
+        ]
 
     def search_messages(self, query):
         with self._lock:
