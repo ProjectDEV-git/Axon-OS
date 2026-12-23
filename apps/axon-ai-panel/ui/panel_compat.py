@@ -2,7 +2,7 @@
 
 Importing this module (before ``i18n``/``ui_logic``/``axon_gtk_utils``) makes the
 intent-bar, ``services/`` and shared GTK helper directories importable, then
-exposes ``OllamaClient`` and ``tool_sources`` from intent-bar, or stand-ins when
+exposes ``OllamaClient``, ``tool_sources`` and ``undo_ids`` from intent-bar, or stand-ins when
 that module is absent.
 """
 
@@ -17,6 +17,7 @@ from typing import Any
 __all__ = [
     "OllamaClient",
     "tool_sources",
+    "undo_ids",
 ]
 
 # ---------------------------------------------------------------------------
@@ -37,10 +38,13 @@ for _base in (Path(__file__).resolve().parents[3], Path(__file__).resolve().pare
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared"))
 
 try:
-    from ollama_client import tool_sources  # type: ignore[import]
+    from ollama_client import tool_sources, undo_ids  # type: ignore[import]
 except ImportError:
 
     def tool_sources(steps: list[dict[str, Any]]) -> list[str]:  # type: ignore[misc]
+        return []
+
+    def undo_ids(steps: list[dict[str, Any]]) -> list[str]:  # type: ignore[misc]
         return []
 
 

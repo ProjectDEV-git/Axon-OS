@@ -7,6 +7,7 @@ the parts it needs in ``shell/axon-shell/ui-logic.js``; keep the two in sync.
 
 from __future__ import annotations
 
+import html
 import ipaddress
 import json
 import os
@@ -143,6 +144,54 @@ def split_error(text: str) -> tuple[str, str | None]:
         return text.strip(), None
     message = (match.group("tag") or match.group("wrapped") or "").strip()
     return text[: match.start()].strip(), message or _("Something went wrong.")
+
+
+def undo_message(reports: list[dict[str, Any]]) -> str:
+    """One line on how undoing the AI's desktop changes went.
+
+    Args:
+        reports: Reports of the GUI agent's ``Undo``, one per instruction.
+    """
+    if any(r.get("failed") or r.get("error") for r in reports):
+        return _("Axon couldn't undo every change. Check the setting in Axon Settings.")
+    if any(r.get("kept") for r in reports):
+        return _("Undone, except for settings that were changed again since then.")
+    return _("The changes were undone.")
+
+
+def apply_markup(text: str) -> str:
+    """Convert a subset of Markdown-like markup to Pango markup."""
+    # 1. Escape HTML special characters first (NUL is the code placeholder)
+    escaped = html.escape(text.replace("\x00", ""))
+
+    # Code (fenced blocks, then `inline`) is set in monospace and kept out of
+    # the bold/italic rules below, so `**x**` inside code stays literal
+    code: list[str] = []
+
+    def keep(match: re.Match[str]) -> str:
+        code.append(match.group(1))
+        return f"\x00{len(code) - 1}\x00"
+
+    escaped = re.sub(r"```[\w+-]*\n?(.*?)\n?```", keep, escaped, flags=re.DOTALL)
+    escaped = re.sub(r"`([^`\n]+)`", keep, escaped)
+
+    # 2. Bold: **text**
+    escaped = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
+
+    # 3. Italic: *text* (not preceded/followed by another *)
+    escaped = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<i>\1</i>", escaped)
+
+    # 4. Bullet list items: lines starting with "- "
+    lines = escaped.split("\n")
+    result_lines: list[str] = []
+    for line in lines:
+        if re.match(r"^- ", line):
+            result_lines.append("  • " + line[2:])
+        else:
+            result_lines.append(line)
+
+    joined = "\n".join(result_lines)
+    return re.sub(r"\x00(\d+)\x00", lambda m: f"<tt>{code[int(m.group(1))]}</tt>", joined)
 
 
 def describe_action(action: dict[str, Any]) -> str:

@@ -609,3 +609,87 @@ def test_markup_sets_code_in_monospace_and_leaves_it_literal() -> None:
 def test_quick_chips_wrap_instead_of_scrolling(window: Any) -> None:
     assert isinstance(window._chips_row, Gtk.FlowBox)
     assert window._chips_row.get_min_children_per_line() >= 2
+
+
+def test_chat_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.gtk_helpers import ThreadRecorder
+
+    def search(query: str) -> list[dict[str, Any]]:
+        if query == "nothing":
+            return []
+        return [
+            {"conversation_id": "c2", "title": "Old", "archived": True, "snippet": f"…{query}…"}
+        ]
+
+    rec = ThreadRecorder(panel_mod, monkeypatch)
+    client = ConvClient()
+    client.search_conversations = search  # type: ignore[attr-defined]
+    win = panel_mod.AIPanelWindow(ollama_client=client, context_reader=FakeContext())
+
+    def type_text(text: str) -> None:
+        win._conv_search.set_text(text)
+        win._refresh_conversations()
+
+    type_text("r")  # too short: the normal list
+    rec.join()
+    pump(GLib)
+    assert win._conv_list.get_row_at_index(0).conv_id == "c1"
+
+    type_text("rent")
+    rec.join()
+    pump(GLib)
+    row = win._conv_list.get_row_at_index(0)
+    assert row.conv_id == "c2" and win._conv_list.get_row_at_index(1) is None
+
+    type_text("nothing")
+    type_text("rent")  # the reply to "nothing" is stale by now
+    rec.join()
+    pump(GLib)
+    assert getattr(win._conv_list.get_row_at_index(0), "conv_id", None) == "c2"
+
+    win._on_conversation_activated(win._conv_list, win._conv_list.get_row_at_index(0))
+    rec.join()
+    assert win._conv_id == "c2"
+    win.destroy()
+
+
+def test_undo_button_after_desktop_change(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.gtk_helpers import ThreadRecorder
+
+    rec = ThreadRecorder(panel_mod, monkeypatch)
+    undone: list[str] = []
+    client = FakeClient()
+    client.undo_action = lambda i: undone.append(i) or {"ok": True, "restored": ["x"]}  # type: ignore[attr-defined]
+    win = panel_mod.AIPanelWindow(ollama_client=client, context_reader=FakeContext())
+
+    def buttons(bubble: Any) -> dict[str, Any]:
+        out, child = {}, bubble._btn_row.get_first_child()
+        while child:
+            out[child.get_label()] = child
+            child = child.get_next_sibling()
+        return out
+
+    def finish(steps: list[dict[str, Any]]) -> Any:
+        client.tool_steps = steps  # type: ignore[attr-defined]
+        win._send_message("hi")
+        bubble = win._stream_bubble
+        rec.join()
+        pump(GLib)
+        return bubble
+
+    undo_id = "a" * 32
+    result = f'{{"undo_id": "{undo_id}", "ok": true, "exec'  # cut short by the Brain
+    bubble = finish([{"name": "desktop_action", "result": result}])
+    button = buttons(bubble)["Undo"]
+    button.emit("clicked")
+    rec.join()
+    pump(GLib)
+    assert undone == [undo_id] and not button.get_visible()
+
+    # Nothing changed, or another tool's output that only looks like a report
+    for step in (
+        {"name": "desktop_action", "result": '{"undo_id": "", "ok": true}'},
+        {"name": "read_file", "result": result},
+    ):
+        assert "Undo" not in buttons(finish([step]))
+    win.destroy()

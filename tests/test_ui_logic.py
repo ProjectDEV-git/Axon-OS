@@ -387,3 +387,11 @@ def test_announcement() -> None:
 def test_pull_state(status, state, reason):
     assert pull_state(status) == state
     assert pull_error(status) == reason
+
+
+def test_undo_message() -> None:
+    from services.ui_logic import undo_message
+
+    assert "were undone" in undo_message([{"ok": True, "restored": ["a"], "kept": []}])
+    assert "changed again" in undo_message([{"ok": True}, {"ok": True, "kept": ["a"]}])
+    assert "couldn't" in undo_message([{"ok": False, "error": "gone"}, {"kept": ["a"]}])

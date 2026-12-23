@@ -28,6 +28,7 @@ _ERROR_NOT_RUNNING: str = "[error] Axon Brain service is not reachable."
 MAX_TOOL_SOURCES = 8
 _ASK_PATH_RE = re.compile(r"^\[(/[^\]\n]+)\]$", re.MULTILINE)
 _SEARCH_PATH_RE = re.compile(r"^(/[^:\n]+):", re.MULTILINE)
+_UNDO_ID_RE = re.compile(r'^\{"undo_id": "([0-9a-f]{32})"')
 
 
 def tool_sources(steps: list[dict[str, Any]]) -> list[str]:
@@ -51,6 +52,15 @@ def tool_sources(steps: list[dict[str, Any]]) -> list[str]:
             if path not in out:
                 out.append(path)
     return out[:MAX_TOOL_SOURCES]
+
+
+def undo_ids(steps: list[dict[str, Any]]) -> list[str]:
+    """Undo ids of the desktop settings the agent changed, newest first."""
+    out: list[str] = []
+    for step in reversed(steps):
+        if step.get("name") == "desktop_action":
+            out += _UNDO_ID_RE.findall(str(step.get("result", "")))
+    return out
 
 
 class OllamaClient:
@@ -302,6 +312,25 @@ class OllamaClient:
             return list(json.loads(convs_json))
         except Exception:
             return []
+
+    def search_conversations(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Conversations with a message containing *query*. Blocking D-Bus call."""
+        try:
+            found = json.loads(str(self._get_brain().SearchMessages(query, dbus.Int32(limit))))
+        except Exception:
+            return []
+        return found if isinstance(found, list) else []
+
+    def undo_action(self, undo_id: str) -> dict[str, Any]:
+        """Undo one desktop action of the AI; the GUI agent's report. Blocking D-Bus call."""
+        try:
+            obj = self.bus.get_object("org.axonos.GuiAgent", "/org/axonos/GuiAgent")
+            report = json.loads(
+                str(obj.Undo(undo_id, dbus_interface="org.axonos.GuiAgent", timeout=60))
+            )
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        return report if isinstance(report, dict) else {"ok": False}
 
     def get_messages(self, conversation_id: str) -> list[dict[str, Any]]:
         """Retrieve all messages in a conversation."""

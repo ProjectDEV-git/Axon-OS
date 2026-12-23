@@ -26,6 +26,33 @@ class TestConversationStore(unittest.TestCase):
     def tearDown(self):
         self.temp_dir.cleanup()
 
+    def test_search_conversations(self):
+        store = ConversationStore(db_path=self.db_path)
+        rent = store.create_conversation(title="Rent")
+        store.add_message(rent, "user", "When is the rent due?")
+        store.add_message(rent, "assistant", "x " * 200 + "the RENT is due on the 5th" + " y" * 200)
+        other = store.create_conversation(title="Other")
+        store.add_message(other, "user", "Current weather: 100% rain")
+        store.add_message(other, "system", "rent")
+        archived = store.create_conversation(title="Old")
+        store.add_message(archived, "user", "ค่าเช่าบ้าน and rent")
+        store.set_archived(archived, True)
+
+        found = store.search_conversations("rent")
+        # One per conversation, newest first; "Current" matches, the system message doesn't
+        self.assertEqual([r["conversation_id"] for r in found], [archived, other, rent])
+        self.assertEqual([r["archived"] for r in found], [True, False, False])
+        self.assertIn("RENT is due", found[2]["snippet"])
+        self.assertLess(len(found[2]["snippet"]), 130)
+        self.assertEqual(found[1]["role"], "user")
+
+        self.assertEqual(len(store.search_conversations("rent", limit=1)), 1)
+        self.assertEqual(len(store.search_conversations("เช่า")), 1)
+        # % and _ are ordinary characters
+        self.assertEqual(len(store.search_conversations("100%")), 1)
+        self.assertEqual(store.search_conversations("r_nt"), [])
+        store.close_all()
+
     def test_initialization_creates_directory_and_file(self):
         ConversationStore(db_path=self.db_path)
 

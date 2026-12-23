@@ -15,6 +15,14 @@ import sys
 import types
 from pathlib import Path
 
+# Some test modules put a stub in place of any `dbus` module that isn't loaded yet.
+# Load the real ones first, or the tests depend on the order they are collected in.
+try:
+    import dbus.mainloop.glib
+    import dbus.service  # noqa: F401
+except ImportError:
+    pass
+
 # Tests never write the developer's real GSettings (accent colour, Shell keys)
 os.environ["GSETTINGS_BACKEND"] = "memory"
 

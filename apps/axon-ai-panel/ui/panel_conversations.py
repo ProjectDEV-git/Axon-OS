@@ -22,6 +22,8 @@ from ui_logic import (
     visible_conversations,
 )
 
+MIN_SEARCH_CHARS = 2
+
 
 class ConversationsMixin:
     """Conversation lifecycle and the conversation-list popover (switch, rename, archive, delete)."""
@@ -87,6 +89,13 @@ class ConversationsMixin:
         self._show_archived.connect("toggled", lambda _c: self._refresh_conversations())
         top.append(self._show_archived)
         box.append(top)
+        self._conv_search = Gtk.SearchEntry(placeholder_text=_("Search in all chats"))
+        self._conv_search.update_property(
+            [Gtk.AccessibleProperty.LABEL], [_("Search in all chats")]
+        )
+        self._conv_search.connect("search-changed", lambda _e: self._refresh_conversations())
+        box.append(self._conv_search)
+        self._conv_request = 0
         self._conv_list = Gtk.ListBox()
         self._conv_list.set_selection_mode(Gtk.SelectionMode.NONE)
         self._conv_list.update_property([Gtk.AccessibleProperty.LABEL], [_("Conversations")])
@@ -99,29 +108,76 @@ class ConversationsMixin:
         scroll.set_child(self._conv_list)
         box.append(scroll)
         self._conv_popover.set_child(box)
+        self._conv_popover.connect("closed", lambda _p: self._conv_search.set_text(""))
         self._conv_rows: list[dict[str, Any]] = []
 
     def _refresh_conversations(self) -> None:
-        """Reload the list from the Brain (D-Bus, so in a worker)."""
+        """Reload the list, or the search results, from the Brain (D-Bus, so in a worker)."""
+        self._conv_request += 1
+        request = self._conv_request
+        query = self._conv_search.get_text().strip()
+        search = getattr(self._client, "search_conversations", None)
+        searching = len(query) >= MIN_SEARCH_CHARS and search is not None
 
         def worker() -> None:
             try:
-                convs = self._client.list_conversations()
+                found = search(query) if searching else self._client.list_conversations()
             except Exception:
-                convs = []
-            GLib.idle_add(self._show_conversations, convs)
+                found = []
+            GLib.idle_add(show, found)
+
+        def show(found: list[dict[str, Any]]) -> bool:
+            if request != self._conv_request:
+                return False  # the user has typed more since
+            if searching:
+                return self._show_search_results(found)
+            return self._show_conversations(found)
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _show_search_results(self, results: list[dict[str, Any]]) -> bool:
+        self._conv_rows = []
+        self._conv_list.remove_all()
+        if not results:
+            self._conv_list.append(self._empty_row(_("No chat contains these words")))
+        for result in results:
+            self._conv_list.append(self._search_result_row(result))
+        return False
+
+    @staticmethod
+    def _empty_row(text: str) -> Gtk.Label:
+        empty = Gtk.Label(label=text)
+        empty.add_css_class("dim-label")
+        empty.set_margin_top(12)
+        empty.set_margin_bottom(12)
+        return empty
+
+    @staticmethod
+    def _search_result_row(result: dict[str, Any]) -> Gtk.ListBoxRow:
+        row = Gtk.ListBoxRow()
+        row.conv_id = result["conversation_id"]  # type: ignore[attr-defined]
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        title = str(result.get("title") or _("Untitled"))
+        if result.get("archived"):
+            title = _("{title} (archived)").format(title=title)
+        snippet = str(result.get("snippet", ""))
+        name = Gtk.Label(label=title, xalign=0.0)
+        name.set_ellipsize(Pango.EllipsizeMode.END)
+        box.append(name)
+        text = Gtk.Label(label=snippet, xalign=0.0, wrap=True, lines=2, max_width_chars=40)
+        text.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        text.set_ellipsize(Pango.EllipsizeMode.END)
+        text.add_css_class("dim-label")
+        box.append(text)
+        row.set_child(box)
+        row.update_property([Gtk.AccessibleProperty.LABEL], [f"{title}: {snippet}"])
+        return row
 
     def _show_conversations(self, convs: list[dict[str, Any]]) -> bool:
         self._conv_rows = visible_conversations(convs, self._show_archived.get_active())
         self._conv_list.remove_all()
         if not self._conv_rows:
-            empty = Gtk.Label(label=_("No conversations yet"))
-            empty.add_css_class("dim-label")
-            empty.set_margin_top(12)
-            empty.set_margin_bottom(12)
-            self._conv_list.append(empty)
+            self._conv_list.append(self._empty_row(_("No conversations yet")))
         for conv in self._conv_rows:
             self._conv_list.append(self._conversation_row(conv))
         return False
