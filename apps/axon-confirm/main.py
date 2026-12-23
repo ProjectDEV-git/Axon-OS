@@ -64,7 +64,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def build_window(app: object, command: str, context: str, timeout: int) -> Any:
+def build_window(app: Any, command: str, context: str, timeout: int) -> Any:
     """Create the confirmation window. Its ``result`` stays DECLINED until a click."""
     import gi
 

@@ -181,7 +181,7 @@ class GameCenterWindow(Adw.ApplicationWindow):
         config_dir: Path | None = None,
         gaming_path: Path | None = None,
         detect: Callable[[], dict] | None = None,
-        **kwargs: object,
+        **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
         load_app_css(Path(__file__).resolve().parent / "main.css", self.get_display())

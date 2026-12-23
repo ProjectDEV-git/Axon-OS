@@ -78,7 +78,7 @@ subagent-controller (orchestrator)
 - Services use hyphens in dir names (`axon-brain/`) but Python imports need underscores — `tests/conftest.py` aliases automatically
 - **Lint**: `ruff check apps/ services/ tests/ installer/` (auto-fix: `--fix`)
 - **Format**: `ruff format apps/ services/ tests/ installer/`
-- **Typecheck**: `mypy apps/ services/ --ignore-missing-imports`, then the same for `apps/axon-confirm/main.py` and `apps/axon-game-center/main.py` one at a time (two modules named `main` can't share a run)
+- **Typecheck**: `mypy apps/ services/ --ignore-missing-imports`, then the same for `apps/axon-confirm/main.py` and `apps/axon-game-center/main.py` one at a time (two modules named `main` can't share a run). Needs `PyGObject-stubs` from `requirements-dev.txt`, as in CI: without it GTK type errors go unseen
 - **Test single file**: `pytest tests/test_services.py -v`
 - **Test with coverage (as `build.yml` does, on Ubuntu 24.04 and 26.04)**: `xvfb-run -a pytest tests/ -v --tb=short --cov=apps --cov=services --cov-report=term-missing --cov-fail-under=63`; `ci.yml` has no display, so UI tests skip there and it checks `services/` only (≥40%)
 - **Full QA**: `bash scripts/qa.sh`
