@@ -41,11 +41,14 @@ jobs:
     - name: Type check with mypy
       run: |
         mypy apps/ services/ --ignore-missing-imports
+        mypy apps/axon-confirm/main.py --ignore-missing-imports
+        mypy apps/axon-game-center/main.py --ignore-missing-imports
     
+    # No display here, so the UI tests skip; build.yml runs them and measures apps/ too
     - name: Run pytest
       run: |
         pytest tests/ -v --tb=short \
-          --cov=apps --cov=services --cov-report=term-missing --cov-report=xml \
+          --cov=services --cov-report=term-missing --cov-report=xml \
           --cov-fail-under=40
     
     - name: Upload coverage reports

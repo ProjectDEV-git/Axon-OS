@@ -9,6 +9,7 @@ import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
 
 import gi
 
@@ -73,7 +74,12 @@ def run_in_thread(work: Callable[[], object], done: Callable[[object], None]) ->
         except Exception as exc:  # shown by the caller as "nothing found"
             log.warning("background task failed: %s", exc)
             result = None
-        GLib.idle_add(lambda: (done(result), False)[1])
+
+        def finish() -> bool:
+            done(result)
+            return False
+
+        GLib.idle_add(finish)
 
     threading.Thread(target=target, daemon=True).start()
 
@@ -163,7 +169,7 @@ class ItemRow(Adw.ActionRow):
             button.set_sensitive(w.online)
 
     def _can_open(self) -> bool:
-        return self.item.kind == "flatpak"
+        return bool(self.item.kind == "flatpak")
 
 
 class GameCenterWindow(Adw.ApplicationWindow):
@@ -195,9 +201,11 @@ class GameCenterWindow(Adw.ApplicationWindow):
         self.runtime_present = False
         self._rows: list[ItemRow] = []
         self._open_after: set[str] = set()
-        self.jobs_queue = inst.JobQueue(
-            lambda ev: GLib.idle_add(self._on_event, ev) and False, runner=runner, online=online
-        )
+
+        def on_job_event(event: inst.Event) -> None:
+            GLib.idle_add(self._on_event, event)
+
+        self.jobs_queue = inst.JobQueue(on_job_event, runner=runner, online=online)
         self.connect("close-request", self._on_close)
 
         self._stack = Adw.ViewStack()
@@ -320,10 +328,10 @@ class GameCenterWindow(Adw.ApplicationWindow):
                 return
             target = item
             if item.id == "gaming-kernel":
-                target = gaming_kernel_removal_item(
+                kernel = gaming_kernel_removal_item(
                     item, inst.installed_linux_packages(self._runner), platform.release()
                 )
-                if target is None:
+                if kernel is None:
                     self._tell(
                         _("Restart into the standard kernel first"),
                         _(
@@ -333,6 +341,7 @@ class GameCenterWindow(Adw.ApplicationWindow):
                         ),
                     )
                     return
+                target = kernel
             log.info("remove requested: %s", item.id)
             self.jobs_queue.remove(target, remove_unused=bool(check and check.get_active()))
 
@@ -560,7 +569,7 @@ class GameCenterWindow(Adw.ApplicationWindow):
             for row in self._runner_rows:
                 self._runner_group.remove(row)
             self._runner_rows = []
-            selected, lines = result or ("system", [])  # type: ignore[misc]
+            selected, lines = cast("tuple[str, list[str]]", result or ("system", []))
             entries = [("", _("System Wine"), "system")]
             for line in lines:
                 name, _t, path = line.partition("\t")
@@ -785,7 +794,7 @@ class GameCenterWindow(Adw.ApplicationWindow):
         run_in_thread(self._detect, self._show_graphics)
         return box
 
-    def _show_graphics(self, info: object) -> None:
+    def _show_graphics(self, result: object) -> None:
         for row in self._gpu_rows:
             self._gpu_group.remove(row)
         self._gpu_rows = []
@@ -794,13 +803,13 @@ class GameCenterWindow(Adw.ApplicationWindow):
             if group is not None:
                 group.remove(row)
         self._extra_rows: list[Gtk.Widget] = []
-        info = info or {
+        info = cast("dict[str, Any]", result) or {
             "gpus": [],
             "recommended": None,
             "nvidia_version": None,
             "secure_boot": None,
         }
-        gpus = info["gpus"]  # type: ignore[index]
+        gpus = info["gpus"]
         if not gpus:
             row = Adw.ActionRow(title=_("No graphics card found"))
             self._gpu_group.add(row)
@@ -816,8 +825,8 @@ class GameCenterWindow(Adw.ApplicationWindow):
             self._gpu_group.add(row)
             self._gpu_rows.append(row)
         nvidia = any(g.vendor == "nvidia" for g in gpus)
-        recommended = info["recommended"]  # type: ignore[index]
-        version = info["nvidia_version"]  # type: ignore[index]
+        recommended = info["recommended"]
+        version = info["nvidia_version"]
         if nvidia and recommended and not version:
             row = Adw.ActionRow(
                 title=_("Recommended driver: {name}").format(name=recommended),
@@ -832,8 +841,8 @@ class GameCenterWindow(Adw.ApplicationWindow):
             row.add_suffix(button)
             self._driver_group.add(row)
             self._extra_rows.append(row)
-            if info["secure_boot"]:  # type: ignore[index]
-                if info.get("signed_modules"):  # type: ignore[union-attr]
+            if info["secure_boot"]:
+                if info.get("signed_modules"):
                     detail = _(
                         "This driver comes signed by Ubuntu, so it loads with Secure Boot on."
                     )

@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Any
 
 # services/ is beside apps/ (source tree, .deb) or inside the install dir.
 for _base in (Path(__file__).resolve().parents[2], Path(__file__).resolve().parents[1]):
@@ -63,7 +64,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def build_window(app: object, command: str, context: str, timeout: int) -> object:
+def build_window(app: object, command: str, context: str, timeout: int) -> Any:
     """Create the confirmation window. Its ``result`` stays DECLINED until a click."""
     import gi
 
@@ -243,10 +244,12 @@ def main(argv: list[str] | None = None) -> int:
 
         def on_activate(application: Adw.Application) -> None:
             window = build_window(application, command, args.context, args.timeout)
-            window.connect(
-                "close-request",
-                lambda w: state.__setitem__("result", w.result) or False,
-            )
+
+            def on_close(closing: Any) -> bool:
+                state["result"] = closing.result
+                return False
+
+            window.connect("close-request", on_close)
             window.present()
 
         app.connect("activate", on_activate)

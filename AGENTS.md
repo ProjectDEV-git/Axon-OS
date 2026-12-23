@@ -78,11 +78,11 @@ subagent-controller (orchestrator)
 - Services use hyphens in dir names (`axon-brain/`) but Python imports need underscores — `tests/conftest.py` aliases automatically
 - **Lint**: `ruff check apps/ services/ tests/ installer/` (auto-fix: `--fix`)
 - **Format**: `ruff format apps/ services/ tests/ installer/`
-- **Typecheck**: `mypy apps/ services/ --ignore-missing-imports`
+- **Typecheck**: `mypy apps/ services/ --ignore-missing-imports`, then the same for `apps/axon-confirm/main.py` and `apps/axon-game-center/main.py` one at a time (two modules named `main` can't share a run)
 - **Test single file**: `pytest tests/test_services.py -v`
-- **Test with coverage (matches CI)**: `pytest tests/ -v --tb=short --cov=apps --cov=services --cov-report=term-missing --cov-fail-under=40`
+- **Test with coverage (as `build.yml` does, on Ubuntu 24.04 and 26.04)**: `xvfb-run -a pytest tests/ -v --tb=short --cov=apps --cov=services --cov-report=term-missing --cov-fail-under=63`; `ci.yml` has no display, so UI tests skip there and it checks `services/` only (≥40%)
 - **Full QA**: `bash scripts/qa.sh`
-- **CI order**: ruff → mypy → pytest (coverage ≥40%) → bandit security scan
+- **CI order**: ruff → mypy → pytest (coverage) → bandit security scan
 - Line length: 100 (ruff + black), Python 3.10+, Google docstrings
 - `gi.require_version()` calls must precede `from gi.repository import ...` (E402 ignored)
 - New D-Bus services go in `services/<name>/`, subclass `ServiceBase` from `services/service_base.py`
@@ -100,19 +100,19 @@ Big modules are split into cohesive files; the original module still re-exports 
 
 - **AI panel** — `apps/axon-ai-panel/ui/`. `panel.py` keeps `AIPanelWindow` (init, model dropdown, key/entry handlers, `_load_status_worker`, `_run_card_command`) and re-exports `MessageBubble`, `_apply_markup`, `open_file`, `OllamaClient`, `tool_sources`, `run_diagnostics`, `confirm_and_exec`. Siblings are imported by bare name (`panel.py` is loaded both as `ui.panel` and by file path in tests, so no relative imports).
   - `panel_compat.py` — `sys.path` bootstrap (intent-bar, `services/`, `apps/shared`); must be imported before `i18n`/`ui_logic`/`axon_gtk_utils`. `OllamaClient` + `tool_sources` with fallback stubs.
-  - `panel_bubble.py` — `MessageBubble`, `_apply_markup`, `open_file`
-  - `panel_conversations.py` — `ConversationsMixin`: clear/new/switch/rename/archive/delete conversations
+  - `panel_bubble.py` — `MessageBubble`; re-exports `open_file` (`apps/shared/axon_gtk_utils.py`) and `_apply_markup` (`apply_markup` in `services/ui_logic.py`)
+  - `panel_conversations.py` — `ConversationsMixin`: clear/new/switch/rename/archive/delete/search conversations
   - `panel_memory.py` — `MemoryMixin`: memories popover
   - `panel_context.py` — `ContextMixin`: Axon status section, desktop-context row, cloud-send warning
   - `panel_stream.py` — `StreamMixin`: send, stream worker, chunk/done handling, retry/regenerate
-  - `panel_actions.py` — `ActionsMixin`: error bubbles, action cards (open app / diagnostics / settings)
+  - `panel_actions.py` — `ActionsMixin`: error bubbles, action cards (open app / diagnostics / settings), Undo for AI desktop changes
   - Tests patch `panel.run_diagnostics` and `panel.confirm_and_exec`, so the two methods that call them (`_load_status_worker`, `_run_card_command`) stay in `panel.py`. New files with `_()` strings go in `data/locale/POTFILES.in`, then `sh scripts/update-pot.sh` (CI checks `--check`).
-- **Brain service** — `services/axon-brain/`. `brain_service.py` keeps `BrainService` (lifecycle `_setup`/`_cleanup`, config load/save, model resolution, `SetModel`, and the methods that emit via `GLib` or read module config) and re-exports the helpers and `CHAT_SYSTEM_PROMPT`. D-Bus methods/signals live in mixins; **a mixin with `@dbus.service.method/signal` must subclass `dbus.service.Object`** (dbus-python only registers them via that metaclass), plain-helper mixins need not. Interface is unchanged: 52 methods+signals.
+- **Brain service** — `services/axon-brain/`. `brain_service.py` keeps `BrainService` (lifecycle `_setup`/`_cleanup`, config load/save, model resolution, `SetModel`, and the methods that emit via `GLib` or read module config) and re-exports the helpers and `CHAT_SYSTEM_PROMPT`. D-Bus methods/signals live in mixins; **a mixin with `@dbus.service.method/signal` must subclass `dbus.service.Object`** (dbus-python only registers them via that metaclass), plain-helper mixins need not. Methods that wait for a model take `async_callbacks` and go through `ServiceBase.run_in_worker`; called directly with `ok=None` they return the value.
   - `brain_sanitize.py` — `_sanitize_output/_sanitize_context/_require_http_url`; `brain_tokens.py` — `TokenBuffer`; `brain_ollama.py` — Ollama timeouts, `_is_retryable`, `_ollama_error_message`, `_same_model`; `brain_config.py` — `MODEL_TIERS`
   - `brain_http.py` — `OllamaHttpMixin` (plain): `_http_post/_http_get/_installed_models`, model-ref helpers
   - `brain_gamemode.py` — `GameModeMixin`: Suspend/Resume/AllowCpuOnly, `SuspendedChanged`, request gating
   - `brain_providers.py` — `ProvidersMixin`: status/models/pull, cloud providers, API keys, OAuth sign-in
-  - `brain_conversations.py` — `ConversationsMixin`: conversations, memories, `ListTools`
+  - `brain_conversations.py` — `ConversationsMixin`: conversations, `SearchMessages`, memories, `ListTools`
   - `brain_classify.py` — `ClassifyMixin`: `ClassifyWindow*`, `ClassifyIntent`, `GetEmbeddings`
   - `brain_generation.py` — `GenerationMixin`: `Generate`/`SendMessage*`/`CancelStream`, prompt building, completions
   - Tests patch `brain_service.GLib`, `.AIRouter`, `._LOCAL_OPENER`, `.CONFIG_FILE`, `.INSTALLER_CONFIG_FILE`, `._read_installer_model`, so any method reading those stays in `brain_service.py` (`_run_stream`, `_do_agent`, `_fail_stream`, `_do_pull_model`, `_do_sign_in`, `_open_with_retry`, ...). After splitting, diff `BrainService._dbus_class_table` before/after.

@@ -90,7 +90,8 @@ no_implicit_optional = true
 warn_redundant_casts = true
 warn_unused_ignores = true
 ignore_missing_imports = true
-exclude = ["tests/", "build/", "dist/", "apps/axon-ai-panel/", "apps/axon-confirm/", "apps/axon-files/", "apps/axon-game-center/", "apps/axon-installer/", "apps/axon-settings/", "apps/axon-shortcuts/", "apps/axon-terminal/", "apps/axon-welcome/", "apps/intent-bar/"]
+# mypy accepts one module named "main" per run, so CI checks these two main.py files on their own.
+exclude = ["tests/", "build/", "dist/", "apps/axon-ai-panel/", "apps/axon-confirm/main.py", "apps/axon-files/", "apps/axon-game-center/main.py", "apps/axon-installer/", "apps/axon-settings/", "apps/axon-shortcuts/", "apps/axon-terminal/", "apps/axon-welcome/", "apps/intent-bar/"]
 
 [[tool.mypy.overrides]]
 module = ["gi.*", "dbus.*"]
@@ -120,16 +121,6 @@ omit = [
     "build/*",
     "dist/*",
     ".venv/*",
-    "apps/*/ui/*",
-    "apps/*/main.py",
-    "apps/axon-terminal/terminal_widget.py",
-    "apps/axon-terminal/ai_helper.py",
-    "apps/axon-files/ui.py",
-    "apps/axon-files/file_indexer.py",
-    "apps/intent-bar/ui/*",
-    "apps/intent-bar/ollama_client.py",
-    "apps/intent-bar/spaces_manager.py",
-    "apps/intent-bar/main.py",
 ]
 
 [tool.coverage.report]

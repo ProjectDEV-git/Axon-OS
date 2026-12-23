@@ -2,7 +2,7 @@
 
 ## Overview
 
-Axon OS is an AI-native desktop operating system built on Ubuntu 24.04 LTS with GNOME Shell. The system is designed around two centralized D-Bus services — **Axon Brain** and **Axon Context** — that provide a shared AI backbone for all desktop components. All inference runs locally through Ollama, keeping user data entirely on-device.
+Axon OS is an AI-native desktop operating system built on Ubuntu 26.04 LTS (24.04 is still supported) with GNOME Shell. The system is designed around two centralized D-Bus services — **Axon Brain** and **Axon Context** — that provide a shared AI backbone for all desktop components. All inference runs locally through Ollama, keeping user data entirely on-device.
 
 ## Architecture Diagram
 
@@ -69,7 +69,7 @@ The Brain is the central AI gateway for the entire operating system. It is a D-B
 |-------------|-----------|---------|
 | `GetStatus()` | `→ s` | JSON status: Ollama online, active models, config |
 | `ListModels()` | `→ s` | JSON array of locally pulled models |
-| `PullModel(name)` | `s → b` | Starts background model download, emits `PullProgress` signals |
+| `PullModel(name)` | `s → b` | Starts a background model download; `False` if it can't start. Emits `PullProgress(model, completed, total, status)`. The status is Ollama's own text, then `success` or `error: <reason>` last |
 | `Generate(prompt, context, model, stream)` | `sssb → s` | Unified text generation |
 | `CreateConversation(system_prompt, title)` | `ss → s` | Creates a new conversation, returns ID |
 | `SendMessage(conv_id, message, context, model, stream)` | `ssssb → s` | Sends a message in a conversation |
@@ -77,6 +77,16 @@ The Brain is the central AI gateway for the entire operating system. It is a D-B
 | `ClassifyWindow(title, wm_class)` | `ss → s` | Routes a window to a named workspace |
 | `ClassifyWindowDetailed(title, wm_class)` | `ss → s` | JSON `{space, confidence, source}`; the Shell asks the user when confidence is low |
 | `ArchiveConversation(conv_id, archived)` | `sb → b` | Hides or restores a conversation in the AI panel list; `False` if it doesn't exist |
+| `SearchMessages(query, limit)` | `si → s` | Finds past conversations by the words in their messages: JSON array of `{conversation_id, title, archived, role, snippet, timestamp}`, one per conversation, newest first |
+
+**Requests don't block each other.** Methods that wait for a model (`Generate`, `SendMessage`, `Classify*`,
+`GetEmbeddings`, and `Ask`/`Query`/`Retrieve` in the search service and `Execute` in the GUI agent) run in a
+worker thread (`ServiceBase.run_in_worker`) and reply when it is done, so `CancelStream` or `Suspend` is answered at
+once.
+
+**Context length.** Every local request carries `num_ctx`, the same value the Brain trims the conversation to: 8192
+tokens by default, less if the model has less. Set `local_context_tokens` in `~/.local/share/axon/config.toml` to change it; more
+tokens need more memory.
 
 ### Axon Context (`org.axonos.Context`)
 
@@ -92,6 +102,24 @@ The Context Engine is an ambient intelligence service that aggregates user activ
 |-------------|-----------|---------|
 | `GetActiveContext()` | `→ s` | Full JSON snapshot of current desktop state |
 | `GetContextString()` | `→ s` | Pre-formatted, prompt-ready context string |
+
+### Axon Search (`org.axonos.Search`)
+
+Indexes text and code files in Documents, Desktop, Projects, Notes, src and scripts. Files indexed while the
+embedding model was missing or paused for a game get their vectors after a later scan, or as soon as the model has
+been downloaded.
+
+| D-Bus Method | Signature | Purpose |
+|-------------|-----------|---------|
+| `Ask(question, limit)` | `si → s` | Answers from the indexed files: JSON `{answer, citations}` or `{error, citations}`. Axon Files' "Ask" uses it |
+
+### Axon GUI Agent (`org.axonos.GuiAgent`)
+
+| D-Bus Method | Signature | Purpose |
+|-------------|-----------|---------|
+| `Execute(instruction)` | `s → s` | Plans and applies desktop changes; the JSON report starts with `undo_id` (empty if no setting changed) |
+| `Undo(undo_id)` | `s → s` | Puts back what one of the last 10 runs changed: JSON `{ok, restored, failed, kept}`. `kept` lists settings that were changed again since, which it leaves alone |
+| `UndoLast()` | `→ s` | The same for the newest run |
 
 ## Spaces
 
@@ -147,8 +175,8 @@ The AI Panel (`apps/axon-ai-panel/`) is a persistent sidebar that provides a con
 
 | Path | Purpose |
 |------|---------|
-| `~/.axon/config.json` | Model configuration (speed, general, deep model names) |
-| `~/.axon/conversations.db` | SQLite database for chat history |
+| `~/.local/share/axon/config.toml` | Model configuration (speed, general, deep model names) |
+| `~/.local/share/axon/conversations.db` | SQLite database for chat history |
 | `~/.axon/hardware_profile.json` | Cached hardware profiling results |
 | `~/.axon/spaces.json` | Persisted Space state |
 | `~/.axon/logs/` | Application and service debug logs |
