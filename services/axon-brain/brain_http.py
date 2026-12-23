@@ -73,7 +73,7 @@ class OllamaHttpMixin:
         except Exception as e:
             logger.debug("Could not list installed Ollama models: %s", e)
             return None
-        self._installed_cache = (now, names)
+        self._installed_cache: tuple[float, list[str]] | None = (now, names)
         return names
 
     @staticmethod

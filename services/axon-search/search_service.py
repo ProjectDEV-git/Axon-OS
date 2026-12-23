@@ -27,6 +27,7 @@ if _parent not in sys.path:
 from _log_helper import resolve_logger as configure_app_logger
 from constants import AXON_DIR, EMBED_MODEL, RESCAN_INTERVAL, SEMANTIC_INDEX_DB
 from service_utils import rate_limited
+from ui_logic import PULL_DONE, PULL_FAILED, is_game_mode_error, pull_state, split_error
 
 _this = str(Path(__file__).resolve().parent)
 if _this not in sys.path:
@@ -128,6 +129,11 @@ class SearchService(ServiceBase):
         self._running = threading.Event()
         self._running.set()
         self._pull_attempted = False
+        self.session_bus.add_signal_receiver(
+            self._on_pull_progress,
+            signal_name="PullProgress",
+            dbus_interface="org.axonos.Brain",
+        )
         threading.Thread(target=self._index_loop, daemon=True).start()
         # Start the watchdog watcher (falls back to polling watcher if watchdog is not available)
         self._start_watchdog()
@@ -153,8 +159,9 @@ class SearchService(ServiceBase):
             vec = json.loads(raw)
             if isinstance(vec, list) and vec and isinstance(vec[0], (int, float)):
                 return vec
-            # Brain returned {"error": ...} — try pulling the model once.
-            if not self._pull_attempted:
+            # Brain returned {"error": ...} — try pulling the model once, but
+            # don't start a download while a game has the AI paused.
+            if not self._pull_attempted and not is_game_mode_error(str(raw)):
                 self._pull_attempted = True
                 try:
                     brain.PullModel(EMBED_MODEL)
@@ -163,6 +170,33 @@ class SearchService(ServiceBase):
         except (dbus.exceptions.DBusException, ValueError):
             pass
         return None
+
+    def _on_pull_progress(self, model, _completed, _total, status):
+        """Index again once the embedding model is there; allow a new try if it failed."""
+        if str(model) != EMBED_MODEL:
+            return
+        state = pull_state(str(status))
+        if state == PULL_DONE:
+            self._rescan_event.set()
+        elif state == PULL_FAILED:
+            self._pull_attempted = False
+
+    # Cleared for the rest of a scan once embeddings turn out to be unavailable
+    _embeddings_up = True
+
+    def _embed_document(self, text):
+        """Vector for one chunk while indexing, or None.
+
+        After a failure a short test text tells a chunk the model can't handle
+        from a model that isn't there. In the second case the rest of the scan
+        doesn't ask again; ``_add_missing_vectors`` fills the gaps later.
+        """
+        if not self._embeddings_up:
+            return None
+        vec = self._embed(f"search_document: {text}")
+        if vec is None and self._embed("search_document: test") is None:
+            self._embeddings_up = False
+        return vec
 
     # ------------------------------------------------------------------
     # Index loop
@@ -287,7 +321,8 @@ class SearchService(ServiceBase):
         db = open_db()
         with self._lock:
             self._stats["indexing"] = True
-        files = chunks = 0
+        files = 0
+        self._embeddings_up = True
         try:
             known_mtimes = {
                 row[0]: row[1]
@@ -314,12 +349,12 @@ class SearchService(ServiceBase):
                     continue
                 self._reindex_file(db, path, mtime, text)
                 files += 1
-                chunks += 1
             # Drop rows for files that no longer exist.
             for (path,) in db.execute("SELECT DISTINCT path FROM chunks").fetchall():
                 if not Path(path).exists():
                     self._delete_file(db, path)
             db.commit()
+            self._add_missing_vectors(db)
             total_chunks = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
             with self._lock:
                 self._stats.update(
@@ -357,29 +392,79 @@ class SearchService(ServiceBase):
             )
             cid = cur.lastrowid
             db.execute("INSERT INTO fts_chunks(rowid, text) VALUES (?,?)", (cid, chunk))
-            vec = self._embed(f"search_document: {chunk}")
-            if vec and vec_table_ready(db, dim=len(vec)):
-                try:
-                    db.execute(
-                        "INSERT INTO vec_chunks(rowid, embedding) VALUES (?,?)",
-                        (cid, json.dumps(vec)),
-                    )
-                except sqlite3.OperationalError:
-                    pass
+            vec = self._embed_document(chunk)
+            if vec:
+                self._store_vector(db, cid, vec)
         db.commit()
+
+    @staticmethod
+    def _store_vector(db, chunk_id, vec):
+        """Save one vector. False if the vector table is missing or has another size."""
+        if not vec_table_ready(db, dim=len(vec)):
+            return False
+        try:
+            db.execute(
+                "INSERT INTO vec_chunks(rowid, embedding) VALUES (?,?)",
+                (chunk_id, json.dumps(vec)),
+            )
+        except sqlite3.OperationalError as exc:
+            log.debug("Could not store a vector: %s", exc)
+            return False
+        return True
+
+    _BACKFILL_BATCH = 32
+
+    def _add_missing_vectors(self, db):
+        """Embed chunks that were indexed while no embedding model was available.
+
+        Without this they would stay keyword-only: their files don't change, so
+        no later scan touches them. Returns how many vectors were added.
+        """
+        if not HAVE_SQLITE_VEC:
+            return 0
+        ids = {r[0] for r in db.execute("SELECT id FROM chunks")}
+        if vec_table_ready(db):
+            try:
+                ids -= {r[0] for r in db.execute("SELECT rowid FROM vec_chunks")}
+            except sqlite3.OperationalError:
+                return 0
+        added = 0
+        for n, chunk_id in enumerate(sorted(ids), start=1):
+            if not self._running.is_set() or not self._embeddings_up:
+                break
+            row = db.execute("SELECT text FROM chunks WHERE id=?", (chunk_id,)).fetchone()
+            vec = self._embed_document(row[0])
+            if vec:
+                if not self._store_vector(db, chunk_id, vec):
+                    break  # every other vector would be refused too
+                added += 1
+            if n % self._BACKFILL_BATCH == 0:
+                db.commit()
+        db.commit()
+        if added:
+            log.info("Added %d missing vectors", added)
+        return added
 
     # ------------------------------------------------------------------
     # D-Bus API
     # ------------------------------------------------------------------
 
     @rate_limited(rate=30, window_seconds=60)
-    @dbus.service.method("org.axonos.Search", in_signature="si", out_signature="s")
-    def Query(self, query, limit):
+    @dbus.service.method(
+        "org.axonos.Search",
+        in_signature="si",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
+    def Query(self, query, limit, ok=None, err=None):
         """Hybrid search: vector and FTS5 keyword results fused with RRF.
 
         Falls back to keyword-only when embeddings are unavailable.
         Returns a JSON array of {path, snippet, score, backend}.
         """
+        return self.run_in_worker(lambda: self._query(query, limit), ok, err)
+
+    def _query(self, query, limit):
         limit = max(1, min(int(limit) or 8, 25))
         db = open_db()
         try:
@@ -445,13 +530,21 @@ class SearchService(ServiceBase):
         found = {r[0]: {"path": r[1], "text": r[2]} for r in rows}
         return [found[i] for i in ids if i in found]
 
-    @dbus.service.method("org.axonos.Search", in_signature="si", out_signature="s")
+    @dbus.service.method(
+        "org.axonos.Search",
+        in_signature="si",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
     @rate_limited(rate=60, window_seconds=60)
-    def Retrieve(self, question, limit):
+    def Retrieve(self, question, limit, ok=None, err=None):
         """Passages (not files) most relevant to *question*.
 
         Returns a JSON array of {path, text}.
         """
+        return self.run_in_worker(lambda: self._retrieve(question, limit), ok, err)
+
+    def _retrieve(self, question, limit):
         limit = max(1, min(int(limit) or 6, 12))
         db = open_db()
         try:
@@ -460,13 +553,22 @@ class SearchService(ServiceBase):
             db.close()
         return json.dumps(rag.select_context(chunks))
 
-    @dbus.service.method("org.axonos.Search", in_signature="si", out_signature="s")
+    @dbus.service.method(
+        "org.axonos.Search",
+        in_signature="si",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
     @rate_limited(rate=20, window_seconds=60)
-    def Ask(self, question, limit):
+    def Ask(self, question, limit, ok=None, err=None):
         """Answer a question from the user's files, with citations.
 
-        Returns JSON {answer, citations: [{id, path, snippet}]} or {error}.
+        Returns JSON {answer, citations: [{id, path, snippet}]} or
+        {error, citations}.
         """
+        return self.run_in_worker(lambda: self._ask(question, limit), ok, err)
+
+    def _ask(self, question, limit):
         question = str(question).strip()[:1000]
         if not question:
             return json.dumps({"error": "empty question"})
@@ -486,6 +588,12 @@ class SearchService(ServiceBase):
             )
         except dbus.exceptions.DBusException as e:
             return json.dumps({"error": str(e), "citations": rag.citations(chunks)})
+        # Brain reports its own problems inside the reply text
+        error = split_error(answer)[1]
+        if error is None and answer.startswith('{"error"'):
+            error = str(json.loads(answer)["error"])
+        if error is not None:
+            return json.dumps({"error": error, "citations": rag.citations(chunks)})
         return json.dumps({"answer": answer, "citations": rag.citations(chunks)})
 
     def _vector_query(self, db, query, limit):

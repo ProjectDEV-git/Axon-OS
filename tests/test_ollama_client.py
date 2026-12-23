@@ -87,3 +87,12 @@ def test_only_an_old_brain_falls_back_to_plain_chat(client):
     brain.SendMessage.side_effect = send
     assert _collect(client.send_message_stream("c", "hi")) == []
     brain.SendMessage.assert_called_once()
+
+
+def test_download_status_clears_only_on_success(client):
+    client._on_pull_progress("m", 100, 100, "pulling layer 1")
+    assert client.pull_progress is not None
+    client._on_pull_progress("m", 0, 0, "error: offline")
+    assert client.pull_progress["status"] == "error: offline"
+    client._on_pull_progress("m", 0, 0, "success")
+    assert client.pull_progress is None

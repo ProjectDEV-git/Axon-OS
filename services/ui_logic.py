@@ -41,6 +41,31 @@ def is_game_mode_error(message: str) -> bool:
     return GAME_MODE_MESSAGE in message
 
 
+PULL_RUNNING = "running"
+PULL_DONE = "done"
+PULL_FAILED = "failed"
+
+
+def pull_state(status: str) -> str:
+    """State of a model download, from the status text of Brain's PullProgress.
+
+    Only the final ``success`` means the model is ready. Ollama downloads a model
+    in layers, so a finished byte count or "verifying" comes before the end.
+    """
+    text = status.strip().lower()
+    if text == "success":
+        return PULL_DONE
+    if text.startswith(("error", "pull failed")):
+        return PULL_FAILED
+    return PULL_RUNNING
+
+
+def pull_error(status: str) -> str:
+    """The reason in a failed PullProgress status, or ``""`` if it gives none."""
+    prefix, sep, reason = status.partition(":")
+    return reason.strip() if sep and prefix.strip().lower() == "error" else ""
+
+
 def classify_stream_prefix(text: str) -> str:
     """Decide whether a partial model reply can be shown yet.
 

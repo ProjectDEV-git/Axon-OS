@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: axon-os\n"
 "Report-Msgid-Bugs-To: https://github.com/ProjectDEV-git/Axon-OS/issues\n"
-"POT-Creation-Date: 2026-11-11 13:37+0000\n"
+"POT-Creation-Date: 2026-12-23 13:10+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1664,6 +1664,10 @@ msgid ""
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
+msgid "Axon Brain refused this model name"
+msgstr ""
+
+#: apps/axon-welcome/ui/welcome.py
 msgid "Axon recommends local models customized for your hardware."
 msgstr ""
 
@@ -1689,6 +1693,15 @@ msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
 msgid "Download Recommended Model"
+msgstr ""
+
+#: apps/axon-welcome/ui/welcome.py
+msgid "Download failed."
+msgstr ""
+
+#: apps/axon-welcome/ui/welcome.py
+#, python-brace-format
+msgid "Download failed: {reason}"
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
@@ -1718,6 +1731,14 @@ msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
 msgid "Next →"
+msgstr ""
+
+#: apps/axon-welcome/ui/welcome.py
+msgid "Ollama did not start — try again in a moment"
+msgstr ""
+
+#: apps/axon-welcome/ui/welcome.py
+msgid "Ollama install failed — check your internet connection"
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
@@ -1800,14 +1821,6 @@ msgstr ""
 msgid ""
 "Your AI-native desktop. AI runs on this computer unless you choose a cloud "
 "model."
-msgstr ""
-
-#: apps/axon-welcome/ui/welcome.py
-msgid "error: Ollama did not start — try again in a moment"
-msgstr ""
-
-#: apps/axon-welcome/ui/welcome.py
-msgid "error: Ollama install failed — check your internet connection"
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py

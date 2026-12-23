@@ -51,6 +51,7 @@ from brain_http import OllamaHttpMixin
 from brain_ollama import (
     _INSTALLED_MODELS_TTL,
     _OLLAMA_LOAD_TIMEOUT,
+    _PULL_READ_TIMEOUT,
     _STREAM_READ_TIMEOUT,
     _is_retryable,
     _ollama_error_message,
@@ -426,21 +427,37 @@ class BrainService(
             publish("error", {"error": str(e)})
 
     def _do_pull_model(self, model_name):
+        """Download a model, reporting each step as a PullProgress signal.
+
+        The last signal always has the status ``success`` or ``error: <reason>``.
+        """
+        status = ""
         try:
             payload = {"name": model_name}
-            with self._http_post(f"{OLLAMA_BASE_URL}/api/pull", payload) as r:
+            with self._http_post(
+                f"{OLLAMA_BASE_URL}/api/pull", payload, timeout=_PULL_READ_TIMEOUT
+            ) as r:
                 for raw_line in r:
                     line = raw_line.decode().strip()
                     if not line:
                         continue
                     data = json.loads(line)
+                    if data.get("error"):  # sent in the stream, with HTTP status 200
+                        raise ProviderError(str(data["error"]))
                     status = data.get("status", "")
                     completed = data.get("completed", 0)
                     total = data.get("total", 0)
                     GLib.idle_add(self.PullProgress, model_name, completed, total, status)
+            if status != "success":
+                raise ProviderError("the download stopped before it finished")
+            self._installed_cache = None
         except Exception as e:
-            logger.debug("Pull failed for %s: %s", model_name, e)
-            GLib.idle_add(self.PullProgress, model_name, 0, 0, "Pull failed")
+            if isinstance(e, (urllib.error.URLError, OSError)):
+                reason = _ollama_error_message(e)
+            else:
+                reason = str(e)
+            logger.warning("Could not download %s: %s", model_name, reason)
+            GLib.idle_add(self.PullProgress, model_name, 0, 0, f"error: {reason}")
 
     def _run_stream(self, tx_id, tokens, label, on_done=None):
         """Pump *tokens* to TokenGenerated signals, honouring cancellation.

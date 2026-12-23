@@ -5,12 +5,23 @@ from __future__ import annotations
 import json
 import queue
 import re
+import sys
 import threading
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import dbus
 from dbus.mainloop.glib import DBusGMainLoop
+
+# services/ is next to apps/ in the source tree and the package, and next to the
+# app directories for install.sh.
+for _base in (Path(__file__).resolve().parents[2], Path(__file__).resolve().parents[1]):
+    if (_base / "services" / "ui_logic.py").is_file():
+        if str(_base / "services") not in sys.path:
+            sys.path.insert(0, str(_base / "services"))
+        break
+from ui_logic import PULL_DONE, pull_state
 
 _ERROR_NOT_RUNNING: str = "[error] Axon Brain service is not reachable."
 
@@ -94,11 +105,9 @@ class OllamaClient:
         )
 
     def _on_pull_progress(self, model: str, completed: int, total: int, status: str) -> None:
-        done = bool(total) and int(completed) >= int(total)
-        finished = status in ("success", "Pull failed") or done
         self.pull_progress = (
             None
-            if finished and status != "Pull failed"
+            if pull_state(str(status)) == PULL_DONE
             else {
                 "model": str(model),
                 "completed": int(completed),

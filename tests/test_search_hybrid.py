@@ -3,6 +3,8 @@
 import json
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from services.axon_search import rag
 from tests.test_search_service import _make_service, tmp_db  # noqa: F401  (fixture)
 
@@ -108,3 +110,18 @@ class TestRetrieveAndAsk:
         ):
             out = json.loads(svc.Ask("q", 4))
         assert out["error"] and out["citations"][0]["path"] == "/a"
+
+    @pytest.mark.parametrize(
+        "reply", ["[Error: Ollama is not running]", '{"error": "invalid prompt"}']
+    )
+    def test_a_brain_error_is_not_an_answer(self, reply):
+        svc = _make_service()
+        brain = MagicMock()
+        brain.Generate.return_value = reply
+        with (
+            patch.object(svc, "Retrieve", return_value=json.dumps([{"path": "/a", "text": "t"}])),
+            patch.object(svc, "_brain", return_value=brain),
+        ):
+            out = json.loads(svc.Ask("q", 4))
+        assert out["error"] in ("Ollama is not running", "invalid prompt")
+        assert "answer" not in out

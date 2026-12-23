@@ -215,6 +215,34 @@ class TestStoredMessages:
         assert brain.store.get_messages("c") == []
 
 
+class TestModelDownload:
+    def _pull(self, brain, lines):
+        seen = []
+        brain.PullProgress = lambda *a: seen.append(a[3])
+        resp = _response({})
+        resp.__iter__.return_value = iter(json.dumps(line).encode() for line in lines)
+        with patch.object(brain, "_http_post", return_value=resp):
+            brain._do_pull_model("m")
+        return seen
+
+    def test_success_is_the_last_status(self, brain):
+        assert self._pull(brain, [{"status": "pulling"}, {"status": "success"}])[-1] == "success"
+
+    def test_an_error_inside_the_stream_is_reported(self, brain):
+        seen = self._pull(brain, [{"status": "pulling"}, {"error": "no space left on device"}])
+        assert seen == ["pulling", "error: no space left on device"]
+
+    def test_a_download_that_just_stops_is_a_failure(self, brain):
+        assert self._pull(brain, [{"status": "pulling"}])[-1].startswith("error: ")
+
+    def test_ollama_not_running(self, brain):
+        seen = []
+        brain.PullProgress = lambda *a: seen.append(a[3])
+        with patch.object(brain, "_http_post", side_effect=ConnectionRefusedError()):
+            brain._do_pull_model("m")
+        assert len(seen) == 1 and "Ollama is not running" in seen[0]
+
+
 class TestToolSteps:
     def test_long_non_latin_results_stay_valid_json(self):
         step = {"name": "ask_files", "arguments": {"q": "x"}, "result": "ก" * 2000}

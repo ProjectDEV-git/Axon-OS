@@ -29,6 +29,7 @@ for _base in (Path(__file__).resolve().parents[3], Path(__file__).resolve().pare
         sys.path.insert(0, str(_base / "services"))
         break
 from i18n import _
+from ui_logic import PULL_DONE, PULL_FAILED, pull_error, pull_state
 
 # Insert axon-brain path so we can run hardware profiler
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "services" / "axon-brain"))
@@ -384,6 +385,7 @@ class WelcomeWindow(Adw.Window):
         self._progress_lbl = Gtk.Label(label=_("Downloading: 0%"))
         _add_class(self._progress_lbl, "model-desc")
         self._progress_lbl.set_halign(Gtk.Align.CENTER)
+        self._progress_lbl.set_wrap(True)
 
         self._progress_box.append(self._pull_progress)
         self._progress_box.append(self._progress_lbl)
@@ -440,6 +442,16 @@ class WelcomeWindow(Adw.Window):
         GLib.idle_add(self._update_pull_progress, completed_bytes, total_bytes, status)
 
     def _update_pull_progress(self, completed, total, status):
+        state = pull_state(str(status))
+        if state == PULL_FAILED:
+            self._pull_failed(pull_error(str(status)))
+            return
+        if state == PULL_DONE:
+            self._progress_box.set_visible(False)
+            self._pull_btn.set_sensitive(True)
+            self._pull_btn.set_label(_("✓ Model Ready"))
+            self._downloading_model = None
+            return
         if total > 0:
             fraction = float(completed) / float(total)
             self._pull_progress.set_fraction(fraction)
@@ -453,16 +465,15 @@ class WelcomeWindow(Adw.Window):
             self._pull_progress.pulse()
             self._progress_lbl.set_text(f"Status: {status}")
 
-        if status == "success" or "verify" in status.lower():
-            self._progress_box.set_visible(False)
-            self._pull_btn.set_sensitive(True)
-            self._pull_btn.set_label(_("✓ Model Ready"))
-            self._downloading_model = None
-        elif "error" in status.lower():
-            self._progress_box.set_visible(False)
-            self._pull_btn.set_sensitive(True)
-            self._pull_btn.set_label(_("Retry Download"))
-            self._downloading_model = None
+    def _pull_failed(self, reason: str) -> None:
+        """Say why the download failed and let the user start it again."""
+        text = _("Download failed: {reason}").format(reason=reason) if reason else ""
+        self._pull_progress.set_visible(False)
+        self._progress_lbl.set_text(text or _("Download failed."))
+        self._progress_box.set_visible(True)
+        self._pull_btn.set_sensitive(True)
+        self._pull_btn.set_label(_("Retry Download"))
+        self._downloading_model = None
 
     # ------------------------------------------------------------------
     # Pull model action
@@ -506,7 +517,9 @@ class WelcomeWindow(Adw.Window):
                     check=True,
                 )
             except (OSError, subprocess.CalledProcessError):
-                _status(_("error: Ollama install failed — check your internet connection"))
+                GLib.idle_add(
+                    self._pull_failed, _("Ollama install failed — check your internet connection")
+                )
                 return False
 
         _status(_("Starting Ollama..."))
@@ -516,7 +529,7 @@ class WelcomeWindow(Adw.Window):
                     return True
             except OSError:
                 time.sleep(2)
-        _status(_("error: Ollama did not start — try again in a moment"))
+        GLib.idle_add(self._pull_failed, _("Ollama did not start — try again in a moment"))
         return False
 
     def _on_pull_clicked(self, _btn: Gtk.Button) -> None:
@@ -524,6 +537,7 @@ class WelcomeWindow(Adw.Window):
         self._downloading_model = model
         self._pull_btn.set_sensitive(False)
         self._progress_box.set_visible(True)
+        self._pull_progress.set_visible(True)
         self._pull_progress.set_fraction(0.0)
         self._progress_lbl.set_text(_("Connecting to Axon Brain..."))
 
@@ -543,9 +557,12 @@ class WelcomeWindow(Adw.Window):
 
             if self.brain is not None:
                 try:
-                    self.brain.PullModel(model)
+                    started = self.brain.PullModel(model, dbus_interface="org.axonos.Brain")
                 except Exception as e:
-                    GLib.idle_add(self._update_pull_progress, 0, 0, f"Error: {e}")
+                    GLib.idle_add(self._pull_failed, str(e))
+                else:
+                    if not started:
+                        GLib.idle_add(self._pull_failed, _("Axon Brain refused this model name"))
             else:
                 # Local command fallback if service is missing
                 GLib.idle_add(
@@ -563,7 +580,7 @@ class WelcomeWindow(Adw.Window):
                     )
                     GLib.idle_add(self._update_pull_progress, 1, 1, "success")
                 except Exception:
-                    GLib.idle_add(self._update_pull_progress, 0, 0, "error")
+                    GLib.idle_add(self._pull_failed, "")
 
         threading.Thread(target=_trigger_dbus_pull, daemon=True).start()
 

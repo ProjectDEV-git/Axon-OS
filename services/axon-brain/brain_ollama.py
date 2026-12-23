@@ -12,6 +12,10 @@ _STREAM_READ_TIMEOUT = 120.0
 # which takes minutes for a cold 7B+ model on CPU or a slow disk.
 _OLLAMA_LOAD_TIMEOUT = 300.0
 
+# Longest silence allowed during a model download. Ollama says nothing while it
+# checks a finished multi-gigabyte file, which is slow on a hard disk.
+_PULL_READ_TIMEOUT = 900.0
+
 # How long a fetched list of installed Ollama models stays fresh (seconds).
 _INSTALLED_MODELS_TTL = 15.0
 

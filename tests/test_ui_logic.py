@@ -10,6 +10,8 @@ from services.ui_logic import (
     classify_stream_prefix,
     describe_action,
     parse_action,
+    pull_error,
+    pull_state,
     strip_code_fence,
 )
 
@@ -369,3 +371,19 @@ def test_announcement() -> None:
     assert announcement("command", "Not run.") == "Command not run."
     assert announcement("cancelled") == "Cancelled."
     assert len(announcement("answer", "x" * 500)) < 140
+
+
+@pytest.mark.parametrize(
+    ("status", "state", "reason"),
+    [
+        ("success", "done", ""),
+        ("verifying sha256 digest", "running", ""),
+        ("pulling manifest", "running", ""),
+        ("", "running", ""),
+        ("error: no space left", "failed", "no space left"),
+        ("Pull failed", "failed", ""),
+    ],
+)
+def test_pull_state(status, state, reason):
+    assert pull_state(status) == state
+    assert pull_error(status) == reason
