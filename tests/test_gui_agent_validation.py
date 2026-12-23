@@ -10,13 +10,6 @@ import pytest
 # gi.repository (GLib) is only available on Linux with GTK installed
 pytest.importorskip("gi", reason="Requires PyGObject (Linux only)")
 
-# Use the real bindings when installed, so the stub below never replaces them
-try:
-    import dbus.mainloop.glib
-    import dbus.service  # noqa: F401
-except ImportError:
-    pass
-
 
 @pytest.fixture(autouse=True)
 def mock_dbus(monkeypatch):

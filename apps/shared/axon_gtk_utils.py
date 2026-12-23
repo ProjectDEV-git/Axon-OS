@@ -254,7 +254,7 @@ def open_file(widget: Gtk.Widget, path: str) -> None:
         else:
             Gio.AppInfo.launch_default_for_uri(gfile.get_uri(), None)
     except GLib.Error:
-        pass
+        pass  # best effort: no app opens this type, or the file is gone
 
 
 def allow_cpu_only(callback: Callable[[bool], None], seconds: int = 120) -> None:

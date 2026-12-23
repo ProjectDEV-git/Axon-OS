@@ -9,14 +9,6 @@ _services_dir = str(Path(__file__).resolve().parent.parent / "services")
 if _services_dir not in sys.path:
     sys.path.insert(0, _services_dir)
 
-# Use the real bindings when installed: a stub left in sys.modules breaks the
-# test modules that are collected after this one.
-try:
-    import dbus.mainloop.glib
-    import dbus.service  # noqa: F401
-except ImportError:
-    pass
-
 # Mock D-Bus dependencies before importing — save originals for cleanup
 _originals = {}
 _import_keys = ["dbus", "dbus.service", "dbus.exceptions", "dbus.mainloop", "dbus.mainloop.glib"]
