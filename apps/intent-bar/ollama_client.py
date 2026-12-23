@@ -63,6 +63,9 @@ class OllamaClient:
         self.q: queue.Queue[str | None] = queue.Queue()
         self.current_tx: str | None = None
         self._stream_lock: threading.Lock = threading.Lock()
+        # Signals that arrive while a request is starting, before its id is known
+        self._starting = False
+        self._early: list[tuple[str, str, tuple[Any, ...]]] = []
         # Latest model download progress from the Brain, for the status view
         self.pull_progress: dict[str, Any] | None = None
         # Tool calls the agent made for the current/last message
@@ -114,24 +117,72 @@ class OllamaClient:
         return data if isinstance(data, dict) else None
 
     def _on_token_generated(self, transaction_id: str, token: str) -> None:
-        if self.current_tx and transaction_id == self.current_tx:
-            self.q.put(token)
+        self._dispatch("token", transaction_id, token)
 
     def _on_tool_call(self, transaction_id: str, step_json: str) -> None:
-        if not self.current_tx or transaction_id != self.current_tx:
-            return
-        try:
-            step = json.loads(str(step_json))
-        except ValueError:
-            return
-        if isinstance(step, dict):
-            self.tool_steps.append(step)
+        self._dispatch("tool", transaction_id, step_json)
 
     def _on_generation_completed(self, transaction_id: str, success: bool, error_msg: str) -> None:
-        if self.current_tx and transaction_id == self.current_tx:
+        self._dispatch("done", transaction_id, success, error_msg)
+
+    def _dispatch(self, kind: str, transaction_id: str, *data: Any) -> None:
+        """Handle a signal for the current request; keep it if the id isn't known yet.
+
+        Signals arrive on the GLib thread while a worker thread is still waiting
+        for the call that returns the transaction id. Dropping them there would
+        lose the end of a request that failed at once, and the reader would wait
+        forever.
+        """
+        with self._stream_lock:
+            if self.current_tx and transaction_id == self.current_tx:
+                self._handle(kind, data)
+            elif self._starting:
+                self._early.append((kind, str(transaction_id), data))
+
+    def _handle(self, kind: str, data: tuple[Any, ...]) -> None:
+        if kind == "token":
+            self.q.put(data[0])
+        elif kind == "tool":
+            try:
+                step = json.loads(str(data[0]))
+            except ValueError:
+                return
+            if isinstance(step, dict):
+                self.tool_steps.append(step)
+        else:
+            success, error_msg = data
             if not success:
                 self.q.put(f"\n[error] {error_msg}")
             self.q.put(None)  # Sentinel to stop generator
+
+    def _begin_stream(self) -> None:
+        """Forget the previous request and start keeping early signals."""
+        with self._stream_lock:
+            while not self.q.empty():
+                self.q.get_nowait()
+            self._early.clear()
+            self._starting = True
+
+    def _read_stream(self, transaction_id: str) -> Iterator[str]:
+        """Yield the tokens of *transaction_id*, early ones included, until it ends."""
+        with self._stream_lock:
+            self.current_tx = transaction_id
+            self._starting = False
+            for kind, tx, data in self._early:
+                if tx == transaction_id:
+                    self._handle(kind, data)
+            self._early.clear()
+        while True:
+            token = self.q.get()
+            if token is None:
+                return
+            yield token
+
+    def _end_stream(self) -> None:
+        with self._stream_lock:
+            self.current_tx = None
+            self._starting = False
+            self._early.clear()
 
     def _get_brain(self) -> Any:
         if self.brain is None:
@@ -209,23 +260,16 @@ class OllamaClient:
         """Yield response tokens for *prompt* one by one (streaming) via D-Bus."""
         try:
             brain = self._get_brain()
-            # Reset queue
-            while not self.q.empty():
-                self.q.get_nowait()
-
-            # Call Generate to start stream and get transaction ID
-            self.current_tx = str(brain.Generate(prompt, system, self.model, True))
-
-            # Consume tokens from queue
-            while True:
-                token = self.q.get()
-                if token is None:
-                    break
-                yield token
+            self._begin_stream()
+            tx = str(brain.Generate(prompt, system, self.model, True))
+            if tx.startswith("{"):  # refused: a JSON error instead of an id
+                yield f"\n[error] {json.loads(tx).get('error', tx)}"
+                return
+            yield from self._read_stream(tx)
         except Exception as exc:
             yield f"\n[error] {exc}"
         finally:
-            self.current_tx = None
+            self._end_stream()
 
     # ------------------------------------------------------------------
     # Chat (multi-turn)
@@ -313,35 +357,28 @@ class OllamaClient:
         try:
             brain = self._get_brain()
             self.tool_steps = []
-            with self._stream_lock:
-                # Reset queue
-                while not self.q.empty():
-                    self.q.get_nowait()
+            self._begin_stream()
 
             # Start the stream and get its transaction ID
             tx = ""
             if agent:
                 try:
                     tx = str(brain.SendMessageAgent(conversation_id, message, ctx, model))
-                except Exception:
-                    tx = ""  # Brain without the agent API
-                if tx.startswith("{"):
-                    yield f"\n[error] {json.loads(tx).get('error', tx)}"
-                    return
+                except dbus.exceptions.DBusException as exc:
+                    # Only a Brain without the agent API: after any other error the
+                    # message may already be saved, and sending again would repeat it
+                    if exc.get_dbus_name() != "org.freedesktop.DBus.Error.UnknownMethod":
+                        raise
             if not tx:
                 tx = str(brain.SendMessage(conversation_id, message, ctx, model, True))
-            self.current_tx = tx
-
-            # Consume tokens from queue
-            while True:
-                token = self.q.get()
-                if token is None:
-                    break
-                yield token
+            if tx.startswith("{"):  # refused: a JSON error instead of an id
+                yield f"\n[error] {json.loads(tx).get('error', tx)}"
+                return
+            yield from self._read_stream(tx)
         except Exception as exc:
             yield f"\n[error] {exc}"
         finally:
-            self.current_tx = None
+            self._end_stream()
 
     # ------------------------------------------------------------------
     # Long-term memory (blocking D-Bus calls: run them off the GTK thread)

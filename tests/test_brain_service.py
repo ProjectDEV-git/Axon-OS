@@ -93,8 +93,8 @@ class TestSendMessageSignature:
     def test_send_message_expects_five_params(self):
         """SendMessage should accept exactly 5 args (+ self)."""
         sig = inspect.signature(BrainService.SendMessage)
-        # Subtract 1 for 'self'
-        non_self = [p for p in sig.parameters if p != "self"]
+        # 'self' and the D-Bus reply callbacks are not message arguments
+        non_self = [p for p in sig.parameters if p not in ("self", "ok", "err")]
         assert len(non_self) == 5, f"Expected 5 params, got {len(non_self)}: {non_self}"
 
     def test_send_message_context_before_model(self):

@@ -72,6 +72,7 @@ from constants import (
     MAX_PROMPT_LEN,
     OLLAMA_BASE_URL,
 )
+from context_window import local_num_ctx
 from conversation_store import ConversationStore
 from credentials import CredentialStore
 from game_gate import GameGate
@@ -123,6 +124,19 @@ def _read_installer_model() -> str:
     return model if isinstance(model, str) else ""
 
 
+_MAX_TOOL_STEP_LEN = 16_000
+
+
+def _tool_step_json(step: dict[str, Any]) -> str:
+    """A tool step for the ToolCall signal: always valid JSON, of limited size."""
+    text = json.dumps(step)
+    if len(text) <= _MAX_TOOL_STEP_LEN:
+        return text
+    return json.dumps(
+        {"name": step.get("name"), "arguments": {}, "result": str(step.get("result", ""))[:2000]}
+    )
+
+
 class BrainService(
     GameModeMixin,
     ProvidersMixin,
@@ -163,7 +177,13 @@ class BrainService(
         # Long-term memory and agent tools
         self.memory = MemoryStore(AXON_DIR / "memory.db", embed=self._embed_text)
         self.tools = agent_actions.build_registry(self)
-        threading.Thread(target=self._warm_up_ollama, daemon=True).start()
+        self.spawn_worker(self._warm_up_ollama)
+
+    def _worker_done(self) -> None:
+        """Close the worker's own conversation-store connection."""
+        store = getattr(self, "store", None)
+        if store is not None:
+            store.close()
 
     def _warm_up_ollama(self, wait_seconds: float = 180.0) -> None:
         """Load the speed model into Ollama once it is up.
@@ -189,7 +209,11 @@ class BrainService(
         try:
             with self._http_post(
                 f"{OLLAMA_BASE_URL}/api/generate",
-                {"model": model, "stream": False},
+                {
+                    "model": model,
+                    "stream": False,
+                    "options": {"num_ctx": local_num_ctx(model, self.config)},
+                },
                 timeout=_OLLAMA_LOAD_TIMEOUT,
                 max_retries=1,
             ) as r:
@@ -470,12 +494,14 @@ class BrainService(
     def _do_agent(self, tx_id, conv_id, context, model):
         """Run the tool loop, then emit the answer as stream tokens."""
         extra = self.tools.describe_for_prompt() + "\n" + TOOL_PROTOCOL_NOTE
+        if not self._is_cloud(model):
+            model = self._resolve_local_model(model)  # its context window sizes the history
         api_msgs = self._chat_messages(conv_id, context, model, extra_system=extra)
         with self._streams_lock:
             cancel_flag = self._active_streams.get(tx_id)
 
         def on_tool(step):
-            GLib.idle_add(self.ToolCall, tx_id, json.dumps(step)[:4000])
+            GLib.idle_add(self.ToolCall, tx_id, _tool_step_json(step))
 
         try:
             result = run_agent(

@@ -4,7 +4,12 @@ import re
 import unicodedata
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
-_MAX_CONTEXT_LEN = 500
+_MAX_CONTEXT_LEN = 500  # short values such as window titles
+CONVERSATION_PROMPT_LEN = 2000
+DESKTOP_CONTEXT_LEN = 4000
+
+# The tag that marks untrusted text, opening or closing, however it is written.
+_UNTRUSTED_TAG_RE = re.compile(r"<\s*/?\s*untrusted_context\s*/?\s*>?", re.IGNORECASE)
 
 # Patterns commonly used in prompt injection attacks.
 _INJECTION_PATTERNS = re.compile(
@@ -28,17 +33,25 @@ def _sanitize_output(text: str) -> str:
     return text
 
 
-def _sanitize_context(context: str) -> str:
-    """Sanitize and wrap context before embedding in system prompt.
+def strip_untrusted_tags(text: str) -> str:
+    """Remove ``<untrusted_context>`` tags, so text can't close the block it sits in."""
+    return _UNTRUSTED_TAG_RE.sub(" ", text)
 
-    Strips null bytes, normalizes Unicode to NFKD (to catch homoglyph
-    bypasses), removes common prompt-injection patterns, truncates to
-    _MAX_CONTEXT_LEN chars, and wraps in untrusted tags so the model
-    treats the content as inert data.
+
+def clean_untrusted(text: str) -> str:
+    """Strip null bytes, untrusted-context tags and common injection phrases.
+
+    Phrases are looked for in the NFKC form, which catches full-width and other
+    compatibility letters. Text without a match keeps its original characters:
+    normalizing would rewrite Thai and some other scripts.
     """
-    safe = context.replace("\x00", "")
-    safe = unicodedata.normalize("NFKD", safe)
-    safe = _INJECTION_PATTERNS.sub("", safe)
-    if len(safe) > _MAX_CONTEXT_LEN:
-        safe = safe[:_MAX_CONTEXT_LEN]
-    return f"<untrusted_context>{safe}</untrusted_context>"
+    text = text.replace("\x00", "")
+    normalized = unicodedata.normalize("NFKC", text)
+    if _INJECTION_PATTERNS.search(normalized) or _UNTRUSTED_TAG_RE.search(normalized):
+        text = _INJECTION_PATTERNS.sub("", normalized)
+    return strip_untrusted_tags(text)
+
+
+def _sanitize_context(context: str, limit: int = _MAX_CONTEXT_LEN) -> str:
+    """Clean *context*, cut it to *limit* characters and mark it as untrusted."""
+    return f"<untrusted_context>{clean_untrusted(context)[:limit]}</untrusted_context>"

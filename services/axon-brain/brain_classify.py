@@ -33,8 +33,13 @@ class ClassifyMixin(dbus.service.Object):
         "'Web'). No other text or markdown."
     )
 
-    @dbus.service.method("org.axonos.Brain", in_signature="ss", out_signature="s")
-    def ClassifyWindowDetailed(self, title, wm_class):
+    @dbus.service.method(
+        "org.axonos.Brain",
+        in_signature="ss",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
+    def ClassifyWindowDetailed(self, title, wm_class, ok=None, err=None):
         """Classify a window and say how sure the answer is.
 
         Returns JSON ``{"space": str, "confidence": float, "source": str}``
@@ -42,6 +47,9 @@ class ClassifyMixin(dbus.service.Object):
         The Shell asks the user instead of moving the window when the
         confidence is low.
         """
+        return self.run_in_worker(lambda: self._classify_window_detailed(title, wm_class), ok, err)
+
+    def _classify_window_detailed(self, title, wm_class):
         known = classify_known_app(str(wm_class))
         if known is not None:
             return json.dumps(
@@ -62,9 +70,17 @@ class ClassifyMixin(dbus.service.Object):
         space, confidence = score_model_answer(raw)
         return json.dumps({"space": space, "confidence": confidence, "source": "model"})
 
-    @dbus.service.method("org.axonos.Brain", in_signature="ss", out_signature="s")
-    def ClassifyWindow(self, title, wm_class):
+    @dbus.service.method(
+        "org.axonos.Brain",
+        in_signature="ss",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
+    def ClassifyWindow(self, title, wm_class, ok=None, err=None):
         """Classifies a newly opened window title/class into one of the 9 spaces."""
+        return self.run_in_worker(lambda: self._classify_window(title, wm_class), ok, err)
+
+    def _classify_window(self, title, wm_class):
         model = self.router.get_model_for_classify_window()
         prompt = f"App: {_sanitize_context(wm_class)}\nWindow Title: {_sanitize_context(title)}"
         system_prompt = (
@@ -93,10 +109,18 @@ class ClassifyMixin(dbus.service.Object):
             logger.debug("Window classification failed: %s", e)
         return "Default"
 
-    @dbus.service.method("org.axonos.Brain", in_signature="s", out_signature="s")
+    @dbus.service.method(
+        "org.axonos.Brain",
+        in_signature="s",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
     @rate_limited(rate=100, window_seconds=60)
-    def ClassifyIntent(self, text):
+    def ClassifyIntent(self, text, ok=None, err=None):
         """Spotlight-style classification of workspace intents using the Speed model."""
+        return self.run_in_worker(lambda: self._classify_intent(text), ok, err)
+
+    def _classify_intent(self, text):
         model = self.router.get_model_for_intent()
         system_prompt = (
             "You are a command classifier for Axon OS. Classify the user query into one of these types:\n"
@@ -131,9 +155,17 @@ class ClassifyMixin(dbus.service.Object):
             return text
         return result
 
-    @dbus.service.method("org.axonos.Brain", in_signature="ss", out_signature="s")
-    def GetEmbeddings(self, prompt, model):
+    @dbus.service.method(
+        "org.axonos.Brain",
+        in_signature="ss",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
+    def GetEmbeddings(self, prompt, model, ok=None, err=None):
         """Generates embedding vector for a given prompt using Ollama."""
+        return self.run_in_worker(lambda: self._get_embeddings(prompt, model), ok, err)
+
+    def _get_embeddings(self, prompt, model):
         if not model:
             model = self.config.get("embedding_model", "nomic-embed-text")
         try:

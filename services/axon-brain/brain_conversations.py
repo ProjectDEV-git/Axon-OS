@@ -9,7 +9,7 @@ import logging
 
 import dbus
 import dbus.service
-from brain_sanitize import _sanitize_context
+from brain_sanitize import clean_untrusted
 
 logger = logging.getLogger("axon-brain")
 
@@ -72,7 +72,7 @@ class ConversationsMixin(dbus.service.Object):
     def AddMemory(self, text):
         """Remember a fact. Returns its id, or -1 if it was rejected."""
         try:
-            return self.memory.add(_sanitize_context(str(text)))
+            return self.memory.add(clean_untrusted(str(text)))
         except ValueError:
             return -1
 

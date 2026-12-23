@@ -62,6 +62,8 @@ class ConversationStore:
             except Exception:
                 pass
             self._local.conn = None
+            with self._lock:
+                self._all_connections = [c for c in self._all_connections if c is not conn]
 
     def close_all(self):
         """Close every connection ever created, including those from dead threads.
