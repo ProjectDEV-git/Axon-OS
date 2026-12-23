@@ -21,24 +21,20 @@ The operating system is built around two centralized D-Bus services — **Axon B
 - **AI Panel (Super+A)** — A slide-in side panel with persistent, context-aware AI conversations. The panel automatically includes your desktop context (active window, open files, recent commands) in every query. Search all your past chats, and undo a desktop setting the AI changed with one click.
 - **Axon Terminal** — An AI-powered terminal with automatic error diagnosis, natural-language-to-command conversion, and smart suggestions when commands fail.
 - **GTK4 + libadwaita theming** — Native GNOME components with a custom Axon dark theme built on libadwaita for crisp HiDPI rendering.
-- **Axon Voice (`org.axonos.Voice`, Super+V)** — Push-to-talk speech-to-intent: audio is transcribed locally with faster-whisper (model cached in `~/.axon/models/whisper/`), routed through `Brain.ClassifyIntent`, and executed — with a glowing wave overlay during capture and spoken answers via speech-dispatcher.
-- **Semantic Search (`org.axonos.Search`)** — An ambient indexer that chunks and embeds your documents/code into a `sqlite-vec` vector store (`~/.axon/semantic-index.db`) using local `nomic-embed-text` embeddings. Type `find the script with the snapshot logic` in the Intent Bar and get meaning-based matches; falls back to FTS5 keyword search offline. In Axon Files, **Ask** answers a question from your text and code files and links the files it used.
+- **Axon Voice (`org.axonos.Voice`, Super+V)** — Push-to-talk speech-to-intent: audio is transcribed locally with faster-whisper (model cached in `~/.local/share/axon/models/whisper/`), routed through `Brain.ClassifyIntent`, and executed — with a glowing wave overlay during capture and spoken answers via speech-dispatcher.
+- **Semantic Search (`org.axonos.Search`)** — An ambient indexer that chunks and embeds your documents/code into a `sqlite-vec` vector store (`~/.local/share/axon/semantic-index.db`) using local `nomic-embed-text` embeddings. Type `find the script with the snapshot logic` in the Intent Bar and get meaning-based matches; falls back to FTS5 keyword search offline. In Axon Files, **Ask** answers a question from your text and code files and links the files it used.
 - **Rogue Software Shield (`axon-shield`)** — Run untrusted scripts through a static + AI audit (SSH-key theft, `curl | sh`, reverse shells, persistence hooks...) and execute them inside a bubblewrap sandbox with a read-only home, masked secrets, and optional network blackout.
 - **Windows programs (APEX-WIN)** — Double-click any `.exe` or `.msi`, or run `./program.exe` in a terminal (the kernel's `binfmt_misc` hands it over), and it runs with Wine through the vendored [APEX-WIN](https://github.com/Gaming-RF/APEX-WIN) runner, with no sandbox and as your user. See [docs/windows-apps.md](docs/windows-apps.md).
 - **GUI Agent (`org.axonos.GuiAgent`)** — Tell the OS to change its own settings: natural-language requests are compiled by the Brain into an allowlisted plan of `gsettings` operations ("enable night light and make text bigger") and applied in milliseconds — no synthetic clicking.
 - **Self-Healing Boot Watchdog** — Installs root on BTRFS `@`/`@home` subvolumes, snapshots a factory `@axon-fallback` after install, and counts boot attempts in a GRUB env file on the ESP. Two consecutive failed boots and GRUB automatically boots the rollback snapshot.
 - **Axon Updater (`axon-update`)** — A graphical + headless updater that updates APT and Flatpak packages, including the `axon-os` package from the Axon apt repo, so each release reaches installed systems without a new ISO. It runs on a daily timer. See [docs/updates.md](docs/updates.md).
-- **Zero cloud dependency** — No telemetry, no mandatory accounts, no remote inference endpoints. All data stays on your machine in `~/.axon/`.
+- **Zero cloud dependency** — No telemetry, no mandatory accounts, and no cloud unless you add a provider. Your data stays on your machine in `~/.local/share/axon/`, with Spaces and setup settings in `~/.axon/`.
 
 ### v1.0.0 — New Features
 
-- **Plugin System** — Write new D-Bus services with a TOML manifest. `ServiceBase` base class handles all boilerplate. Install with `python3 services/plugin_deploy.py --install <dir>`.
-- **AI Model Marketplace** — Browse, download, and manage local AI models. 10-model curated catalog with disk usage monitoring and smart recommendations.
+- **Plugin System** — Write new D-Bus services with a TOML manifest. `ServiceBase` base class handles all boilerplate. Install with `python3 services/plugin_deploy.py --install <dir>`, where `<dir>` is an absolute path.
+- **AI Models settings** — Choose the model for each tier, see the local models you have installed and their size, and add cloud or company providers.
 - **Context-Aware AI Routing** — Automatically selects the optimal model (Speed/General/Deep) based on task classification. Code tasks go to Deep, quick answers to Speed.
-- **Advanced Voice Pipeline** — Multi-engine STT (whisper, vosk), wake word detection ("Hey Axon"), streaming partial transcripts, language selection, TTS.
-- **System-Wide AI Search** — Unified search across files, desktop apps, and GNOME settings with AI-powered answers.
-- **Containerized Deployment** — Run all services in Docker with `docker compose up -d`.
-- **Telemetry & Crash Reporting** — Opt-in, local-only event tracking and crash dumps. No data leaves your machine.
 - **QA Pipeline** — `scripts/qa.sh` runs all checks locally. CI runs the tests on Ubuntu 24.04 and 26.04 and enforces 63% coverage of apps and services.
 
 ## Installation
@@ -170,7 +166,7 @@ For the full architecture document, see [docs/architecture.md](docs/architecture
 | AI Services | `org.axonos.Brain`, `org.axonos.Context` |
 | AI Runtime | Ollama (localhost) |
 | Model Strategy | 3-tier: Speed / General / Deep (auto-profiled) |
-| Conversation DB | SQLite (`~/.axon/conversations.db`) |
+| Conversation DB | SQLite (`~/.local/share/axon/conversations.db`) |
 | Shell Extension | GJS (GNOME JavaScript) |
 | Apps | Python 3.11+ with GTK4 |
 
