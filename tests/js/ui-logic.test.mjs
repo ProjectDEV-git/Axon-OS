@@ -322,6 +322,22 @@ test('pinnedStartApps prefers installed favourites, then the defaults', async ()
     assert.deepEqual(pinnedStartApps([], [], installed), []);
 });
 
+test('recentFiles lists local files once, newest first', async () => {
+    const {recentFiles} = await import('./ui-logic.mjs');
+    const entries = [
+        {uri: 'file:///home/a/old.txt', modified: 1},
+        {uri: 'file:///home/a/new%20plan.pdf', modified: 9},
+        {uri: 'https://example.com/x.pdf', modified: 10},
+        {uri: 'file://server/share/x.txt', modified: 10},
+        {uri: 'file:///home/a/secret.txt', modified: 8, isPrivate: true},
+        {uri: 'file:///home/a/old.txt', modified: 5},
+    ];
+    assert.deepEqual(recentFiles(entries), ['file:///home/a/new%20plan.pdf', 'file:///home/a/old.txt']);
+    assert.deepEqual(recentFiles(entries, 1), ['file:///home/a/new%20plan.pdf']);
+    assert.equal(entries[0].modified, 1, 'the input keeps its order');
+    assert.deepEqual(recentFiles([]), []);
+});
+
 test('game mode intents', async () => {
     const {gameModeOps} = await import('./ui-logic.mjs');
     assert.deepEqual(gameModeOps('game mode on'), ['on']);
