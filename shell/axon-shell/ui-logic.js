@@ -1133,6 +1133,21 @@ export function pinnedStartApps(favoriteIds, defaultIds, installed, limit = 9) {
 }
 
 /**
+ * Files for the Start Menu's recent list, newest first: files on this
+ * computer only (no web or network addresses), each one once, and nothing an
+ * app marked private.
+ *
+ * @param {Array<{uri: string, modified: number, isPrivate?: boolean}>} entries
+ * @param {number} limit - most files to return
+ * @returns {string[]} file:// URIs
+ */
+export function recentFiles(entries, limit = 5) {
+    const local = entries.filter(e => e.uri?.startsWith('file:///') && !e.isPrivate);
+    local.sort((a, b) => b.modified - a.modified);
+    return [...new Set(local.map(e => e.uri))].slice(0, limit);
+}
+
+/**
  * Quick switcher results: Spaces whose name, number or window titles match.
  *
  * @param {string} query - typed text; '' lists every Space
