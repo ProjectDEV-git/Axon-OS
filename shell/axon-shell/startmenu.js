@@ -14,6 +14,7 @@ import {
     fitToWorkArea,
     motionDuration,
     pinnedStartApps,
+    recentFiles,
 } from './ui-logic.js';
 
 // Animation length; 0 when the user turned animations off (reduced motion)
@@ -23,6 +24,9 @@ const motion = ms => motionDuration(ms, St.Settings.get().enable_animations);
 const MENU_WIDTH = 620;
 const MENU_HEIGHT = 520;
 const FILES_COLUMN_WIDTH = 280;
+const RECENT_FILES_SHOWN = 5;
+// Looked up on disk, so files deleted since leave no gap in the list
+const RECENT_FILES_CHECKED = 20;
 
 const StartMenuPopup = GObject.registerClass(
 class StartMenuPopup extends St.BoxLayout {
@@ -41,10 +45,12 @@ class StartMenuPopup extends St.BoxLayout {
         this._intentBar = intentBar;
         this._appSystem = Shell.AppSystem.get_default();
         this._clickDismissId = null;
+        this._recentCancellable = null;
 
         // If destroyed while visible, the stage handler would keep firing
         // against a dead actor on every click — disconnect it here.
         this.connect('destroy', () => {
+            this._recentCancellable?.cancel();
             if (this._clickDismissId) {
                 global.stage.disconnect(this._clickDismissId);
                 this._clickDismissId = null;
@@ -270,6 +276,7 @@ class StartMenuPopup extends St.BoxLayout {
     hide() {
         if (!this._open) return;
         this._open = false;
+        this._recentCancellable?.cancel();
 
         if (this._clickDismissId) {
             global.stage.disconnect(this._clickDismissId);
@@ -416,80 +423,124 @@ class StartMenuPopup extends St.BoxLayout {
             row.add_child(new St.Widget({x_expand: true}));
     }
 
+    /**
+     * Fill the list from the desktop's own record of opened files, which apps
+     * and the file manager keep. Nothing here blocks the shell; closing or
+     * reopening the menu cancels a read still under way.
+     */
     _populateRecentFiles() {
+        this._recentCancellable?.cancel();
+        const cancellable = new Gio.Cancellable();
+        this._recentCancellable = cancellable;
         this._filesList.destroy_all_children();
 
-        try {
-            const dbPath = GLib.build_filenamev([GLib.get_home_dir(), '.axon', 'files_index.db']);
-            if (!GLib.file_test(dbPath, GLib.FileTest.EXISTS)) {
-                this._showNoRecentFiles();
-                return;
-            }
-
-            // Query SQLite via sqlite3 tool asynchronously
-            const query = 'SELECT file_name, file_path FROM files ORDER BY last_modified DESC LIMIT 5;';
-            const argv = ['sqlite3', dbPath, query];
-            
-            const proc = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
-            proc.communicate_utf8_async(null, null, (p, res) => {
-                try {
-                    let [, stdout, stderr] = p.communicate_utf8_finish(res);
-                    if (p.get_successful() && stdout && stdout.length > 0) {
-                        const lines = stdout.split('\n');
-                        let count = 0;
-                        lines.forEach(line => {
-                            if (!line.trim()) return;
-                            const parts = line.split('|');
-                            if (parts.length < 2) return;
-                            const name = parts[0];
-                            const path = parts[1];
-
-                            const btn = new St.Button({
-                                style_class: 'axon-startmenu-file-item',
-                                reactive: true,
-                                x_expand: true,
-                            });
-                            const box = new St.BoxLayout({ vertical: false, style: 'spacing: 8px;' });
-                            const icon = new St.Icon({
-                                icon_name: 'document-open-symbolic',
-                                icon_size: 16,
-                                style_class: 'axon-startmenu-file-icon',
-                            });
-                            const label = new St.Label({
-                                text: name,
-                                y_align: Clutter.ActorAlign.CENTER,
-                                style_class: 'axon-startmenu-file-label',
-                            });
-
-                            box.add_child(icon);
-                            box.add_child(label);
-                            btn.set_child(box);
-
-                            btn.connect('clicked', () => {
-                                this.hide();
-                                Gio.Subprocess.new(['xdg-open', path], Gio.SubprocessFlags.NONE);
-                            });
-
-                            this._filesList.add_child(btn);
-                            count++;
-                        });
-
-                        if (count === 0) {
-                            this._showNoRecentFiles();
-                        }
-                    } else {
-                        this._showNoRecentFiles();
-                    }
-                } catch (err) {
-                    console.error('AxonStartMenu: recent files async query error:', err.message);
-                    this._showNoRecentFiles();
-                }
-            });
-
-        } catch (e) {
-            console.error('AxonStartMenu: recent files setup error:', e.message);
+        // Settings → Privacy → File History
+        const privacy = new Gio.Settings({schema_id: 'org.gnome.desktop.privacy'});
+        if (!privacy.get_boolean('remember-recent-files')) {
             this._showNoRecentFiles();
+            return;
         }
+
+        const record = Gio.File.new_for_path(
+            GLib.build_filenamev([GLib.get_user_data_dir(), 'recently-used.xbel']));
+        record.load_contents_async(cancellable, (file, res) => {
+            let uris = [];
+            try {
+                const [, bytes] = file.load_contents_finish(res);
+                uris = this._parseRecentFiles(bytes);
+            } catch (e) {
+                if (cancellable.is_cancelled()) return;
+                // No record yet is normal on a new account
+                if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))
+                    console.error('AxonStartMenu: could not read recent files:', e.message);
+            }
+            this._showRecentFiles(uris, cancellable);
+        });
+    }
+
+    /** @returns {string[]} newest local file URIs in a recently-used.xbel record */
+    _parseRecentFiles(bytes) {
+        if (bytes.length === 0) return [];
+        const bookmarks = new GLib.BookmarkFile();
+        bookmarks.load_from_data(bytes);
+        const entries = bookmarks.get_uris().map(uri => ({
+            uri,
+            modified: bookmarks.get_modified_date_time(uri).to_unix(),
+            isPrivate: bookmarks.get_is_private(uri),
+        }));
+        return recentFiles(entries, RECENT_FILES_CHECKED);
+    }
+
+    /** Show the first of *uris* that still exist, once all were looked up. */
+    _showRecentFiles(uris, cancellable) {
+        const names = new Array(uris.length).fill(null);
+        let pending = uris.length;
+        const done = () => {
+            const found = uris.map((uri, i) => ({uri, name: names[i]})).filter(f => f.name);
+            for (const {uri, name} of found.slice(0, RECENT_FILES_SHOWN))
+                this._addRecentFile(uri, name);
+            if (found.length === 0)
+                this._showNoRecentFiles();
+        };
+        if (pending === 0) {
+            done();
+            return;
+        }
+        uris.forEach((uri, i) => {
+            Gio.File.new_for_uri(uri).query_info_async(
+                'standard::display-name', Gio.FileQueryInfoFlags.NONE,
+                GLib.PRIORITY_DEFAULT, cancellable, (file, res) => {
+                    try {
+                        names[i] = file.query_info_finish(res).get_display_name();
+                    } catch {
+                        // deleted, moved or unreadable: left out
+                    }
+                    pending--;
+                    if (pending === 0 && !cancellable.is_cancelled())
+                        done();
+                });
+        });
+    }
+
+    _addRecentFile(uri, name) {
+        const btn = new St.Button({
+            style_class: 'axon-startmenu-file-item',
+            reactive: true,
+            can_focus: true,
+            accessible_name: name,
+            x_expand: true,
+        });
+        const box = new St.BoxLayout({
+            vertical: false,
+            x_expand: true,
+            x_align: Clutter.ActorAlign.START,
+            style: 'spacing: 8px;',
+        });
+        const icon = new St.Icon({
+            icon_name: 'document-open-symbolic',
+            icon_size: 16,
+            style_class: 'axon-startmenu-file-icon',
+        });
+        const label = new St.Label({
+            text: name,
+            y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'axon-startmenu-file-label',
+        });
+
+        box.add_child(icon);
+        box.add_child(label);
+        btn.set_child(box);
+
+        btn.connect('clicked', () => {
+            this.hide();
+            try {
+                Gio.AppInfo.launch_default_for_uri(uri, global.create_app_launch_context(0, -1));
+            } catch (e) {
+                console.error('AxonStartMenu: could not open a recent file:', e.message);
+            }
+        });
+
+        this._filesList.add_child(btn);
     }
 
     _showNoRecentFiles() {
