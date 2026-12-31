@@ -45,6 +45,10 @@
     {
       "id": "kernel",
       "name": "Kernel"
+    },
+    {
+      "id": "everyday",
+      "name": "Study, work and creating"
     }
   ],
   "presets": [
@@ -1085,6 +1089,166 @@
       },
       "notes": "Experimental only. Not in the ISO. Apple Silicon-only apps are refused. See docs/mac-apps-experimental.md.",
       "verified": null
+    },
+    {
+      "id": "zotero",
+      "name": "Zotero",
+      "summary": "Collect, organise and cite research sources",
+      "category": "everyday",
+      "source": {
+        "type": "flatpak",
+        "remote": "flathub",
+        "ref": "org.zotero.Zotero"
+      },
+      "size_mb_estimate": 158,
+      "starter_pack": false,
+      "aliases": [
+        "references",
+        "citations"
+      ],
+      "requires": {
+        "gpu": null,
+        "arch": "x86_64"
+      },
+      "notes": null,
+      "verified": "2026-12-31"
+    },
+    {
+      "id": "anki",
+      "name": "Anki",
+      "summary": "Flashcards that come back when you are about to forget them",
+      "category": "everyday",
+      "source": {
+        "type": "flatpak",
+        "remote": "flathub",
+        "ref": "net.ankiweb.Anki"
+      },
+      "size_mb_estimate": 162,
+      "starter_pack": false,
+      "aliases": [
+        "flashcards"
+      ],
+      "requires": {
+        "gpu": null,
+        "arch": "x86_64"
+      },
+      "notes": null,
+      "verified": "2026-12-31"
+    },
+    {
+      "id": "libreoffice",
+      "name": "LibreOffice",
+      "summary": "Documents, spreadsheets and presentations",
+      "category": "everyday",
+      "source": {
+        "type": "flatpak",
+        "remote": "flathub",
+        "ref": "org.libreoffice.LibreOffice"
+      },
+      "size_mb_estimate": 335,
+      "starter_pack": false,
+      "aliases": [
+        "office",
+        "word",
+        "excel",
+        "powerpoint"
+      ],
+      "requires": {
+        "gpu": null,
+        "arch": "x86_64"
+      },
+      "notes": null,
+      "verified": "2026-12-31"
+    },
+    {
+      "id": "vscodium",
+      "name": "VSCodium",
+      "summary": "The VS Code editor without Microsoft's telemetry",
+      "category": "everyday",
+      "source": {
+        "type": "flatpak",
+        "remote": "flathub",
+        "ref": "com.vscodium.codium"
+      },
+      "size_mb_estimate": 221,
+      "starter_pack": false,
+      "aliases": [
+        "vs code",
+        "vscode",
+        "codium"
+      ],
+      "requires": {
+        "gpu": null,
+        "arch": "x86_64"
+      },
+      "notes": null,
+      "verified": "2026-12-31"
+    },
+    {
+      "id": "gimp",
+      "name": "GIMP",
+      "summary": "Edit photos and pictures",
+      "category": "everyday",
+      "source": {
+        "type": "flatpak",
+        "remote": "flathub",
+        "ref": "org.gimp.GIMP"
+      },
+      "size_mb_estimate": 103,
+      "starter_pack": false,
+      "aliases": [
+        "photo editor"
+      ],
+      "requires": {
+        "gpu": null,
+        "arch": "x86_64"
+      },
+      "notes": null,
+      "verified": "2026-12-31"
+    },
+    {
+      "id": "inkscape",
+      "name": "Inkscape",
+      "summary": "Draw logos, diagrams and other vector art",
+      "category": "everyday",
+      "source": {
+        "type": "flatpak",
+        "remote": "flathub",
+        "ref": "org.inkscape.Inkscape"
+      },
+      "size_mb_estimate": 99,
+      "starter_pack": false,
+      "aliases": [
+        "vector"
+      ],
+      "requires": {
+        "gpu": null,
+        "arch": "x86_64"
+      },
+      "notes": null,
+      "verified": "2026-12-31"
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "summary": "3D models, animation and video",
+      "category": "everyday",
+      "source": {
+        "type": "flatpak",
+        "remote": "flathub",
+        "ref": "org.blender.Blender"
+      },
+      "size_mb_estimate": 509,
+      "starter_pack": false,
+      "aliases": [
+        "3d"
+      ],
+      "requires": {
+        "gpu": null,
+        "arch": "x86_64"
+      },
+      "notes": null,
+      "verified": "2026-12-31"
     }
   ]
 }

@@ -26,7 +26,9 @@ apps/axon-ai-panel/ui/panel_conversations.py
 apps/axon-ai-panel/ui/panel_memory.py
 apps/axon-ai-panel/ui/panel_stream.py
 apps/axon-installer/install_engine.py
-apps/axon-welcome/welcome.py
+apps/axon-welcome/gaming_page.py
+apps/axon-welcome/purpose_page.py
+apps/axon-welcome/ui/welcome.py
 apps/intent-bar/intent_bar.py
 
 # JavaScript shell extension

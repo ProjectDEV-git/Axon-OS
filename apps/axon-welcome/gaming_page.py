@@ -112,7 +112,7 @@ class GamingPage(Gtk.Box):
         custom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         for category, cat_name in self._catalog.categories.items():
             items = [i for i in self._catalog.in_category(category) if i.kind != "component"]
-            if not items or category == "media":
+            if not items or category in ("media", "everyday"):
                 continue
             heading = Gtk.Label(label=cat_name, xalign=0, margin_top=8)
             heading.add_css_class("heading")
@@ -164,6 +164,11 @@ class GamingPage(Gtk.Box):
 
         self._preset_buttons["starter"].set_active(True)
         self.refresh()
+
+    def suggest(self, plays_games: bool) -> None:
+        """Start from the Starter Pack for people who play, and from nothing for others."""
+        preset = "starter" if plays_games else gaming_setup.NONE_PRESET
+        self._preset_buttons[preset].set_active(True)
 
     # -- state -------------------------------------------------------------------
 

@@ -79,7 +79,7 @@ def load_settings(path: Path | None = None) -> ContextSettings:
 
 def save_settings(settings: ContextSettings, path: Path | None = None) -> None:
     """Write the share settings, keeping other keys (e.g. ``track_*``)."""
-    _merge(asdict(settings), path or CONFIG_PATH)
+    merge(asdict(settings), path or CONFIG_PATH)
 
 
 def switch_on(key: str, path: Path | None = None) -> bool:
@@ -93,10 +93,11 @@ def switch_on(key: str, path: Path | None = None) -> bool:
 
 def set_switch(key: str, on: bool, path: Path | None = None) -> None:
     """Turn *key* on or off, keeping every other setting."""
-    _merge({key: on}, path or CONFIG_PATH)
+    merge({key: on}, path or CONFIG_PATH)
 
 
-def _merge(values: dict[str, Any], path: Path) -> None:
+def merge(values: dict[str, Any], path: Path) -> None:
+    """Write *values*, keeping every other setting in the file."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):

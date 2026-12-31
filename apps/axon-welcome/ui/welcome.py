@@ -28,8 +28,9 @@ for _base in (Path(__file__).resolve().parents[3], Path(__file__).resolve().pare
     if (_base / "services").is_dir():
         sys.path.insert(0, str(_base / "services"))
         break
+import context_settings
 from i18n import _
-from keycap_picker import keycap_picker
+from keycap_picker import gnome_settings, keycap_picker, shell_settings
 from ui_logic import PULL_DONE, PULL_FAILED, pull_error, pull_state
 
 # Insert axon-brain path so we can run hardware profiler
@@ -44,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import windows_mode
 from gaming_page import GamingPage
 from gpu_drivers import detect_graphics
+from purpose_page import PurposePage
 
 # Hash-pinned Ollama installer shipped in the image (see build/config/install-ollama.sh)
 OLLAMA_INSTALLER = "/usr/lib/axon/ollama/install-ollama.sh"
@@ -72,7 +74,16 @@ def _scrollable(page: Gtk.Widget) -> Gtk.ScrolledWindow:
 
 
 class WelcomeWindow(Adw.Window):
-    _PAGE_NAMES = ["welcome", "setup", "gaming", "preferences", "windows", "features", "ready"]  # noqa: RUF012
+    _PAGE_NAMES = [
+        "welcome",
+        "purpose",
+        "setup",
+        "gaming",
+        "preferences",
+        "windows",
+        "features",
+        "ready",
+    ]  # noqa: RUF012
 
     def __init__(self, app: Adw.Application):
         super().__init__(application=app)
@@ -116,6 +127,7 @@ class WelcomeWindow(Adw.Window):
 
         # Build pages
         self._stack.add_named(_scrollable(self._build_page_welcome()), "welcome")
+        self._stack.add_named(_scrollable(self._build_page_purpose()), "purpose")
         self._stack.add_named(_scrollable(self._build_page_setup()), "setup")
         self._stack.add_named(_scrollable(self._build_page_gaming()), "gaming")
         self._stack.add_named(_scrollable(self._build_page_preferences()), "preferences")
@@ -194,7 +206,11 @@ class WelcomeWindow(Adw.Window):
         self._models = [
             ("Speed Model", "qwen3.5:0.8b", "Qwen 3.5 0.8B — fast command processing."),
             ("General Model", "qwen3.5:2b", "Qwen 3.5 2B — balanced conversation."),
-            ("Deep Task Model", "qwen3.5:4b", "Qwen 3.5 4B — stronger reasoning, running on CPU RAM."),
+            (
+                "Deep Task Model",
+                "qwen3.5:4b",
+                "Qwen 3.5 4B — stronger reasoning, running on CPU RAM.",
+            ),
         ]
 
     # ------------------------------------------------------------------
@@ -298,13 +314,30 @@ class WelcomeWindow(Adw.Window):
         btn = Gtk.Button(label=_("Get Started"))
         _add_class(btn, "nav-btn-next")
         btn.set_halign(Gtk.Align.CENTER)
-        btn.connect("clicked", lambda _: self._go_to("setup"))
+        btn.connect("clicked", lambda _: self._go_to("purpose"))
         page.append(btn)
 
         return page
 
     # ------------------------------------------------------------------
-    # PAGE 2 — Setup (AI Model Downloader)
+    # PAGE — What the computer is for
+    # ------------------------------------------------------------------
+
+    def _build_page_purpose(self) -> Gtk.Widget:
+        return PurposePage(
+            on_back=lambda: self._go_to("welcome"),
+            on_next=self._on_purpose_chosen,
+            shell=shell_settings(),
+            gnome_shell=gnome_settings("org.gnome.shell", "favorite-apps"),
+        )
+
+    def _on_purpose_chosen(self, ids: list[str]) -> None:
+        if ids:
+            self._gaming_page.suggest("games" in ids)
+        self._go_to("setup")
+
+    # ------------------------------------------------------------------
+    # PAGE 3 — Setup (AI Model Downloader)
     # ------------------------------------------------------------------
 
     def _build_page_setup(self) -> Gtk.Box:
@@ -434,11 +467,12 @@ class WelcomeWindow(Adw.Window):
     # ------------------------------------------------------------------
 
     def _build_page_gaming(self) -> Gtk.Widget:
-        return GamingPage(
+        self._gaming_page = GamingPage(
             on_back=lambda: self._go_to("setup"),
             on_next=lambda: self._go_to("preferences"),
             detect=detect_graphics,
         )
+        return self._gaming_page
 
     # ------------------------------------------------------------------
     # D-Bus Signal Handler
@@ -819,8 +853,7 @@ class WelcomeWindow(Adw.Window):
         except Exception:
             pass
         try:
-            with open(config_dir / "context.json", "w") as f:
-                json.dump(self.context_config, f, indent=2)
+            context_settings.merge(self.context_config, config_dir / "context.json")
         except Exception:
             pass
 

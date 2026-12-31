@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: axon-os\n"
 "Report-Msgid-Bugs-To: https://github.com/ProjectDEV-git/Axon-OS/issues\n"
-"POT-Creation-Date: 2026-12-31 23:28+0700\n"
+"POT-Creation-Date: 2026-12-31 23:32+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1470,6 +1470,10 @@ msgstr ""
 msgid "AI summary when switching Spaces"
 msgstr ""
 
+#: apps/axon-settings/preferences_window.py
+msgid "Add a Space"
+msgstr ""
+
 #: apps/axon-settings/preferences_window.py services/suggestions.py
 msgid "Appearance"
 msgstr ""
@@ -1492,6 +1496,11 @@ msgstr ""
 
 #: apps/axon-settings/preferences_window.py
 msgid "Clear All"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+#, python-brace-format
+msgid "Colour of {space}"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1570,6 +1579,19 @@ msgid ""
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
+#, python-brace-format
+msgid "Remove {space}"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Remove. Its windows move to the Space before it"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Rename, colour, add or remove them"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
 msgid "Round"
 msgstr ""
 
@@ -1583,6 +1605,11 @@ msgstr ""
 
 #: apps/axon-settings/preferences_window.py
 msgid "Sends window titles to the selected model; off shows the window list"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+#, python-brace-format
+msgid "Space {number}"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py apps/axon-welcome/ui/welcome.py
@@ -1603,6 +1630,10 @@ msgstr ""
 #: apps/axon-settings/preferences_window.py
 msgid ""
 "These settings need the Axon Shell extension, which isn't installed here."
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Your Spaces"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -2548,7 +2579,8 @@ msgstr ""
 msgid "Run local AI on your {vendor} graphics card ({size} download)"
 msgstr ""
 
-#: apps/axon-welcome/gaming_page.py apps/axon-welcome/ui/welcome.py
+#: apps/axon-welcome/gaming_page.py apps/axon-welcome/purpose_page.py
+#: apps/axon-welcome/ui/welcome.py
 msgid "Skip"
 msgstr ""
 
@@ -2560,8 +2592,27 @@ msgstr ""
 msgid "You can install these later from Game Center."
 msgstr ""
 
-#: apps/axon-welcome/gaming_page.py apps/axon-welcome/ui/welcome.py
+#: apps/axon-welcome/gaming_page.py apps/axon-welcome/purpose_page.py
+#: apps/axon-welcome/ui/welcome.py
 msgid "← Back"
+msgstr ""
+
+#: apps/axon-welcome/purpose_page.py
+msgid "Apps to install"
+msgstr ""
+
+#: apps/axon-welcome/purpose_page.py apps/axon-welcome/ui/welcome.py
+msgid "Continue →"
+msgstr ""
+
+#: apps/axon-welcome/purpose_page.py
+msgid ""
+"Pick any that fit. This sets up your Spaces, taskbar and apps, and you can "
+"change all of it later."
+msgstr ""
+
+#: apps/axon-welcome/purpose_page.py
+msgid "What will you use this computer for?"
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
@@ -2596,10 +2647,6 @@ msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
 msgid "Connecting to Axon Brain..."
-msgstr ""
-
-#: apps/axon-welcome/ui/welcome.py
-msgid "Continue →"
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
@@ -3113,6 +3160,54 @@ msgstr ""
 
 #: services/context_settings.py
 msgid "Terminal history"
+msgstr ""
+
+#: services/purposes.py
+msgid "An editor, a terminal and docs side by side"
+msgstr ""
+
+#: services/purposes.py
+msgid "Browsing, video and staying in touch"
+msgstr ""
+
+#: services/purposes.py
+msgid "Coding"
+msgstr ""
+
+#: services/purposes.py
+msgid "Courses, notes and research"
+msgstr ""
+
+#: services/purposes.py
+msgid "Documents, mail and meetings"
+msgstr ""
+
+#: services/purposes.py
+msgid "Everyday things"
+msgstr ""
+
+#: services/purposes.py
+msgid "Making things"
+msgstr ""
+
+#: services/purposes.py
+msgid "Pictures, video and 3D"
+msgstr ""
+
+#: services/purposes.py
+msgid "Playing games"
+msgstr ""
+
+#: services/purposes.py
+msgid "Studying"
+msgstr ""
+
+#: services/purposes.py
+msgid "The next steps set up launchers and drivers"
+msgstr ""
+
+#: services/purposes.py
+msgid "Work and office"
 msgstr ""
 
 #: services/release_upgrade.py
