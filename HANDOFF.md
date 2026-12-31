@@ -90,6 +90,27 @@ Not tested in a real GNOME session:
 - **Not done**: changing the order of Spaces.
 - Not tested in a real GNOME session: the Shell side of all this (Space strip, moving windows when a Space is removed, pins).
 
+## Phase 4
+
+- **Playability list**: 131 Steam games instead of 9, from ProtonDB ratings, Steam's Linux flag and Are We Anti-Cheat Yet
+  (2026-12-31). Overwatch was wrongly marked "Won't run" and Counter-Strike 2 was listed as needing Proton; both are fixed.
+  Lookup matches whole words and nicknames (`cs2`, `gta v`).
+- **"Will X run?"** in both Intent Bars, also "can I play X" and "does X run on linux".
+- **Proton-GE** installs with ProtonPlus through its command line (572 MB, now counted in the size shown). It needs Steam
+  to have been started once; until then the notification says to use Get Proton-GE in Game Center > Compatibility.
+- **Docs**: `docs/mac-apps-experimental.md`, `docs/benchmarks/GATE.md`. There are no benchmark results, so no numbers.
+- **Bugs fixed**: `axon-darling-run` could not start any `.app` (it is a folder) and skipped the Apple Silicon check for
+  them; the catalog said the package contains the 450 MB Darling runtime, but it is only the launcher.
+- Not tested: any game, the ProtonPlus command itself, a real Darling, and the Shell Intent Bar reply.
+
+## Phase 5
+
+- The marketplace list was already renewed in Phase 0. Now also: the AI panel fallback model, context sizes for qwen3.5,
+  qwen3.8, qwen3-coder, gemma4, gpt-oss and ministral-3, and stale names in comments, docs and the preview script.
+- Every tag that `hardware_profiler` recommends exists at the Ollama registry with the size shown to the user.
+- Cloud model names are read live from each provider, so none are hardcoded. Old local names stay in
+  `context_window.py` because people may still have those models.
+
 ## Checks on this PC (Fedora, Python 3.14)
 
 - UI tests run without touching the desktop:
