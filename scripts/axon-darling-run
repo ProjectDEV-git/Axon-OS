@@ -26,6 +26,17 @@ shift
 
 [ -e "$TARGET" ] || fail "not found: $TARGET"
 
+# A .app is a folder; the program is Contents/MacOS/<CFBundleExecutable>
+if [ -d "$TARGET" ]; then
+    NAME="$(python3 -c 'import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    print(plistlib.load(f)["CFBundleExecutable"])' "$TARGET/Contents/Info.plist" 2>/dev/null)" ||
+        fail "not a Mac app: $TARGET"
+    case "$NAME" in "" | */*) fail "not a Mac app: $TARGET" ;; esac
+    TARGET="$TARGET/Contents/MacOS/$NAME"
+    [ -f "$TARGET" ] || fail "this Mac app has no program inside: $NAME"
+fi
+
 # Refuse Apple Silicon-only Mach-O when lipo/file can tell us.
 if command -v file >/dev/null 2>&1; then
     INFO="$(file -b "$TARGET" 2>/dev/null || true)"
@@ -41,15 +52,11 @@ if command -v file >/dev/null 2>&1; then
     esac
 fi
 
-# Prefer a real Darling install; fall back to clear instructions.
-if command -v darling >/dev/null 2>&1; then
-    exec darling shell "$TARGET" "$@"
-fi
-if [ -x /usr/local/libexec/darling/darling ] || [ -x /usr/libexec/darling/darling ]; then
-    DARLING="$(command -v darling 2>/dev/null || true)"
-    [ -n "$DARLING" ] || DARLING=/usr/local/libexec/darling/darling
-    [ -x "$DARLING" ] || DARLING=/usr/libexec/darling/darling
-    exec "$DARLING" shell "$TARGET" "$@"
-fi
+# "darling exec" takes a Linux path; "darling shell" would look inside the Darling prefix
+for DARLING in darling /usr/local/bin/darling /usr/local/libexec/darling/darling /usr/libexec/darling/darling; do
+    if command -v "$DARLING" >/dev/null 2>&1; then
+        exec "$DARLING" exec "$TARGET" "$@"
+    fi
+done
 
-fail "Darling is not installed. Open Game Center → Compatibility → Mac apps (experimental)."
+fail "Darling is not installed. See https://docs.darlinghq.org"
