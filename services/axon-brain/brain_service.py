@@ -294,38 +294,6 @@ class BrainService(
                 }
             self.save_config()
 
-    def _http_post(self, url, payload, stream=False, timeout=60.0, max_retries=5):
-        """POST JSON to Ollama, retrying only while it refuses connections."""
-        _require_http_url(url)
-        payload = self._thinking_payload(self._game_mode_payload(url, payload))
-        data = json.dumps(payload).encode()
-        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-        return self._open_with_retry(req, timeout, max_retries)
-
-    def _thinking_payload(self, payload):
-        """Let only the deep model think first; elsewhere it just delays the answer."""
-        if "stream" not in payload:  # pulls, unloads and embeddings
-            return payload
-        config = getattr(self, "config", None) or {}
-        model = payload.get("model")
-        quick = (config.get("speed_model"), config.get("general_model"))
-        if model == config.get("deep_model") and model not in quick:
-            return payload
-        return {"think": False, **payload}
-
-    def _game_mode_payload(self, url, payload):
-        """Apply game mode to a request for Ollama (raises if it must not run)."""
-        gate = getattr(self, "_gate", None)
-        if gate is None or not gate.suspended or not url.startswith(OLLAMA_BASE_URL):
-            return payload
-        cpu_model = ""
-        if gate.cpu_allowed:
-            with self._config_lock:
-                speed = str(self.config.get("speed_model", ""))
-            if speed and not self._is_cloud(speed):
-                cpu_model = self._resolve_local_model(self._local_name(speed))
-        return gate.apply(url[len(OLLAMA_BASE_URL) :], payload, cpu_model)
-
     def _game_mode_model(self, model):
         """The model to use for a request: a cloud one if game mode asks for it.
 
@@ -486,53 +454,6 @@ class BrainService(
         except Exception as e:
             logger.debug("Pull failed for %s: %s", model_name, e)
             GLib.idle_add(self.PullProgress, model_name, 0, 0, "Pull failed")
-
-    def _complete(
-        self,
-        model: str,
-        system: str,
-        prompt: str,
-        temperature: float | None = None,
-        timeout: float = 60.0,
-    ) -> str:
-        """Return one non-streamed completion from any model. Raises on failure."""
-        model = self._local_name(model)
-        if self._is_cloud(model):
-            msgs = [{"role": "system", "content": system}] if system else []
-            msgs.append({"role": "user", "content": prompt})
-            # No temperature: current Claude models answer 400 when it is set.
-            chunks = self.providers.chat(model, msgs, stream=False, timeout=timeout)
-            return _sanitize_output("".join(chunks))
-        model = self._resolve_local_model(model)
-        payload: dict[str, Any] = {"model": model, "prompt": prompt, "stream": False}
-        if system:
-            payload["system"] = system
-        if temperature is not None:
-            payload["options"] = {"temperature": temperature}
-        with self._http_post(f"{OLLAMA_BASE_URL}/api/generate", payload, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode())
-            return _sanitize_output(data.get("response", ""))
-
-    def _ollama_stream(self, path, payload, extract):
-        """Yield tokens from an Ollama NDJSON streaming endpoint."""
-        payload = {**payload, "model": self._resolve_local_model(payload["model"])}
-        try:
-            r = self._http_post(f"{OLLAMA_BASE_URL}{path}", payload, timeout=_OLLAMA_LOAD_TIMEOUT)
-        except (urllib.error.URLError, OSError) as e:
-            raise ProviderError(_ollama_error_message(e, payload["model"])) from None
-        with r:
-            # FIX 3: Set per-read timeout on the underlying socket
-            self._set_stream_timeout(r)
-            for raw_line in r:
-                line = raw_line.decode().strip()
-                if not line:
-                    continue
-                chunk = json.loads(line)
-                if chunk.get("error"):
-                    raise ProviderError(f"Ollama error: {chunk['error']}")
-                token = extract(chunk)
-                if token:
-                    yield token
 
     def _run_stream(self, tx_id, tokens, label, on_done=None):
         """Pump *tokens* to TokenGenerated signals, honouring cancellation.

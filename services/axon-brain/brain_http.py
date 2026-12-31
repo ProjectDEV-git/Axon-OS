@@ -38,10 +38,21 @@ class OllamaHttpMixin:
     def _http_post(self, url, payload, stream=False, timeout=60.0, max_retries=5):
         """POST JSON to Ollama, retrying only while it refuses connections."""
         _require_http_url(url)
-        payload = self._game_mode_payload(url, payload)
+        payload = self._thinking_payload(self._game_mode_payload(url, payload))
         data = json.dumps(payload).encode()
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
         return self._open_with_retry(req, timeout, max_retries)
+
+    def _thinking_payload(self, payload):
+        """Let only the deep model think first; elsewhere it just delays the answer."""
+        if "stream" not in payload:
+            return payload
+        config = getattr(self, "config", None) or {}
+        model = payload.get("model")
+        quick = (config.get("speed_model"), config.get("general_model"))
+        if model == config.get("deep_model") and model not in quick:
+            return payload
+        return {"think": False, **payload}
 
     def _game_mode_payload(self, url, payload):
         """Apply game mode to a request for Ollama (raises if it must not run)."""
