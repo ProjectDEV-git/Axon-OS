@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 import sys
+import threading
 import time
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
@@ -15,46 +16,62 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
+_here = Path(__file__).resolve().parent
+sys.path[:0] = [str(_here), str(_here.parent / "shared")]
 
+from account_events import account_events
 from axon_gtk_utils import announce, fit_default_size, load_app_css
-from gi.repository import Adw, GLib, Gtk, Pango
-from life_store import AREAS, MAX_TEXT, LifeStore
-
-try:
-    from i18n import N_, _
-except ImportError:
-
-    def _(text: str) -> str:  # type: ignore[no-redef]
-        return text
-
-    N_ = _
+from gi.repository import Adw, GLib, GObject, Gtk, Pango
+from life_store import AREAS, LifeStore, period_start
+from today_pages import (
+    AppTimePage,
+    CheckInPage,
+    GoalsPage,
+    Page,
+    SteadyPage,
+    StudyPage,
+    month_summary,
+)
+from today_widgets import (
+    AREA_NAMES,
+    PRIORITY_NAMES,
+    DateButton,
+    _,
+    area_chip,
+    area_choice,
+    box,
+    button,
+    choice,
+    chosen_area,
+    day_name,
+    entry,
+    form,
+    icon_button,
+    meter,
+    page_box,
+    priority_choice,
+    row,
+    rows,
+    scroller,
+    set_name,
+    text,
+    time_choice,
+)
 
 HOUR = 44  # pixels per hour in the plan
 PLAN_LEFT = 48
 PLAN_WIDTH = 326
 FOCUS_MINUTES = (15, 25, 50, 90)
-AREA_NAMES = {
-    "study": N_("Study"),
-    "work": N_("Work"),
-    "health": N_("Health"),
-    "people": N_("People"),
-    "play": N_("Play"),
-    "rest": N_("Rest"),
-}
-
-
-# Pure helpers ---------------------------------------------------------------
-
-
-def day_name(day: date, today: date) -> str:
-    """Today, Tomorrow, Yesterday, a weekday within the week, or the date."""
-    away = (day - today).days
-    if away in (-1, 0, 1):
-        return {-1: _("Yesterday"), 0: _("Today"), 1: _("Tomorrow")}[away]
-    if 1 < away < 7:
-        return day.strftime("%A")
-    return day.strftime("%-d %B" if day.year == today.year else "%-d %B %Y")
+HABIT_TARGETS = (
+    *(("week", n) for n in range(7, 0, -1)),
+    ("month", 4),
+    ("month", 2),
+    ("month", 1),
+    ("year", 4),
+    ("year", 1),
+)
+EXAM_NOTICE_DAYS = 14
+ACCOUNTS_FRESH_SECONDS = 60
 
 
 def event_span(day: date, starts: int, ends: int) -> tuple[str, str]:
@@ -103,114 +120,6 @@ def place_events(
     return placed
 
 
-# Small widgets --------------------------------------------------------------
-
-
-def text(value: str, *classes: str, **props: Any) -> Gtk.Label:
-    """A left-aligned label."""
-    return Gtk.Label(label=value, xalign=0, css_classes=list(classes), **props)
-
-
-def box(*children: Gtk.Widget, across: bool = False, gap: int = 0, **props: Any) -> Gtk.Box:
-    """A box holding *children*."""
-    way = Gtk.Orientation.HORIZONTAL if across else Gtk.Orientation.VERTICAL
-    made = Gtk.Box(orientation=way, spacing=gap, **props)
-    for child in children:
-        made.append(child)
-    return made
-
-
-def button(label: str, action: Callable[[], Any], *classes: str, **props: Any) -> Gtk.Button:
-    """A text button that calls *action*."""
-    made = Gtk.Button(label=label, css_classes=list(classes), **props)
-    made.connect("clicked", lambda _b: action())
-    return made
-
-
-def icon_button(icon: str, name: str, action: Callable[[], Any], **props: Any) -> Gtk.Button:
-    """A flat icon button with a name for screen readers."""
-    made = Gtk.Button(
-        icon_name=icon, tooltip_text=name, css_classes=["flat"], valign=Gtk.Align.CENTER, **props
-    )
-    set_name(made, name)
-    made.connect("clicked", lambda _b: action())
-    return made
-
-
-def set_name(widget: Gtk.Widget, name: str) -> None:
-    """Set the name screen readers use for *widget*."""
-    widget.update_property([Gtk.AccessibleProperty.LABEL], [name])
-
-
-def scroller(child: Gtk.Widget) -> Gtk.ScrolledWindow:
-    """Scroll *child* up and down only."""
-    return Gtk.ScrolledWindow(child=child, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
-
-
-def rows(empty: str) -> Gtk.ListBox:
-    """A plain list that shows *empty* when it has no rows."""
-    made = Gtk.ListBox(css_classes=["rows"], selection_mode=Gtk.SelectionMode.NONE)
-    made.set_placeholder(text(empty, "dim-label", wrap=True, margin_top=12))
-    return made
-
-
-def row(*children: Gtk.Widget) -> Gtk.ListBoxRow:
-    """A row whose controls take the focus, not the row itself."""
-    return Gtk.ListBoxRow(
-        child=box(*children, across=True, gap=10), activatable=False, focusable=False
-    )
-
-
-def area_choice() -> Gtk.DropDown:
-    """A menu of life areas; the first entry means none."""
-    made = Gtk.DropDown.new_from_strings([_("No area"), *(_(AREA_NAMES[a]) for a in AREAS)])
-    made.set_tooltip_text(_("Area"))
-    set_name(made, _("Area"))
-    return made
-
-
-def chosen_area(choice: Gtk.DropDown) -> str:
-    """The area picked in :func:`area_choice`, or an empty string."""
-    index = choice.get_selected()
-    return AREAS[index - 1] if index else ""
-
-
-class DateButton(Gtk.MenuButton):
-    """Shows a day and opens a calendar to change it. ``day`` may be None."""
-
-    def __init__(self, day: date | None, none_label: str = "") -> None:
-        super().__init__()
-        self._none = none_label
-        self.changed: Callable[[], None] | None = None
-        self._calendar = Gtk.Calendar()
-        self._calendar.connect("day-selected", self._on_picked)
-        inside = box(self._calendar, gap=8)
-        if none_label:
-            inside.append(button(none_label, lambda: self._finish(None)))
-        self.set_popover(Gtk.Popover(child=inside))
-        self.set_day(day)
-
-    def set_day(self, day: date | None) -> None:
-        """Show *day* without calling ``changed``."""
-        self.day = day
-        self.set_label(day_name(day, date.today()) if day else self._none)
-        if day:
-            self._calendar.handler_block_by_func(self._on_picked)
-            self._calendar.select_day(
-                GLib.DateTime.new_local(day.year, day.month, day.day, 0, 0, 0)
-            )
-            self._calendar.handler_unblock_by_func(self._on_picked)
-
-    def _on_picked(self, calendar: Gtk.Calendar) -> None:
-        self._finish(date(*calendar.get_date().get_ymd()))
-
-    def _finish(self, day: date | None) -> None:
-        self.set_day(day)
-        self.popdown()
-        if self.changed:
-            self.changed()
-
-
 # Window ---------------------------------------------------------------------
 
 
@@ -243,15 +152,31 @@ class TodayWindow(Adw.ApplicationWindow):
         self._now_line: Gtk.Box | None = None
         self._ends_at: float | None = None  # monotonic time the focus timer runs out
         self._minutes = FOCUS_MINUTES[1]
+        self._closed = False
+        self._accounts: dict[date, tuple[float, list[dict[str, Any]]]] = {}
+        self._reading: set[date] = set()
         self._pages = Gtk.Stack(hexpand=True)
+        self._later = {
+            "steady": SteadyPage,
+            "study": StudyPage,
+            "goals": GoalsPage,
+            "checkin": CheckInPage,
+            "apps": AppTimePage,
+        }
         side = Gtk.ListBox(css_classes=["side"], width_request=150)
         for key, name, page in (
             ("today", _("Today"), self._today_page()),
+            ("steady", _("Steady"), None),
+            ("study", _("Study"), None),
+            ("goals", _("Goals"), None),
             ("habits", _("Habits"), self._habits_page()),
+            ("checkin", _("Check-in"), None),
             ("focus", _("Focus"), self._focus_page()),
             ("balance", _("Balance"), self._balance_page()),
+            ("apps", _("Time in apps"), None),
         ):
-            self._pages.add_named(page, key)
+            if page:
+                self._pages.add_named(page, key)
             entry = Gtk.ListBoxRow(child=text(name), name=key)
             side.append(entry)
         side.connect("row-selected", self._on_page)
@@ -268,14 +193,27 @@ class TodayWindow(Adw.ApplicationWindow):
 
     # Shared -----------------------------------------------------------------
 
+    @property
+    def today(self) -> date:
+        """The day shown as today; it moves on at midnight."""
+        return self._today
+
     def refresh(self) -> None:
         """Reload every page from the store."""
-        self._try(self._fill_tasks)
-        self._try(self._fill_plan)
-        self._try(self._fill_habits)
-        self._try(self._fill_balance)
+        self.attempt(self._fill_tasks)
+        self.attempt(self._fill_plan)
+        self.attempt(self._fill_habits)
+        self.attempt(self._fill_balance)
+        shown = self._pages.get_visible_child()
+        if isinstance(shown, Page):
+            self.attempt(shown.refresh)
 
-    def _try(self, action: Callable[[], Any]) -> bool:
+    def say(self, message: str) -> None:
+        """Show a short message and have screen readers read it."""
+        self._toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(message)))
+        announce(self, message)
+
+    def attempt(self, action: Callable[[], Any]) -> bool:
         """Run a store action; show the problem instead of losing it."""
         try:
             action()
@@ -286,7 +224,7 @@ class TodayWindow(Adw.ApplicationWindow):
             return False
         return True
 
-    def _ask_delete(self, title: str, body: str, action: Callable[[], Any]) -> None:
+    def ask_delete(self, title: str, body: str, action: Callable[[], Any]) -> None:
         dialog = Adw.AlertDialog(heading=title, body=body)
         dialog.add_response("cancel", _("Cancel"))
         dialog.add_response("delete", _("Delete"))
@@ -295,15 +233,31 @@ class TodayWindow(Adw.ApplicationWindow):
         dialog.set_close_response("cancel")
 
         def answered(_dialog: Adw.AlertDialog, response: str) -> None:
-            if response == "delete" and self._try(action):
+            if response == "delete" and self.attempt(action):
                 self.refresh()
 
         dialog.connect("response", answered)
         dialog.present(self)
 
     def _on_page(self, _side: Gtk.ListBox, picked: Gtk.ListBoxRow | None) -> None:
-        if picked:
-            self._pages.set_visible_child_name(picked.get_name())
+        if not picked:
+            return
+        name = picked.get_name()
+        if name in self._later:
+            self._pages.add_named(self._later.pop(name)(self), name)
+        self._pages.set_visible_child_name(name)
+        page = self._pages.get_visible_child()
+        if isinstance(page, Page):
+            self.attempt(page.refresh)
+
+    def open_page(self, name: str) -> None:
+        """Select a page in the sidebar."""
+        index = 0
+        while found := self._side.get_row_at_index(index):
+            if found.get_name() == name:
+                self._side.select_row(found)
+                return
+            index += 1
 
     def _on_minute(self) -> bool:
         if date.today() != self._today:
@@ -319,6 +273,7 @@ class TodayWindow(Adw.ApplicationWindow):
 
     def _on_close(self, _window: Gtk.Window) -> bool:
         self._stop_focus()
+        self._closed = True
         GLib.source_remove(self._minute_id)
         return False
 
@@ -326,20 +281,23 @@ class TodayWindow(Adw.ApplicationWindow):
 
     def _today_page(self) -> Gtk.Widget:
         self._finished = Gtk.ToggleButton(label=_("Finished"), css_classes=["flat"])
-        self._finished.connect("toggled", lambda _b: self._try(self._fill_tasks))
+        self._finished.connect("toggled", lambda _b: self.attempt(self._fill_tasks))
         self._tasks = rows(_("Nothing here. Add a task below."))
-        self._task_entry = Gtk.Entry(
-            placeholder_text=_("Add a task"), max_length=MAX_TEXT, hexpand=True
-        )
-        set_name(self._task_entry, _("New task"))
+        self._task_entry = entry(_("Add a task"), hexpand=True)
         self._task_entry.connect("activate", lambda _e: self._add_task())
         self._task_due = DateButton(self._today, _("No date"))
         self._task_due.set_tooltip_text(_("Due"))
         self._task_area = area_choice()
+        self._task_priority = priority_choice()
+        self._task_project = entry(_("Course or project"), hexpand=True)
+        self._task_project.connect("activate", lambda _e: self._add_task())
+        self._exam_note = text("", "chip", "area-study", wrap=True, visible=False)
         tasks = box(
             box(text(_("To do"), "title-4", hexpand=True), self._finished, across=True),
+            self._exam_note,
             scroller(self._tasks),
             self._task_entry,
+            box(self._task_project, self._task_priority, across=True, gap=8),
             box(
                 self._task_due,
                 self._task_area,
@@ -352,6 +310,7 @@ class TodayWindow(Adw.ApplicationWindow):
             hexpand=True,
         )
 
+        self._all_day = text("", "small", wrap=True, visible=False)
         self._plan_title = text("", "title-4", hexpand=True)
         self._plan = Gtk.Fixed(height_request=24 * HOUR + 12, width_request=PLAN_LEFT + PLAN_WIDTH)
         self._plan_scroll = scroller(self._plan)
@@ -363,8 +322,9 @@ class TodayWindow(Adw.ApplicationWindow):
                 icon_button("go-next-symbolic", _("Next day"), lambda: self._show_day(1)),
                 across=True,
             ),
+            self._all_day,
             self._plan_scroll,
-            button(_("Add event…"), self._event_dialog, halign=Gtk.Align.END),
+            button(_("Add event…"), self.event_dialog, halign=Gtk.Align.END),
             gap=8,
             width_request=PLAN_LEFT + PLAN_WIDTH + 14,
         )
@@ -385,13 +345,73 @@ class TodayWindow(Adw.ApplicationWindow):
             self._task_entry.grab_focus()
             return
         due = self._task_due.day.isoformat() if self._task_due.day else None
-        area = chosen_area(self._task_area)
-        if self._try(lambda: self.store.add_task(title, due=due, area=area)):
+        details = {
+            "area": chosen_area(self._task_area),
+            "priority": self._task_priority.get_selected() + 1,
+            "project": self._task_project.get_text(),
+        }
+        if self.attempt(lambda: self.store.add_task(title, due=due, **details)):
             self._task_entry.set_text("")
+            self._task_priority.set_selected(1)
             self._finished.set_active(False)
-            self._try(self._fill_tasks)
+            self.attempt(self._fill_tasks)
+
+    def task_dialog(
+        self,
+        task: dict[str, Any] | None = None,
+        project: str = "",
+        done: Callable[[], None] | None = None,
+    ) -> Adw.Dialog:
+        """Edit *task*, or add an assignment for the course *project*. *done* runs once saved."""
+        old = task or {"title": "", "due": None, "priority": 2, "project": project, "area": "study"}
+        title = entry(_("What is it?"), old["title"])
+        due = DateButton(date.fromisoformat(old["due"]) if old["due"] else None, _("No date"))
+        due.set_tooltip_text(_("Due"))
+        priority, area = priority_choice(old["priority"]), area_choice(old["area"])
+        where = entry(_("Course or project"), old["project"])
+
+        def save() -> bool:
+            fields = {
+                "title": title.get_text(),
+                "due": due.day,
+                "priority": priority.get_selected() + 1,
+                "project": where.get_text(),
+                "area": chosen_area(area),
+            }
+            saved = self.attempt(
+                lambda: self.store.update_task(task["id"], **fields)
+                if task
+                else self.store.add_task(**fields)
+            )
+            if saved:
+                self.attempt(self._fill_tasks)
+                if done:
+                    self.attempt(done)
+            return saved
+
+        return form(
+            self,
+            _("Edit task") if task else _("New assignment"),
+            _("Save") if task else _("Add"),
+            save,
+            title,
+            box(due, priority, area, across=True, gap=8),
+            where,
+        )
+
+    def _fill_exam_note(self) -> None:
+        coming = next(iter(self.store.exams(self._today)), None)
+        starts = datetime.fromisoformat(coming["starts"]) if coming else None
+        near = bool(starts and 0 <= (starts.date() - self._today).days <= EXAM_NOTICE_DAYS)
+        self._exam_note.set_visible(near)
+        if near:
+            when = f"{day_name(starts.date(), self._today)}, {starts:%H:%M}"
+            self._exam_note.set_label(
+                _("Next exam: {title}, {when}").format(title=coming["title"], when=when)
+            )
 
     def _fill_tasks(self) -> None:
+        self._fill_exam_note()
         finished = self._finished.get_active()
         found = self.store.tasks(done=finished)
         self._tasks.remove_all()
@@ -405,13 +425,14 @@ class TodayWindow(Adw.ApplicationWindow):
         when = day_name(due, self._today) if due else _("No date")
         if late:
             when = _("Late: {day}").format(day=when)
-        note = " · ".join(filter(None, (when, task["project"])))
+        priority = _(PRIORITY_NAMES[task["priority"] - 1]) if task["priority"] != 2 else ""
+        note = " · ".join(filter(None, (when, priority, task["project"])))
         check = Gtk.CheckButton(active=finished, valign=Gtk.Align.CENTER)
         set_name(check, _("Done: {title}").format(title=task["title"]))
 
         def toggled(_check: Gtk.CheckButton) -> None:
             done = check.get_active()
-            if self._try(lambda: self.store.set_task_done(task["id"], done)):
+            if self.attempt(lambda: self.store.set_task_done(task["id"], done)):
                 (title.add_css_class if done else title.remove_css_class)("done")
 
         if finished:
@@ -422,19 +443,19 @@ class TodayWindow(Adw.ApplicationWindow):
             box(title, text(note, "small", "late" if late else "dim-label"), hexpand=True),
         ]
         if task["area"]:
-            made.append(
-                text(
-                    _(AREA_NAMES[task["area"]]),
-                    "chip",
-                    f"area-{task['area']}",
-                    valign=Gtk.Align.CENTER,
-                )
+            made.append(area_chip(task["area"]))
+        made.append(
+            icon_button(
+                "document-edit-symbolic",
+                _("Edit {title}").format(title=task["title"]),
+                lambda: self.task_dialog(task),
             )
+        )
         made.append(
             icon_button(
                 "user-trash-symbolic",
                 _("Delete {title}").format(title=task["title"]),
-                lambda: self._ask_delete(
+                lambda: self.ask_delete(
                     _("Delete this task?"),
                     task["title"],
                     lambda: self.store.delete_task(task["id"]),
@@ -447,7 +468,7 @@ class TodayWindow(Adw.ApplicationWindow):
 
     def _show_day(self, step: int) -> None:
         self._shown = self._shown + timedelta(days=step) if step else self._today
-        self._try(self._fill_plan)
+        self.attempt(self._fill_plan)
 
     def _scroll_to_now(self) -> bool:
         hour = max(0, datetime.now().hour - 1)
@@ -459,8 +480,38 @@ class TodayWindow(Adw.ApplicationWindow):
         now = datetime.now()
         return (now.hour * 60 + now.minute) * HOUR / 60 + 8
 
+    def _read_accounts(self, day: date) -> list[dict[str, Any]]:
+        """Events of *day* from GNOME accounts as last read; reads them again if that is old."""
+        read_at, found = self._accounts.get(day, (float("-inf"), []))
+        if day not in self._reading and time.monotonic() - read_at > ACCOUNTS_FRESH_SECONDS:
+            self._reading.add(day)
+
+            def work() -> None:
+                try:
+                    events = account_events(day, day)
+                except Exception:
+                    events = []
+                GLib.idle_add(self._accounts_read, day, events)
+
+            threading.Thread(target=work, daemon=True).start()
+        return found
+
+    def _accounts_read(self, day: date, events: list[dict[str, Any]]) -> bool:
+        self._reading.discard(day)
+        changed = self._accounts.get(day, (0.0, []))[1] != events
+        self._accounts[day] = (time.monotonic(), events)
+        if changed and not self._closed and day == self._shown:
+            self.attempt(self._fill_plan)
+        return GLib.SOURCE_REMOVE
+
     def _fill_plan(self) -> None:
+        accounts = self._read_accounts(self._shown)
+        whole = [event["title"] for event in accounts if event["all_day"]]
+        self._all_day.set_visible(bool(whole))
+        self._all_day.set_label(_("All day: {events}").format(events=", ".join(whole)))
         found = self.store.events(self._shown, self._shown)
+        found += [event for event in accounts if not event["all_day"]]
+        found.sort(key=lambda event: event["starts"])
         self._plan_title.set_label(self._shown.strftime("%A %-d %B"))
         while child := self._plan.get_first_child():
             self._plan.remove(child)
@@ -480,9 +531,9 @@ class TodayWindow(Adw.ApplicationWindow):
             block.set_size_request(width - 2, (end - start) * HOUR // 60 - 2)
             self._plan.put(block, PLAN_LEFT + column * width, start * HOUR / 60 + 9)
 
-    def _event_block(self, event: dict[str, Any], height: int) -> Gtk.Button:
+    def _event_block(self, event: dict[str, Any], height: int) -> Gtk.Widget:
         starts, ends = (datetime.fromisoformat(event[key]) for key in ("starts", "ends"))
-        area = _(AREA_NAMES[event["area"]]) if event["area"] else ""
+        area = _(AREA_NAMES[event["area"]]) if event["area"] else event.get("calendar", "")
         detail = " · ".join(filter(None, (f"{starts:%H:%M} – {ends:%H:%M}", area)))
         label = box(
             text(
@@ -494,16 +545,20 @@ class TodayWindow(Adw.ApplicationWindow):
             label.append(
                 text(detail, "small", ellipsize=Pango.EllipsizeMode.END, max_width_chars=1)
             )
-        block = Gtk.Button(
-            child=label,
-            tooltip_text=f"{event['title']}\n{detail}",
-            css_classes=["event", f"area-{event['area'] or 'none'}"],
-        )
+        look = {
+            "tooltip_text": f"{event['title']}\n{detail}",
+            "css_classes": ["event", f"area-{event['area'] or 'none'}"],
+        }
+        if "calendar" in event:
+            block = box(label, **look)
+            set_name(block, f"{event['title']}, {detail}")
+            return block
+        block = Gtk.Button(child=label, **look)
         set_name(block, f"{event['title']}, {detail}")
         repeats = _("Every repeat of this event is deleted too.") if event["weekly"] else ""
         block.connect(
             "clicked",
-            lambda _b: self._ask_delete(
+            lambda _b: self.ask_delete(
                 _("Delete this event?"),
                 "\n".join(filter(None, (event["title"], detail, repeats))),
                 lambda: self.store.delete_event(event["id"]),
@@ -511,23 +566,20 @@ class TodayWindow(Adw.ApplicationWindow):
         )
         return block
 
-    def _event_dialog(self) -> Adw.Dialog:
-        title = Gtk.Entry(placeholder_text=_("What is it?"), max_length=MAX_TEXT)
-        set_name(title, _("Event name"))
+    def event_dialog(
+        self, course: dict[str, Any] | None = None, done: Callable[[], None] | None = None
+    ) -> Adw.Dialog:
+        """Ask for an event, or for a weekly class of *course*. *done* runs once saved."""
+        title = entry(_("What is it?"), course["name"] if course else "")
         day = DateButton(self._shown)
-        times = [f"{m // 60:02}:{m % 60:02}" for m in range(0, 24 * 60, 15)]
-        starts, ends = (Gtk.DropDown.new_from_strings(times) for _i in range(2))
         first = min(datetime.now().hour + 1, 23) * 4
-        starts.set_selected(first)
-        ends.set_selected((first + 4) % 96)
-        set_name(starts, _("Starts"))
-        set_name(ends, _("Ends"))
+        starts, ends = time_choice(_("Starts"), first), time_choice(_("Ends"), (first + 4) % 96)
         overnight = text(_("Ends the next day"), "small", "dim-label")
-        area = area_choice()
-        weekly = Gtk.CheckButton(label=_("Every week"))
+        area = area_choice("study" if course else "")
+        weekly = Gtk.CheckButton(label=_("Every week"), active=bool(course))
         until = DateButton(None, _("No end date"))
         last = box(text(_("Until")), until, across=True, gap=8)
-        weekly.bind_property("active", last, "visible", 2)  # SYNC_CREATE
+        weekly.bind_property("active", last, "visible", GObject.BindingFlags.SYNC_CREATE)
 
         def times_changed(*_a: Any) -> None:
             overnight.set_visible(ends.get_selected() <= starts.get_selected())
@@ -539,69 +591,61 @@ class TodayWindow(Adw.ApplicationWindow):
         starts.connect("notify::selected", start_moved)
         ends.connect("notify::selected", times_changed)
         times_changed()
-        dialog = Adw.Dialog(title=_("New event"), content_width=380)
 
-        def save(*_a: Any) -> None:
-            name = title.get_text().strip()
-            if not name:
-                title.grab_focus()
-                return
+        def save() -> bool:
             span = event_span(day.day, starts.get_selected() * 15, ends.get_selected() * 15)
             repeat = weekly.get_active()
-            stop = until.day.isoformat() if repeat and until.day else None
-            if self._try(
+            saved = self.attempt(
                 lambda: self.store.add_event(
-                    name, *span, weekly=repeat, until=stop, area=chosen_area(area)
+                    title.get_text(),
+                    *span,
+                    weekly=repeat,
+                    until=until.day if repeat else None,
+                    area=chosen_area(area),
+                    course_id=course["id"] if course else None,
                 )
-            ):
-                self._shown = day.day
-                self._try(self._fill_plan)
-                dialog.close()
-
-        title.connect("activate", save)
-        bar = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
-        bar.pack_start(button(_("Cancel"), dialog.close))
-        bar.pack_end(button(_("Add"), save, "suggested-action"))
-        view = Adw.ToolbarView(
-            content=box(
-                title,
-                box(day, area, across=True, gap=8),
-                box(starts, text("–"), ends, overnight, across=True, gap=8),
-                weekly,
-                last,
-                gap=12,
-                margin_top=8,
-                margin_bottom=18,
-                margin_start=18,
-                margin_end=18,
             )
+            if saved:
+                self._shown = day.day
+                self.attempt(self._fill_plan)
+                if done:
+                    self.attempt(done)
+            return saved
+
+        return form(
+            self,
+            _("New class") if course else _("New event"),
+            _("Add"),
+            save,
+            title,
+            box(day, area, across=True, gap=8),
+            box(starts, text("–"), ends, overnight, across=True, gap=8),
+            weekly,
+            last,
         )
-        view.add_top_bar(bar)
-        dialog.set_child(view)
-        dialog.set_focus(title)
-        dialog.present(self)
-        return dialog
 
     # Habits -----------------------------------------------------------------
 
     def _habits_page(self) -> Gtk.Widget:
         self._habits = rows(_("No habits yet. Add one below."))
-        self._habit_entry = Gtk.Entry(
-            placeholder_text=_("Add a habit"), max_length=MAX_TEXT, hexpand=True
+        self._report = rows(_("No habits yet. Add one below."))
+        self._report_note = text("", "dim-label", wrap=True)
+        self._months = box(across=True, gap=6, homogeneous=True)
+        self._habit_views = Gtk.Stack(vexpand=True)
+        self._habit_views.add_named(scroller(self._habits), "week")
+        self._habit_views.add_named(
+            box(self._report_note, self._months, scroller(self._report), gap=10), "report"
         )
-        set_name(self._habit_entry, _("New habit"))
+        self._habit_view = choice(_("Show"), [_("This week"), _("This month"), _("This year")])
+        self._habit_view.connect("notify::selected", lambda *_a: self.attempt(self._fill_habits))
+        self._habit_entry = entry(_("Add a habit"), hexpand=True)
         self._habit_entry.connect("activate", lambda _e: self._add_habit())
-        self._habit_goal = Gtk.DropDown.new_from_strings(
-            [
-                _("Every day"),
-                *(_("{n} days a week").format(n=n) for n in range(6, 1, -1)),
-                _("Once a week"),
-            ]
+        self._habit_goal = choice(
+            _("Goal"), [self._habit_target(period, n) for period, n in HABIT_TARGETS]
         )
-        set_name(self._habit_goal, _("Goal"))
-        return self._page(
-            _("Habits this week"),
-            scroller(self._habits),
+        return page_box(
+            _("Habits"),
+            self._habit_views,
             box(
                 self._habit_entry,
                 self._habit_goal,
@@ -609,39 +653,87 @@ class TodayWindow(Adw.ApplicationWindow):
                 across=True,
                 gap=8,
             ),
+            extra=self._habit_view,
         )
 
-    def _page(self, title: str, *children: Gtk.Widget) -> Gtk.Box:
-        return box(
-            text(title, "title-4"),
-            *children,
-            gap=10,
-            margin_top=14,
-            margin_bottom=16,
-            margin_start=18,
-            margin_end=18,
-        )
+    @staticmethod
+    def _habit_target(period: str, days: int) -> str:
+        if period == "week" and days == 7:
+            return _("Every day")
+        once, more = {
+            "week": (_("Once a week"), _("{n} days a week")),
+            "month": (_("Once a month"), _("{n} days a month")),
+            "year": (_("Once a year"), _("{n} days a year")),
+        }[period]
+        return once if days == 1 else more.format(n=days)
 
     def _add_habit(self) -> None:
         name = self._habit_entry.get_text().strip()
         if not name:
             self._habit_entry.grab_focus()
             return
-        goal = 7 - self._habit_goal.get_selected()
-        if self._try(lambda: self.store.add_habit(name, per_week=goal)):
+        period, goal = HABIT_TARGETS[self._habit_goal.get_selected()]
+        if self.attempt(lambda: self.store.add_habit(name, per_week=goal, period=period)):
             self._habit_entry.set_text("")
-            self._try(self._fill_habits)
+            self.attempt(self._fill_habits)
 
-    @staticmethod
-    def _habit_note(habit: dict[str, Any]) -> str:
-        daily = habit["per_week"] == 7
-        goal = _("Every day") if daily else _("Goal: {n} a week").format(n=habit["per_week"])
+    @classmethod
+    def _habit_note(cls, habit: dict[str, Any]) -> str:
+        goal = cls._habit_target(habit["period"], habit["per_week"])
         if not habit["streak"]:
             return goal
-        streak = _("days in a row: {n}") if daily else _("weeks in a row: {n}")
+        daily = habit["period"] == "week" and habit["per_week"] == 7
+        streak = {
+            "day": _("days in a row: {n}"),
+            "week": _("weeks in a row: {n}"),
+            "month": _("months in a row: {n}"),
+            "year": _("years in a row: {n}"),
+        }["day" if daily else habit["period"]]
         return f"{goal} · {streak.format(n=habit['streak'])}"
 
+    def _fill_report(self, period: str) -> None:
+        """How the habits went since the start of the month or year, best first."""
+        found = self.store.habit_report(period_start(self._today, period), self._today)
+        self._report.remove_all()
+        for habit in found:
+            words = _("{done} of {expected} days").format(
+                done=habit["done"], expected=habit["expected"]
+            )
+            self._report.append(
+                row(
+                    box(
+                        text(habit["name"], wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR),
+                        meter(habit["name"], habit["percent"]),
+                        gap=5,
+                        hexpand=True,
+                    ),
+                    text(f"{words} · {habit['percent']}%", "numeric", valign=Gtk.Align.CENTER),
+                )
+            )
+        checkins = self.store.checkins(period_start(self._today, period), self._today)
+        self._months.set_visible(period == "year")
+        while child := self._months.get_first_child():
+            self._months.remove(child)
+        ticks = self.store.habit_months(self._today.year)
+        numbers = [_("Habits ticked: {n}").format(n=sum(h["done"] for h in found))]
+        if period == "year" and any(ticks):
+            names = [date(self._today.year, month, 1).strftime("%B") for month in range(1, 13)]
+            best = max(ticks)
+            numbers.append(_("Best month: {month}").format(month=names[ticks.index(best)]))
+            for name, count in zip(names, ticks, strict=True):
+                bar = meter(name, count * 100 // best)
+                set_name(bar, f"{name}: {count}")
+                self._months.append(
+                    box(text(name[:3], "small"), bar, text(str(count), "small", "numeric"), gap=3)
+                )
+        self._report_note.set_label(" · ".join(filter(None, (*numbers, month_summary(checkins)))))
+
     def _fill_habits(self) -> None:
+        view = self._habit_view.get_selected()
+        self._habit_views.set_visible_child_name("report" if view else "week")
+        if view:
+            self._fill_report("month" if view == 1 else "year")
+            return
         found = self.store.habits(self._today)
         self._habits.remove_all()
         monday = self._today - timedelta(days=self._today.weekday())
@@ -670,7 +762,7 @@ class TodayWindow(Adw.ApplicationWindow):
                 icon_button(
                     "user-trash-symbolic",
                     _("Delete {title}").format(title=habit["name"]),
-                    lambda habit=habit: self._ask_delete(
+                    lambda habit=habit: self.ask_delete(
                         _("Delete this habit?"),
                         _("“{name}” and its history are deleted.").format(name=habit["name"]),
                         lambda: self.store.delete_habit(habit["id"]),
@@ -683,7 +775,7 @@ class TodayWindow(Adw.ApplicationWindow):
         self, key: Gtk.ToggleButton, habit_id: int, day: date, note: Gtk.Label
     ) -> None:
         done = key.get_active()
-        if not self._try(lambda: self.store.set_habit(habit_id, day, done)):
+        if not self.attempt(lambda: self.store.set_habit(habit_id, day, done)):
             return
         # Only the note changes, so the pressed key keeps the keyboard focus.
         for habit in self.store.habits(self._today):
@@ -703,7 +795,7 @@ class TodayWindow(Adw.ApplicationWindow):
         self._focus_area = area_choice()
         self._focus_button = button(_("Start focus"), self._toggle_focus, "suggested-action")
         self._show_clock()
-        return self._page(
+        return page_box(
             _("Focus"),
             box(
                 self._clock,
@@ -733,6 +825,14 @@ class TodayWindow(Adw.ApplicationWindow):
         self._focus_button.set_label(_("Stop and save"))
         self._tick_id = GLib.timeout_add_seconds(1, self._tick)
 
+    def start_focus(self, minutes: int, area: str = "") -> None:
+        """Show the focus page and start the timer, unless one is running."""
+        self.open_page("focus")
+        if self._ends_at is None:
+            self._length.set_selected(FOCUS_MINUTES.index(minutes))
+            self._focus_area.set_selected(AREAS.index(area) + 1 if area else 0)
+            self._toggle_focus()
+
     def _tick(self) -> bool:
         self._show_clock()
         if self._ends_at is not None and time.monotonic() < self._ends_at:
@@ -756,17 +856,15 @@ class TodayWindow(Adw.ApplicationWindow):
         if not spent:
             return
         area = chosen_area(self._focus_area)
-        if self._try(lambda: self.store.log_focus(spent, area)):
-            message = _("Focus saved: {n} min").format(n=spent)
-            self._toasts.add_toast(Adw.Toast(title=message))
-            announce(self, message)
-            self._try(self._fill_balance)
+        if self.attempt(lambda: self.store.log_focus(spent, area)):
+            self.say(_("Focus saved: {n} min").format(n=spent))
+            self.attempt(self._fill_balance)
 
     # Balance ----------------------------------------------------------------
 
     def _balance_page(self) -> Gtk.Widget:
         self._balance = rows("")
-        return self._page(
+        return page_box(
             _("Balance"),
             text(
                 _("How is each part of life going? 1 is poor, 10 is great."),
@@ -798,4 +896,4 @@ class TodayWindow(Adw.ApplicationWindow):
 
     def _on_rated(self, key: Gtk.ToggleButton, area: str, score: int) -> None:
         if key.get_active():
-            self._try(lambda: self.store.rate_area(area, score))
+            self.attempt(lambda: self.store.rate_area(area, score))

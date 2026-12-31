@@ -4,6 +4,7 @@
 # Python services
 services/axon-brain/brain_service.py
 services/axon-context/context_service.py
+services/axon-context/life_api.py
 services/axon-search/search_service.py
 services/axon-voice/voice_service.py
 services/axon-gui-agent/gui_agent_service.py
@@ -13,6 +14,8 @@ services/axon-sandbox/shield.py
 apps/axon-terminal/terminal.py
 apps/axon-files/ask_view.py
 apps/axon-files/ui.py
+apps/axon-today/today_pages.py
+apps/axon-today/today_widgets.py
 apps/axon-today/ui.py
 apps/axon-settings/settings.py
 apps/axon-ai-panel/ui/panel.py

@@ -24,8 +24,8 @@ from constants import AXON_DIR
 AREAS = ("study", "work", "health", "people", "play", "rest")
 PRIORITIES = (1, 2, 3)  # high, normal, low
 MAX_TEXT = 500
-PERIOD_DAYS = {"week": 7, "month": 31, "year": 366}  # longest length, so also the highest target
-MOODS = (1, 2, 3, 4, 5)  # rough to great
+PERIOD_DAYS = {"week": 7, "month": 31, "year": 366}
+MOODS = (1, 2, 3, 4, 5)
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 _SCHEMA = """

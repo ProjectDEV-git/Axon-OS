@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: axon-os\n"
 "Report-Msgid-Bugs-To: https://github.com/ProjectDEV-git/Axon-OS/issues\n"
-"POT-Creation-Date: 2026-12-31 23:02+0700\n"
+"POT-Creation-Date: 2026-12-31 23:07+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -186,7 +186,8 @@ msgstr ""
 #: apps/axon-ai-panel/ui/panel_conversations.py
 #: apps/axon-ai-panel/ui/panel_memory.py apps/axon-confirm/main.py
 #: apps/axon-game-center/ui.py apps/axon-settings/ai_models.py
-#: apps/axon-terminal/terminal_widget.py apps/axon-today/ui.py
+#: apps/axon-terminal/terminal_widget.py apps/axon-today/today_widgets.py
+#: apps/axon-today/ui.py
 msgid "Cancel"
 msgstr ""
 
@@ -1283,7 +1284,7 @@ msgstr ""
 msgid "Reload model lists"
 msgstr ""
 
-#: apps/axon-settings/ai_models.py
+#: apps/axon-settings/ai_models.py apps/axon-today/ui.py
 msgid "Save"
 msgstr ""
 
@@ -1478,7 +1479,7 @@ msgstr ""
 msgid "Keycaps"
 msgstr ""
 
-#: apps/axon-settings/preferences_window.py
+#: apps/axon-settings/preferences_window.py apps/axon-today/today_pages.py
 msgid "Low"
 msgstr ""
 
@@ -1713,8 +1714,421 @@ msgstr ""
 msgid "⚠ Could not translate to a command."
 msgstr ""
 
-#: apps/axon-today/ui.py
+#: apps/axon-today/today_pages.py
+msgid "A line about today"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
 msgid "Add"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add a goal"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add assignment…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add class…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add course…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add exam…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add goal"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "After this, {n} more for today"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "All counted time is deleted. Your limits stay."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Average sleep: {n} h"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Clear history…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Clear time in apps?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Count time in apps"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Course"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Course name"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Courses"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Daily limit for {app}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Days left: {n}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Delete this course?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Delete this exam?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Delete this goal?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
+#, python-brace-format
+msgid "Delete {title}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Done"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Enjoy it, or add a task below."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Exam name"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Exams"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Focus for {n} minutes"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
+msgid "Goals"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Good"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Great"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Hours slept last night"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "How was today?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Just this one"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Last {n} days"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Limit reached · {note}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Limit: {time}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Month"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Most often: {mood}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "New course"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "New exam"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Next quarter"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No assignments"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No classes yet. Add them from a course."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No course"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No courses yet. Add one to plan its classes and assignments."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No exams yet."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No goals for this quarter yet."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No limit"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No mood logged"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Not logged"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Not now"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Note saved"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Nothing counted yet. Come back after using an app for a few minutes."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Nothing here yet."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Nothing to do"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Okay"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "One thing at a time"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Only the app's name and minutes are saved, and only on this computer."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Previous quarter"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Progress of {title} in percent"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Quarter"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Quarter {n}, {year}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Room"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Rough"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Save for later"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Save note"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Saved for later"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Sleep"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Something else on your mind? Park it here"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
+msgid "Starts"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/today_widgets.py
+#: apps/axon-today/ui.py
+msgid "Study"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Teacher"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
+msgid "Time in apps"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Timetable"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Today: {today} · Last 7 days: {week}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Week"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Year"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "{done} of {total} assignments done"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "{n:g} h sleep"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "{period}: {n}% over"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "“{name}” and its classes are deleted. Its assignments and exams stay."
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Area"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Health"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "High priority"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Low priority"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "No area"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Normal priority"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "People"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Play"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Priority"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Rest"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py apps/axon-today/ui.py
+msgid "Today"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Tomorrow"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Work"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Yesterday"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+#, python-brace-format
+msgid "{h} h"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+#, python-brace-format
+msgid "{h} h {m} min"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+#, python-brace-format
+msgid "{m} min"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1738,11 +2152,25 @@ msgid "Add task"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "Area"
+#, python-brace-format
+msgid "All day: {events}"
 msgstr ""
 
 #: apps/axon-today/ui.py
 msgid "Balance"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Best month: {month}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Check-in"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Course or project"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1759,11 +2187,6 @@ msgstr ""
 
 #: apps/axon-today/ui.py
 #, python-brace-format
-msgid "Delete {title}"
-msgstr ""
-
-#: apps/axon-today/ui.py
-#, python-brace-format
 msgid "Done: {title}"
 msgstr ""
 
@@ -1772,15 +2195,20 @@ msgid "Due"
 msgstr ""
 
 #: apps/axon-today/ui.py
+msgid "Edit task"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Edit {title}"
+msgstr ""
+
+#: apps/axon-today/ui.py
 msgid "Ends"
 msgstr ""
 
 #: apps/axon-today/ui.py
 msgid "Ends the next day"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Event name"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1814,20 +2242,12 @@ msgid "Goal"
 msgstr ""
 
 #: apps/axon-today/ui.py
-#, python-brace-format
-msgid "Goal: {n} a week"
-msgstr ""
-
-#: apps/axon-today/ui.py
 msgid "Habits"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "Habits this week"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Health"
+#, python-brace-format
+msgid "Habits ticked: {n}"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1844,15 +2264,15 @@ msgid "Length"
 msgstr ""
 
 #: apps/axon-today/ui.py
+msgid "New assignment"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "New class"
+msgstr ""
+
+#: apps/axon-today/ui.py
 msgid "New event"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "New habit"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "New task"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1860,7 +2280,8 @@ msgid "Next day"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "No area"
+#, python-brace-format
+msgid "Next exam: {title}, {when}"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1880,15 +2301,15 @@ msgid "Nothing here. Add a task below."
 msgstr ""
 
 #: apps/axon-today/ui.py
+msgid "Once a month"
+msgstr ""
+
+#: apps/axon-today/ui.py
 msgid "Once a week"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "People"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Play"
+msgid "Once a year"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1896,7 +2317,7 @@ msgid "Previous day"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "Rest"
+msgid "Show"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1904,15 +2325,11 @@ msgid "Start focus"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "Starts"
+msgid "Steady"
 msgstr ""
 
 #: apps/axon-today/ui.py
 msgid "Stop and save"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Study"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1921,15 +2338,19 @@ msgid "That did not work: {error}"
 msgstr ""
 
 #: apps/axon-today/ui.py
+msgid "This month"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "This week"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "This year"
+msgstr ""
+
+#: apps/axon-today/ui.py
 msgid "To do"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Today"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Tomorrow"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1938,14 +2359,6 @@ msgstr ""
 
 #: apps/axon-today/ui.py
 msgid "What is it?"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Work"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Yesterday"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1959,7 +2372,17 @@ msgstr ""
 
 #: apps/axon-today/ui.py
 #, python-brace-format
+msgid "months in a row: {n}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
 msgid "weeks in a row: {n}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "years in a row: {n}"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1969,7 +2392,22 @@ msgstr ""
 
 #: apps/axon-today/ui.py
 #, python-brace-format
+msgid "{done} of {expected} days"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "{n} days a month"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
 msgid "{n} days a week"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "{n} days a year"
 msgstr ""
 
 #: apps/axon-today/ui.py
