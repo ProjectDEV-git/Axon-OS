@@ -29,8 +29,8 @@ for _base in (Path(__file__).resolve().parents[3], Path(__file__).resolve().pare
         sys.path.insert(0, str(_base / "services"))
         break
 from i18n import _
-from ui_logic import PULL_DONE, PULL_FAILED, pull_error, pull_state
 from keycap_picker import keycap_picker
+from ui_logic import PULL_DONE, PULL_FAILED, pull_error, pull_state
 
 # Insert axon-brain path so we can run hardware profiler
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "services" / "axon-brain"))
