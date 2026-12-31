@@ -26,6 +26,7 @@ if _parent not in sys.path:
     sys.path.insert(0, _parent)
 from _log_helper import resolve_logger as configure_app_logger
 from constants import AXON_DIR, EMBED_MODEL, RESCAN_INTERVAL, SEMANTIC_INDEX_DB
+from i18n import _
 from service_utils import rate_limited
 from ui_logic import PULL_DONE, PULL_FAILED, is_game_mode_error, pull_state, split_error
 
@@ -34,6 +35,7 @@ if _this not in sys.path:
     sys.path.insert(0, _this)
 import indexer
 import rag
+import research
 from service_base import ServiceBase
 
 log = configure_app_logger("axon-search", level=logging.INFO)
@@ -76,6 +78,11 @@ def open_db():
         " chunk_idx INTEGER NOT NULL,"
         " text TEXT NOT NULL)"
     )
+    if "page" not in {row[1] for row in db.execute("PRAGMA table_info(chunks)")}:
+        db.execute("ALTER TABLE chunks ADD COLUMN page INTEGER NOT NULL DEFAULT 0")
+        db.execute("UPDATE chunks SET mtime = 0 WHERE path LIKE '%.html'")
+    db.execute("CREATE TABLE IF NOT EXISTS textless (path TEXT PRIMARY KEY, mtime REAL NOT NULL)")
+    db.create_function("kind_of", 1, indexer.kind_of, deterministic=True)
     db.execute("CREATE INDEX IF NOT EXISTS idx_chunks_path ON chunks(path)")
     db.execute(
         "CREATE VIRTUAL TABLE IF NOT EXISTS fts_chunks"
@@ -238,10 +245,7 @@ class SearchService(ServiceBase):
                     for p in paths_to_check:
                         p_path = Path(p)
                         if p_path.suffix.lower() in indexer.INDEX_EXTENSIONS:
-                            if not any(
-                                part in indexer.EXCLUDE_DIRS or part.startswith(".")
-                                for part in p_path.parts[:-1]
-                            ):
+                            if not any(indexer.skip_dir(part) for part in p_path.parts[:-1]):
                                 should_trigger = True
                                 break
 
@@ -326,7 +330,10 @@ class SearchService(ServiceBase):
         try:
             known_mtimes = {
                 row[0]: row[1]
-                for row in db.execute("SELECT path, mtime FROM chunks GROUP BY path").fetchall()
+                for row in db.execute(
+                    "SELECT path, mtime FROM chunks GROUP BY path"
+                    " UNION ALL SELECT path, mtime FROM textless"
+                ).fetchall()
             }
             for path in indexer.iter_candidate_files(Path.home()):
                 if not self._running.is_set():
@@ -344,13 +351,15 @@ class SearchService(ServiceBase):
                     files += 1
                     continue
 
-                text = indexer.read_text(path)
-                if text is None:
+                pages = indexer.read_pages(path)
+                if pages is None:
                     continue
-                self._reindex_file(db, path, mtime, text)
+                self._reindex_file(db, path, mtime, pages)
                 files += 1
             # Drop rows for files that no longer exist.
-            for (path,) in db.execute("SELECT DISTINCT path FROM chunks").fetchall():
+            for (path,) in db.execute(
+                "SELECT path FROM chunks UNION SELECT path FROM textless"
+            ).fetchall():
                 if not Path(path).exists():
                     self._delete_file(db, path)
             db.commit()
@@ -382,13 +391,18 @@ class SearchService(ServiceBase):
             except sqlite3.OperationalError:
                 pass
         db.execute("DELETE FROM chunks WHERE path=?", (path,))
+        db.execute("DELETE FROM textless WHERE path=?", (path,))
 
-    def _reindex_file(self, db, path, mtime, text):
+    def _reindex_file(self, db, path, mtime, pages):
+        """Index a file from its ``(page, text)`` list. A chunk never spans two pages."""
         self._delete_file(db, path)
-        for idx, chunk in enumerate(indexer.chunk_text(text)):
+        chunks = [(page, chunk) for page, text in pages for chunk in indexer.chunk_text(text)]
+        if not chunks:
+            db.execute("INSERT INTO textless(path, mtime) VALUES (?,?)", (path, mtime))
+        for idx, (page, chunk) in enumerate(chunks):
             cur = db.execute(
-                "INSERT INTO chunks(path, mtime, chunk_idx, text) VALUES (?,?,?,?)",
-                (path, mtime, idx, chunk),
+                "INSERT INTO chunks(path, mtime, chunk_idx, text, page) VALUES (?,?,?,?,?)",
+                (path, mtime, idx, chunk, page),
             )
             cid = cur.lastrowid
             db.execute("INSERT INTO fts_chunks(rowid, text) VALUES (?,?)", (cid, chunk))
@@ -495,8 +509,14 @@ class SearchService(ServiceBase):
             )
         return out
 
-    def _retrieve_chunks(self, db, question, limit):
-        """Best chunks for *question*: RRF over vector and keyword chunk ranks."""
+    _KIND_POOL = 400
+
+    def _retrieve_chunks(self, db, question, limit, kind=""):
+        """Best chunks for *question*: RRF over vector and keyword chunk ranks.
+
+        *kind* is one of ``indexer.KINDS``, or empty for every file.
+        """
+        wanted = "SELECT 1 FROM chunks c WHERE c.id = {} AND kind_of(c.path) = ?"
         lists = []
         vec = self._embed(f"search_query: {question}") if vec_table_ready(db) else None
         if vec:
@@ -504,17 +524,22 @@ class SearchService(ServiceBase):
                 rows = db.execute(
                     "SELECT v.rowid FROM vec_chunks v WHERE v.embedding MATCH ? AND v.k = ?"
                     " ORDER BY v.distance",
-                    (json.dumps(vec), limit * 3),
+                    (json.dumps(vec), self._KIND_POOL if kind else limit * 3),
                 ).fetchall()
-                lists.append([r[0] for r in rows])
+                near = [r[0] for r in rows]
+                if kind:
+                    near = [i for i in near if db.execute(wanted.format("?"), (i, kind)).fetchone()]
+                lists.append(near[: limit * 3])
             except sqlite3.OperationalError:
                 pass
         terms = self._fts_terms(question)
         if terms:
             try:
+                only = f" AND EXISTS ({wanted.format('fts_chunks.rowid')})" if kind else ""
                 rows = db.execute(
-                    "SELECT rowid FROM fts_chunks WHERE fts_chunks MATCH ? ORDER BY rank LIMIT ?",
-                    (terms, limit * 3),
+                    f"SELECT rowid FROM fts_chunks WHERE fts_chunks MATCH ?{only}"  # nosec B608
+                    " ORDER BY rank LIMIT ?",
+                    (terms, *([kind] if kind else []), limit * 3),
                 ).fetchall()
                 lists.append([r[0] for r in rows])
             except sqlite3.OperationalError:
@@ -524,10 +549,12 @@ class SearchService(ServiceBase):
             return []
         marks = ",".join("?" * len(ids))
         rows = db.execute(
-            f"SELECT id, path, text FROM chunks WHERE id IN ({marks})",  # nosec B608
+            f"SELECT id, path, text, page FROM chunks WHERE id IN ({marks})",  # nosec B608
             ids,
         ).fetchall()
-        found = {r[0]: {"path": r[1], "text": r[2]} for r in rows}
+        found = {
+            r[0]: {"path": r[1], "text": r[2], **({"page": r[3]} if r[3] else {})} for r in rows
+        }
         return [found[i] for i in ids if i in found]
 
     @dbus.service.method(
@@ -540,15 +567,15 @@ class SearchService(ServiceBase):
     def Retrieve(self, question, limit, ok=None, err=None):
         """Passages (not files) most relevant to *question*.
 
-        Returns a JSON array of {path, text}.
+        Returns a JSON array of {path, text}, with the page if the file has pages.
         """
         return self.run_in_worker(lambda: self._retrieve(question, limit), ok, err)
 
-    def _retrieve(self, question, limit):
+    def _retrieve(self, question, limit, kind=""):
         limit = max(1, min(int(limit) or 6, 12))
         db = open_db()
         try:
-            chunks = self._retrieve_chunks(db, str(question)[:1000], limit)
+            chunks = self._retrieve_chunks(db, str(question)[:1000], limit, kind)
         finally:
             db.close()
         return json.dumps(rag.select_context(chunks))
@@ -563,38 +590,84 @@ class SearchService(ServiceBase):
     def Ask(self, question, limit, ok=None, err=None):
         """Answer a question from the user's files, with citations.
 
-        Returns JSON {answer, citations: [{id, path, snippet}]} or
-        {error, citations}.
+        Only a model on this computer sees the files. Returns JSON {answer,
+        citations: [{id, path, snippet, page?, url?}]} or {error, citations}.
         """
         return self.run_in_worker(lambda: self._ask(question, limit), ok, err)
 
-    def _ask(self, question, limit):
+    @dbus.service.method(
+        "org.axonos.Search",
+        in_signature="sis",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
+    @rate_limited(rate=20, window_seconds=60)
+    def AskIn(self, question, limit, kind, ok=None, err=None):
+        """Like ``Ask``, from one kind of file: documents, web, notes or code."""
+        return self.run_in_worker(lambda: self._ask(question, limit, str(kind)), ok, err)
+
+    @dbus.service.method(
+        "org.axonos.Search",
+        in_signature="s",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
+    @rate_limited(rate=20, window_seconds=60)
+    def SaveWebPage(self, address, ok=None, err=None):
+        """Save the text of a web page, or a PDF, to Documents/Research/Web.
+
+        Returns JSON {path} or {error}.
+        """
+        return self.run_in_worker(lambda: self._save(research.save_web_page, str(address)), ok, err)
+
+    @dbus.service.method("org.axonos.Search", in_signature="ss", out_signature="s")
+    @rate_limited(rate=30, window_seconds=60)
+    def SaveNote(self, title, text):
+        """Save a note to Documents/Research/Notes. Returns JSON {path} or {error}."""
+        return self._save(research.save_note, str(title), str(text))
+
+    def _save(self, action, *args):
+        try:
+            path = action(*args, Path.home())
+        except research.ResearchError as error:
+            return json.dumps({"error": str(error)})
+        except OSError as error:
+            log.warning("Could not save: %s", error)
+            return json.dumps({"error": _("The file could not be saved.")})
+        self._rescan_event.set()
+        return json.dumps({"path": str(path)})
+
+    def _ask(self, question, limit, kind=""):
         question = str(question).strip()[:1000]
         if not question:
             return json.dumps({"error": "empty question"})
-        chunks = json.loads(self.Retrieve(question, limit))
+        if kind and kind not in indexer.KINDS:
+            return json.dumps({"error": f"unknown kind of file: {kind}"})
+        chunks = json.loads(self._retrieve(question, limit, kind))
         if not chunks:
             return json.dumps(
                 {"answer": "I couldn't find anything about that in your files.", "citations": []}
             )
+        sources = rag.citations(chunks)
+        for source in sources:
+            if url := research.web_source(source["path"]):
+                source["url"] = url
         brain = self._brain()
         if brain is None:
-            return json.dumps({"error": "AI is not running", "citations": rag.citations(chunks)})
+            return json.dumps({"error": "AI is not running", "citations": sources})
         try:
             answer = str(
-                brain.Generate(
-                    rag.build_answer_prompt(question, chunks), "", "", False, timeout=120
-                )
+                brain.GenerateLocal(rag.build_answer_prompt(question, chunks), timeout=120)
             )
         except dbus.exceptions.DBusException as e:
-            return json.dumps({"error": str(e), "citations": rag.citations(chunks)})
+            return json.dumps({"error": str(e), "citations": sources})
         # Brain reports its own problems inside the reply text
         error = split_error(answer)[1]
         if error is None and answer.startswith('{"error"'):
             error = str(json.loads(answer)["error"])
         if error is not None:
-            return json.dumps({"error": error, "citations": rag.citations(chunks)})
-        return json.dumps({"answer": answer, "citations": rag.citations(chunks)})
+            return json.dumps({"error": error, "citations": sources})
+        return json.dumps({"answer": answer, "citations": sources})
 
     def _vector_query(self, db, query, limit):
         if not vec_table_ready(db):

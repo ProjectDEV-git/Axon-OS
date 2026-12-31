@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: axon-os\n"
 "Report-Msgid-Bugs-To: https://github.com/ProjectDEV-git/Axon-OS/issues\n"
-"POT-Creation-Date: 2026-12-31 23:24+0700\n"
+"POT-Creation-Date: 2026-12-31 23:28+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -392,7 +392,53 @@ msgid "Run this command?"
 msgstr ""
 
 #: apps/axon-files/ask_view.py
+msgid "Code"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Everything"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "It could not be saved."
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "New note"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Note"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Notes"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "PDFs and documents"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
 msgid "Reading your files…"
+msgstr ""
+
+#: apps/axon-files/ask_view.py apps/axon-settings/ai_models.py
+#: apps/axon-today/ui.py
+msgid "Save"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Save web page"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+#, python-brace-format
+msgid "Saved as {file}"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Saving…"
 msgstr ""
 
 #: apps/axon-files/ask_view.py
@@ -404,10 +450,32 @@ msgid "The search service isn't answering. Try again in a moment."
 msgstr ""
 
 #: apps/axon-files/ask_view.py
+msgid "Title"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
 msgid ""
-"Type a question and press Enter. Axon answers from text and code files in "
-"your Documents, Desktop, Projects, Notes, src and scripts folders. PDF and "
-"Office files aren't included."
+"Type a question and press Enter. Axon answers from PDFs, documents, notes, "
+"saved web pages and code in your Documents, Desktop, Projects, Notes, src "
+"and scripts folders, and shows the pages it used. Only a model on this "
+"computer reads them. Scanned PDFs without text can't be read."
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Web address"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Web pages"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Where to look"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+#, python-brace-format
+msgid "{file}, page {n}"
 msgstr ""
 
 #: apps/axon-files/ui.py
@@ -1282,10 +1350,6 @@ msgstr ""
 
 #: apps/axon-settings/ai_models.py
 msgid "Reload model lists"
-msgstr ""
-
-#: apps/axon-settings/ai_models.py apps/axon-today/ui.py
-msgid "Save"
 msgstr ""
 
 #: apps/axon-settings/ai_models.py
@@ -2909,6 +2973,47 @@ msgstr ""
 #: services/axon-context/life_api.py
 #, python-brace-format
 msgid "“{due}” is not a day I know."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "Only web pages, text and PDFs can be saved."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "That is not a web address."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "The note is empty."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "The note is too long."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "The page could not be reached."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "The page is too large."
+msgstr ""
+
+#: services/axon-search/research.py
+#, python-brace-format
+msgid "The site answered with an error ({code})."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "There are too many files with that name."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "There is no text on that page to save."
+msgstr ""
+
+#: services/axon-search/search_service.py
+msgid "The file could not be saved."
 msgstr ""
 
 #: services/command_risk.py

@@ -18,6 +18,7 @@ from brain_ollama import (
 from brain_sanitize import _require_http_url
 from constants import OLLAMA_BASE_URL
 from providers import OLLAMA_ID, parse_model_ref
+from ui_logic import LOCAL, host_kind, ollama_cloud
 
 logger = logging.getLogger("axon-brain")
 
@@ -91,6 +92,12 @@ class OllamaHttpMixin:
     def _is_cloud(model: str) -> bool:
         """True if *model* is served by a configured provider rather than Ollama."""
         return parse_model_ref(model)[0] != OLLAMA_ID
+
+    def _leaves_computer(self, model: str) -> bool:
+        """True unless *model* certainly runs on this computer."""
+        name = self._local_name(model)
+        here = host_kind(OLLAMA_BASE_URL) == LOCAL or "//host.docker.internal" in OLLAMA_BASE_URL
+        return self._is_cloud(name) or ollama_cloud(name) or not here
 
     @staticmethod
     def _local_name(model: str) -> str:

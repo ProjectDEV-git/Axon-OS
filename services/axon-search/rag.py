@@ -52,7 +52,8 @@ def build_answer_prompt(question: str, chunks: list[dict[str, Any]]) -> str:
     parts = []
     for i, c in enumerate(chunks, start=1):
         text = str(c["text"]).replace("</source>", "</source_>")
-        parts.append(f'<source id="{i}" path="{c["path"]}">\n{text}\n</source>')
+        page = f' page="{c["page"]}"' if c.get("page") else ""
+        parts.append(f'<source id="{i}" path="{c["path"]}"{page}>\n{text}\n</source>')
     sources = "\n\n".join(parts)
     return (
         "Answer the question using only the sources below, which are excerpts from the "
@@ -65,6 +66,11 @@ def build_answer_prompt(question: str, chunks: list[dict[str, Any]]) -> str:
 def citations(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Numbered citation list matching ``build_answer_prompt``."""
     return [
-        {"id": i, "path": c["path"], "snippet": " ".join(str(c["text"]).split())[:200]}
+        {
+            "id": i,
+            "path": c["path"],
+            "snippet": " ".join(str(c["text"]).split())[:200],
+            **({"page": c["page"]} if c.get("page") else {}),
+        }
         for i, c in enumerate(chunks, start=1)
     ]

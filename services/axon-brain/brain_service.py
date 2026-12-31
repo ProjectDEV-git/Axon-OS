@@ -510,7 +510,7 @@ class BrainService(
 
     def _do_agent(self, tx_id, conv_id, context, model):
         """Run the tool loop, then emit the answer as stream tokens."""
-        tools = self.tools.for_cloud() if self._is_cloud(model) else self.tools
+        tools = self.tools.for_cloud() if self._leaves_computer(model) else self.tools
         extra = tools.describe_for_prompt() + "\n" + TOOL_PROTOCOL_NOTE
         if not self._is_cloud(model):
             model = self._resolve_local_model(model)  # its context window sizes the history

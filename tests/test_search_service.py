@@ -22,6 +22,8 @@ def tmp_db(tmp_path):
         " text TEXT NOT NULL)"
     )
     db.execute("CREATE INDEX IF NOT EXISTS idx_chunks_path ON chunks(path)")
+    db.execute("ALTER TABLE chunks ADD COLUMN page INTEGER NOT NULL DEFAULT 0")
+    db.execute("CREATE TABLE textless (path TEXT PRIMARY KEY, mtime REAL NOT NULL)")
     db.execute(
         "CREATE VIRTUAL TABLE IF NOT EXISTS fts_chunks"
         " USING fts5(text, content='chunks', content_rowid='id')"
@@ -235,7 +237,7 @@ class TestReindexFile:
         # Patch indexer.chunk_text on the module reference used by search_service
         with patch.object(service, "_delete_file"):
             with patch("indexer.chunk_text", return_value=["chunk1", "chunk2"]):
-                service._reindex_file(tmp_db, "/tmp/test.txt", 100.0, "chunk1 chunk2")
+                service._reindex_file(tmp_db, "/tmp/test.txt", 100.0, [(0, "chunk1 chunk2")])
 
         rows = tmp_db.execute("SELECT * FROM chunks WHERE path=?", ("/tmp/test.txt",)).fetchall()
         assert len(rows) == 2
@@ -249,10 +251,10 @@ class TestReindexFile:
 
         with patch.object(service, "_delete_file", side_effect=fake_delete):
             with patch("indexer.chunk_text", return_value=["old chunk"]):
-                service._reindex_file(tmp_db, "/tmp/test.txt", 100.0, "old content")
+                service._reindex_file(tmp_db, "/tmp/test.txt", 100.0, [(0, "old content")])
 
             with patch("indexer.chunk_text", return_value=["new chunk"]):
-                service._reindex_file(tmp_db, "/tmp/test.txt", 200.0, "new content")
+                service._reindex_file(tmp_db, "/tmp/test.txt", 200.0, [(0, "new content")])
 
         rows = tmp_db.execute("SELECT * FROM chunks WHERE path=?", ("/tmp/test.txt",)).fetchall()
         assert len(rows) == 1
@@ -268,7 +270,7 @@ class TestReindexFile:
                 with patch(
                     "services.axon_search.search_service.vec_table_ready", return_value=True
                 ):
-                    service._reindex_file(tmp_db, "/tmp/vec.txt", 100.0, "hello world")
+                    service._reindex_file(tmp_db, "/tmp/vec.txt", 100.0, [(0, "hello world")])
 
         rows = tmp_db.execute("SELECT * FROM chunks WHERE path=?", ("/tmp/vec.txt",)).fetchall()
         assert len(rows) == 1
