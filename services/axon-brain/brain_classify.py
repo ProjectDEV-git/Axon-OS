@@ -12,9 +12,11 @@ import dbus.service
 from brain_sanitize import _sanitize_context
 from constants import OLLAMA_BASE_URL
 from service_utils import rate_limited
+from spaces import MAX_NAME, MAX_SPACES
 from window_routing import (
     DEFAULT_SPACE,
     KNOWN_APP_CONFIDENCE,
+    SPACES,
     classify_known_app,
     score_model_answer,
 )
@@ -27,10 +29,8 @@ class ClassifyMixin(dbus.service.Object):
 
     _CLASSIFY_WINDOW_PROMPT = (
         "You are a workspace routing assistant for Axon OS. Classify this window into one "
-        "of these 9 workspace spaces:\n"
-        "Code, Web, Chat, Files, Media, Work, Personal, Terminal, Notes.\n"
-        "Respond with ONLY the exact space name (one word, capitalised, e.g., 'Code' or "
-        "'Web'). No other text or markdown."
+        "of these workspace spaces:\n{names}.\n"
+        "Respond with ONLY the exact space name. No other text or markdown."
     )
 
     @dbus.service.method(
@@ -49,8 +49,21 @@ class ClassifyMixin(dbus.service.Object):
         """
         return self.run_in_worker(lambda: self._classify_window_detailed(title, wm_class), ok, err)
 
-    def _classify_window_detailed(self, title, wm_class):
-        known = classify_known_app(str(wm_class))
+    @dbus.service.method(
+        "org.axonos.Brain",
+        in_signature="ssas",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
+    def ClassifyWindowFor(self, title, wm_class, spaces, ok=None, err=None):
+        """Like ``ClassifyWindowDetailed``, for the user's own Space names."""
+        names = [str(name)[:MAX_NAME] for name in spaces][:MAX_SPACES] or SPACES
+        return self.run_in_worker(
+            lambda: self._classify_window_detailed(title, wm_class, names), ok, err
+        )
+
+    def _classify_window_detailed(self, title, wm_class, names=SPACES):
+        known = classify_known_app(str(wm_class), names)
         if known is not None:
             return json.dumps(
                 {"space": known, "confidence": KNOWN_APP_CONFIDENCE, "source": "rule"}
@@ -59,7 +72,7 @@ class ClassifyMixin(dbus.service.Object):
         try:
             raw = self._complete(
                 model,
-                self._CLASSIFY_WINDOW_PROMPT,
+                self._CLASSIFY_WINDOW_PROMPT.format(names=", ".join(names)),
                 f"App: {_sanitize_context(wm_class)}\nWindow Title: {_sanitize_context(title)}",
                 temperature=0.1,
                 timeout=5.0,
@@ -67,7 +80,7 @@ class ClassifyMixin(dbus.service.Object):
         except Exception as e:
             logger.debug("Window classification failed: %s", e)
             return json.dumps({"space": DEFAULT_SPACE, "confidence": 0.0, "source": "none"})
-        space, confidence = score_model_answer(raw)
+        space, confidence = score_model_answer(raw, names)
         return json.dumps({"space": space, "confidence": confidence, "source": "model"})
 
     @dbus.service.method(

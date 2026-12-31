@@ -309,6 +309,40 @@ export function classificationDecision(space, confidence, spaceNames, currentSpa
     return {kind: confidence >= threshold ? 'move' : 'ask', space: match};
 }
 
+const PLAIN_SPACE_COLOR = '#5189d6';
+
+/**
+ * Usable [name, colour] pairs: named, unique ignoring case, and at most nine
+ * (twin of clean_spaces() in services/spaces.py).
+ *
+ * @param {Array<[string, string]>} pairs
+ * @returns {Array<[string, string]>}
+ */
+export function cleanSpaces(pairs) {
+    const found = [];
+    for (const [rawName, color] of pairs) {
+        const name = [...String(rawName).trim().split(/\s+/).join(' ')].slice(0, 24).join('').trim();
+        if (!name || found.some(([taken]) => taken.toLowerCase() === name.toLowerCase()))
+            continue;
+        found.push([name, /^#[0-9a-f]{6}$/i.test(color) ? color : PLAIN_SPACE_COLOR]);
+    }
+    return found.slice(0, 9);
+}
+
+/**
+ * Index of the one Space that was removed between two lists of names, else -1.
+ *
+ * @param {string[]} before
+ * @param {string[]} after
+ * @returns {number}
+ */
+export function removedSpace(before, after) {
+    if (after.length !== before.length - 1)
+        return -1;
+    const index = before.findIndex((name, i) => name !== after[i]);
+    return before.slice(index + 1).every((name, i) => name === after[index + i]) ? index : -1;
+}
+
 /** "Firefox moved to Web" */
 export function movedMessage(appName, spaceName) {
     return _t('{app} moved to {space}', {app: appName || _t('Window'), space: spaceName});

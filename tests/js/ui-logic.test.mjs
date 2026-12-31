@@ -379,3 +379,18 @@ test('ollama cloud tags are never local', async () => {
     for (const id of ['qwen3:8b', 'cloud:8b', 'cloud'])
         assert.equal(modelOrigin(id, here).kind, 'local', id);
 });
+
+test('cleanSpaces keeps named, unique Spaces and at most nine', async () => {
+    const m = await import('./ui-logic.mjs');
+    assert.deepEqual(m.cleanSpaces([[' My  room ', '#ABCDEF'], ['my room', '#111111'], ['', '#111111'], ['Art', 'red']]),
+        [['My room', '#ABCDEF'], ['Art', '#5189d6']]);
+    assert.equal(m.cleanSpaces(Array.from({length: 20}, (_v, i) => [`S${i}`, '#111111'])).length, 9);
+});
+
+test('removedSpace finds the one Space that went away', async () => {
+    const m = await import('./ui-logic.mjs');
+    assert.equal(m.removedSpace(['A', 'B', 'C'], ['A', 'C']), 1);
+    assert.equal(m.removedSpace(['A', 'B', 'C'], ['A', 'B']), 2);
+    assert.equal(m.removedSpace(['A', 'B'], ['A', 'X']), -1);
+    assert.equal(m.removedSpace(['A', 'B', 'C'], ['X', 'Y']), -1);
+});

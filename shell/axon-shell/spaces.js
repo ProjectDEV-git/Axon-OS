@@ -14,9 +14,11 @@ import {
     NEVER_ROUTE,
     askMessage,
     classificationDecision,
+    cleanSpaces,
     motionDuration,
     movedMessage,
     parseClassification,
+    removedSpace,
     ruleDecision,
     ruleKeyFor,
     spaceAnnouncement,
@@ -29,21 +31,6 @@ import { destroyNotifications, notify } from './notify.js';
 
 // Animation length; 0 when the user turned animations off (reduced motion)
 const motion = ms => motionDuration(ms, St.Settings.get().enable_animations);
-
-// ─── Default space definitions ────────────────────────────────────────────────
-
-// One lightness and saturation family, hues spread so neighbours read apart
-const DEFAULT_SPACES = [
-    { name: 'Code',     color: '#5189d6' },
-    { name: 'Web',      color: '#59cbcf' },
-    { name: 'Chat',     color: '#64c48c' },
-    { name: 'Files',    color: '#dfad49' },
-    { name: 'Media',    color: '#da5a4e' },
-    { name: 'Work',     color: '#cf5994' },
-    { name: 'Personal', color: '#8194a7' },
-    { name: 'Terminal', color: '#8cc464' },
-    { name: 'Notes',    color: '#df8749' },
-];
 
 // Wait this long before asking the AI for an OSD summary, so quick
 // Super+1..9 presses don't each start a request.
@@ -125,10 +112,11 @@ const ContextInterface = `
 const BrainInterface = `
 <node>
   <interface name="org.axonos.Brain">
-    <method name="ClassifyWindow">
+    <method name="ClassifyWindowFor">
       <arg type="s" name="title" direction="in"/>
       <arg type="s" name="wm_class" direction="in"/>
-      <arg type="s" name="space_name" direction="out"/>
+      <arg type="as" name="spaces" direction="in"/>
+      <arg type="s" name="result_json" direction="out"/>
     </method>
     <method name="ClassifyWindowDetailed">
       <arg type="s" name="title" direction="in"/>
@@ -194,6 +182,9 @@ export class SpaceStrip {
             if (display.focus_window && this._attention.delete(display.focus_window))
                 later();
         })]);
+        const settings = this._manager.getSettings();
+        if (settings)
+            this._signals.push([settings, settings.connect('changed::spaces', later)]);
         this._connectWorkspaces();
     }
 
@@ -282,6 +273,7 @@ export default class SpacesManager {
         this._brainProxy = null;
         this._windowCreatedId = null;
         this._settings = null;
+        this._spacesChangedId = 0;
         // Windows that closed while a classification or notification was pending
         this._goneWindows = new WeakSet();
         // Bumped on every Space switch so a slow AI summary for an older
@@ -299,6 +291,7 @@ export default class SpacesManager {
         }
         this._ensureStateDir();
         this._loadState();
+        this._followSettings();
 
         // Async init: synchronous proxy constructors block the compositor
         // while D-Bus activation starts the Python services.
@@ -364,11 +357,90 @@ export default class SpacesManager {
             this._indicator = null;
         }
 
+        if (this._spacesChangedId) {
+            this._settings.disconnect(this._spacesChangedId);
+            this._spacesChangedId = 0;
+        }
+
         destroyNotifications();
         this._contextProxy = null;
         this._brainProxy = null;
         this._settings = null;
         this._saveState();
+    }
+
+    // ── The Spaces the user chose ──────────────────────────────────────────────
+
+    _followSettings() {
+        if (!this._settings) {
+            if (this._spaces.length === 0)
+                this._setSpaces([['Main', '']]);
+            return;
+        }
+        const saved = this._spaces.map(s => [s.name, s.color]);
+        const chosen = this._settings.get_user_value('spaces');
+        if (!chosen && saved.length > 0) {
+            const standard = this._settings.get_default_value('spaces').deepUnpack();
+            if (saved.some(([name], i) => name !== standard[i]?.[0]))
+                this._settings.set_value('spaces', new GLib.Variant('a(ss)', cleanSpaces(saved)));
+        }
+        this._setSpaces(this._settings.get_value('spaces').deepUnpack());
+        this._spacesChangedId = this._settings.connect('changed::spaces', () => {
+            const before = this._spaces.map(s => s.name);
+            this._setSpaces(this._settings.get_value('spaces').deepUnpack());
+            const removed = removedSpace(before, this._spaces.map(s => s.name));
+            if (removed >= 0)
+                this._closeWorkspace(removed);
+            this._fitWorkspaces();
+            this._onWorkspaceChanged();
+        });
+    }
+
+    _setSpaces(pairs) {
+        let wanted = cleanSpaces(pairs);
+        if (wanted.length === 0)
+            wanted = cleanSpaces(this._settings?.get_default_value('spaces').deepUnpack() ?? pairs);
+        const known = new Map(this._spaces.map(s => [s.name, s]));
+        this._spaces = wanted.map(([name, color]) => {
+            const old = known.get(name);
+            return new SpaceDefinition({
+                id: old?.id ?? GLib.uuid_string_random(),
+                name,
+                color,
+                appIds: old?.appIds ?? [],
+                lastActive: old?.lastActive ?? null,
+            });
+        });
+        this._currentIndex = Math.max(0, Math.min(this._currentIndex, this._spaces.length - 1));
+        this._saveState();
+    }
+
+    // Move the windows of a removed Space to the one before it, so that the
+    // windows of every later Space keep their Space
+    _closeWorkspace(index) {
+        const wm = global.workspace_manager;
+        if (index >= wm.get_n_workspaces())
+            return;
+        const closed = wm.get_workspace_by_index(index);
+        const target = wm.get_workspace_by_index(index > 0 ? index - 1 : 1);
+        if (!target)
+            return;
+        for (const window of closed.list_windows()) {
+            if (!window.is_on_all_workspaces())
+                window.change_workspace(target);
+        }
+        if (closed.active)
+            target.activate(global.get_current_time());
+        wm.reorder_workspace(closed, wm.get_n_workspaces() - 1);
+    }
+
+    _fitWorkspaces() {
+        const preferences = new Gio.Settings({schema_id: 'org.gnome.desktop.wm.preferences'});
+        preferences.set_int('num-workspaces', this._spaces.length);
+    }
+
+    getSettings() {
+        return this._settings;
     }
 
     // ── State persistence ──────────────────────────────────────────────────────
@@ -387,16 +459,12 @@ export default class SpacesManager {
     _loadState() {
         try {
             const file = Gio.File.new_for_path(this._stateFile);
-            if (!file.query_exists(null)) {
-                this._createDefaultState();
+            if (!file.query_exists(null))
                 return;
-            }
 
             const [ok, contents] = file.load_contents(null);
-            if (!ok) {
-                this._createDefaultState();
+            if (!ok)
                 return;
-            }
 
             const decoder = new TextDecoder('utf-8');
             const json = JSON.parse(decoder.decode(contents));
@@ -406,25 +474,10 @@ export default class SpacesManager {
                 this._currentIndex = typeof json.currentIndex === 'number'
                     ? Math.min(json.currentIndex, this._spaces.length - 1)
                     : 0;
-            } else {
-                this._createDefaultState();
             }
         } catch (e) {
             console.warn('AxonShell: failed to load spaces state:', e.message);
-            this._createDefaultState();
         }
-    }
-
-    _createDefaultState() {
-        this._spaces = DEFAULT_SPACES.map(def => new SpaceDefinition({
-            id: GLib.uuid_string_random(),
-            name: def.name,
-            color: def.color,
-            appIds: [],
-            lastActive: null,
-        }));
-        this._currentIndex = 0;
-        this._saveState();
     }
 
     saveState() {
@@ -623,19 +676,6 @@ export default class SpacesManager {
         this._showSpaceOSD(this._spaces[idx], idx);
     }
 
-    createSpace(name, color = '#5189d6') {
-        const space = new SpaceDefinition({
-            id: GLib.uuid_string_random(),
-            name,
-            color,
-            appIds: [],
-            lastActive: null,
-        });
-        this._spaces.push(space);
-        this._saveState();
-        return space;
-    }
-
     getSpaces() {
         return [...this._spaces];
     }
@@ -708,13 +748,13 @@ export default class SpacesManager {
             else if (decision.kind === 'ask')
                 this._askToRoute(window, decision.space, key);
         };
-        callWithRetry(this._brainProxy, 'ClassifyWindowDetailed', [title, wmClass], (result, error) => {
+        const names = this._spaces.map(s => s.name);
+        callWithRetry(this._brainProxy, 'ClassifyWindowFor', [title, wmClass, names], (result, error) => {
             if (!error && result) {
                 onReply(result[0]);
                 return;
             }
-            // Older Brain without confidence: plain Space name, trusted as before
-            callWithRetry(this._brainProxy, 'ClassifyWindow', [title, wmClass], (res, err) => {
+            callWithRetry(this._brainProxy, 'ClassifyWindowDetailed', [title, wmClass], (res, err) => {
                 if (!err && res)
                     onReply(res[0]);
             }, 1);
