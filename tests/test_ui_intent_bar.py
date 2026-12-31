@@ -421,3 +421,44 @@ def test_calculator_suggestion_copies_the_result(monkeypatch: pytest.MonkeyPatch
     win._run_suggestion(win._suggestions[0])
     assert win._response_label.get_text() == "Copied 84"
     win.destroy()
+
+
+def test_a_typed_task_is_sent_over_dbus(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[tuple[Any, ...]] = []
+
+    class Context:
+        def AddTaskLine(self, line: str, timeout: int) -> str:
+            sent.append(("add", line))
+            return '{"ok": %s, "message": "Reply"}' % ("false" if line == "bad" else "true")
+
+        def ListTasks(self, limit: int, timeout: int) -> str:
+            sent.append(("list", limit))
+            return "• Essay, due today"
+
+    class Dbus:
+        @staticmethod
+        def SessionBus() -> Any:
+            return type("Bus", (), {"get_object": lambda *_a: None})()
+
+        @staticmethod
+        def Interface(_obj: Any, _name: str) -> Context:
+            return Context()
+
+    class Now:
+        def __init__(self, target: Any, daemon: bool) -> None:
+            self.start = target
+
+    win = make_window([])
+    errors: list[str] = []
+    monkeypatch.setattr(window_mod, "dbus", Dbus)
+    monkeypatch.setattr(window_mod.threading, "Thread", Now)
+    monkeypatch.setattr(window_mod.GLib, "idle_add", lambda fn, *a: fn(*a))
+    monkeypatch.setattr(win, "_show_error", errors.append)
+    win._entry.set_text("add task essay by friday")
+    win._entry.emit("activate")
+    assert win._response_label.get_text() == "Reply" and errors == []
+    win._run_task("")
+    assert win._response_label.get_text() == "• Essay, due today"
+    win._run_task("bad")
+    assert errors == ["Reply"]
+    assert sent == [("add", "essay by friday"), ("list", 10), ("add", "bad")]

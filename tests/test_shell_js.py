@@ -92,6 +92,13 @@ def test_suggestion_data_and_ranking_match_python(tmp_path: Path) -> None:
         "install",
         "install zzzz",
         "update firefox",
+        "add task essay by friday #Biology",
+        "Add a todo: call mum",
+        "todo: buy milk",
+        "task manager",
+        "add task",
+        "What's due today?",
+        "my tasks",
     ]
     catalog = suggestions.load_catalog_entries()
     assert catalog is not None

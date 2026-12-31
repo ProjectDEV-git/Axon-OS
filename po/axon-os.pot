@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: axon-os\n"
 "Report-Msgid-Bugs-To: https://github.com/ProjectDEV-git/Axon-OS/issues\n"
-"POT-Creation-Date: 2026-12-31 18:43+0700\n"
+"POT-Creation-Date: 2026-12-31 23:02+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2262,6 +2262,10 @@ msgstr ""
 msgid "Couldn't reach the AI service."
 msgstr ""
 
+#: apps/intent-bar/ui/window.py shell/axon-shell/intentbar.js
+msgid "Couldn't reach your tasks."
+msgstr ""
+
 #: apps/intent-bar/ui/window.py
 #, python-brace-format
 msgid "Couldn't switch to {name}: Axon Shell isn't running."
@@ -2383,6 +2387,56 @@ msgstr ""
 
 #: apps/shared/keycap_picker.py
 msgid "Sunset"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "Added “{title}”, {due}."
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "That was the time you set for {app} today."
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "Time limit reached"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "You have no open tasks."
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "due today"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "due tomorrow"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "due {day}"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "late, was due {day}"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "no date"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "“{due}” is not a day I know."
 msgstr ""
 
 #: services/command_risk.py
@@ -2723,6 +2777,11 @@ msgstr ""
 msgid "Accessibility"
 msgstr ""
 
+#: services/suggestions.py shell/axon-shell/ui-logic.js
+#, python-brace-format
+msgid "Add task: {line}"
+msgstr ""
+
 #: services/suggestions.py shell/axon-shell/dock.js
 #: shell/axon-shell/ui-logic.js
 msgid "Application"
@@ -2850,6 +2909,10 @@ msgid "Run: {command} (asks first)"
 msgstr ""
 
 #: services/suggestions.py shell/axon-shell/ui-logic.js
+msgid "Saved in Today"
+msgstr ""
+
+#: services/suggestions.py shell/axon-shell/ui-logic.js
 #, python-brace-format
 msgid "Search files for “{query}”"
 msgstr ""
@@ -2867,6 +2930,10 @@ msgstr ""
 msgid "Semantic search in your files"
 msgstr ""
 
+#: services/suggestions.py shell/axon-shell/ui-logic.js
+msgid "Show my tasks"
+msgstr ""
+
 #: services/suggestions.py
 msgid "Sound"
 msgstr ""
@@ -2878,6 +2945,10 @@ msgstr ""
 
 #: services/suggestions.py
 msgid "System and kernel version"
+msgstr ""
+
+#: services/suggestions.py
+msgid "Tasks"
 msgstr ""
 
 #: services/suggestions.py
@@ -3314,6 +3385,10 @@ msgstr ""
 
 #: shell/axon-shell/ui-logic.js
 msgid "default model"
+msgstr ""
+
+#: shell/axon-shell/ui-logic.js
+msgid "Couldn't save the task."
 msgstr ""
 
 #: shell/axon-shell/ui-logic.js

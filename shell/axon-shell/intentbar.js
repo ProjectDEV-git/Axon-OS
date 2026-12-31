@@ -32,6 +32,7 @@ import {
     recentForEmptyState,
     routingOrigin,
     splitError,
+    taskReply,
 } from './ui-logic.js';
 
 // Animation length; 0 when the user turned animations off (reduced motion)
@@ -457,6 +458,8 @@ export default class IntentBar {
             this._runGameCenter(a);
         } else if (a.type === 'game_mode') {
             this._runGameMode(a.op);
+        } else if (a.type === 'task') {
+            this._runTask(a);
         } else if (a.type === 'command') {
             this._runCommand(a.command);
         } else if (a.type === 'files') {
@@ -556,6 +559,26 @@ export default class IntentBar {
         } catch (e) {
             this._setResponse(_t("Couldn't change game mode."), {error: true});
         }
+    }
+
+    _runTask(a) {
+        const adding = a.op === 'add';
+        Gio.DBus.session.call(
+            'org.axonos.Context', '/org/axonos/Context', 'org.axonos.Context',
+            adding ? 'AddTaskLine' : 'ListTasks',
+            adding ? new GLib.Variant('(s)', [a.line]) : new GLib.Variant('(i)', [10]),
+            new GLib.VariantType('(s)'), Gio.DBusCallFlags.NONE, 5000, null,
+            (conn, res) => {
+                let shown = {text: _t("Couldn't reach your tasks."), error: true};
+                try {
+                    const [reply] = conn.call_finish(res).deepUnpack();
+                    shown = adding ? taskReply(reply) : {text: reply, error: false};
+                } catch (e) {
+                    logError(e, 'AxonShell: task request failed');
+                }
+                this._setResponse(shown.text, {error: shown.error});
+                announce(shown.text);
+            });
     }
 
     _runCommand(command) {

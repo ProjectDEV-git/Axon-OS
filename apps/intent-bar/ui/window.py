@@ -921,6 +921,8 @@ class IntentBarWindow(Adw.Window):
                 self.close()
         elif kind == "game_mode":
             self._run_game_mode(str(action.get("op", "")))
+        elif kind == "task":
+            self._run_task(str(action.get("line", "")))
         elif kind == "command":
             self._run_command(str(action.get("command", "")))
 
@@ -957,6 +959,33 @@ class IntentBarWindow(Adw.Window):
                 )
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _run_task(self, line: str) -> None:
+        """Add the task typed as *line*, or show the open tasks if it is empty."""
+
+        def worker() -> None:
+            try:
+                if dbus is None:
+                    raise RuntimeError("python3-dbus is not available")
+                obj = dbus.SessionBus().get_object("org.axonos.Context", "/org/axonos/Context")
+                context = dbus.Interface(obj, "org.axonos.Context")
+                if not line:
+                    GLib.idle_add(self._set_response, str(context.ListTasks(10, timeout=5)))
+                    return
+                reply = json.loads(str(context.AddTaskLine(line, timeout=5)))
+            except Exception:
+                GLib.idle_add(self._show_error, _("Couldn't reach your tasks."))
+                return
+            GLib.idle_add(self._task_added, bool(reply["ok"]), str(reply["message"]))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _task_added(self, ok: bool, message: str) -> None:
+        if not ok:
+            self._show_error(message)
+            return
+        self._set_response(message)
+        announce(self, message)
 
     def _switch_space(self, index: int, name: str) -> None:
         """Ask the Axon Shell extension (org.axonos.Shell) to switch Space."""

@@ -362,3 +362,11 @@ test('game mode pause message is recognised', async () => {
     assert.equal(isGameModeError('Ollama is not running'), false);
     assert.equal(isGameModeError(null), false);
 });
+
+test('task replies show the message or a plain error', async () => {
+    const {taskReply} = await import('./ui-logic.mjs');
+    assert.deepEqual(taskReply('{"ok": true, "message": "Added."}'), {text: 'Added.', error: false});
+    assert.deepEqual(taskReply('{"ok": false, "message": "No."}'), {text: 'No.', error: true});
+    for (const bad of ['', 'x', '{}', 'null', '{"ok": true}'])
+        assert.deepEqual(taskReply(bad), {text: "Couldn't save the task.", error: true}, bad);
+});
