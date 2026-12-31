@@ -572,9 +572,16 @@ class GameCenterWindow(Adw.ApplicationWindow):
         self._refresh_runners()
 
         manage = self._group(_("Get more versions"))
+        self._ge_row = Adw.ActionRow(
+            title=_("Proton-GE"), subtitle=_("Recommended for most Windows games")
+        )
+        self._get_ge = Gtk.Button(label=_("Get Proton-GE"), valign=Gtk.Align.CENTER)
+        self._get_ge.connect("clicked", lambda _b: self._fix_proton_ge())
+        self._ge_row.add_suffix(self._get_ge)
+        manage.add(self._ge_row)
         row = Adw.ActionRow(
             title=_("ProtonPlus"),
-            subtitle=_("Download Proton-GE (recommended) and other compatibility tools"),
+            subtitle=_("Download other compatibility tools"),
         )
         button = Gtk.Button(label=_("Open ProtonPlus"), valign=Gtk.Align.CENTER)
         button.connect("clicked", lambda _b: self.open_or_install("protonplus"))
@@ -585,8 +592,8 @@ class GameCenterWindow(Adw.ApplicationWindow):
         mac = self._group(
             _("Mac apps (experimental)"),
             _(
-                "Try Intel macOS .app bundles through Darling. Not for production; "
-                "Apple Silicon-only apps are refused."
+                "Starts Intel macOS .app bundles with Darling, which you install yourself from "
+                "darlinghq.org. Few apps with windows work."
             ),
         )
         darling = self.catalog.items.get("darling")
@@ -660,9 +667,21 @@ class GameCenterWindow(Adw.ApplicationWindow):
             self._fix_proton_ge()
 
     def _fix_proton_ge(self) -> None:
-        """Install ProtonPlus (GE) and open it so the user can set the runner."""
-        announce(self, _("Installing Proton-GE tools…"))
-        self.open_or_install("protonplus")
+        """Get the newest Proton-GE, through ProtonPlus."""
+        announce(self, _("Installing Proton-GE…"))
+        if inst.PROTONPLUS_ID not in self.installed:
+            self.open_or_install(inst.PROTONPLUS_ID)
+            return
+        self._get_ge.set_sensitive(False)
+
+        def done(result: object) -> None:
+            self._get_ge.set_sensitive(True)
+            text = _("Proton-GE is ready.") if result else _(inst.PROTON_GE_LATER)
+            self._ge_row.set_subtitle(text)
+            announce(self, text)
+            self._refresh_runners()
+
+        run_in_thread(inst.install_proton_ge, done)
 
     def open_or_install(self, item_id: str) -> None:
         item = self.catalog.items[item_id]

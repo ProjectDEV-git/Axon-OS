@@ -330,3 +330,16 @@ def test_packagekit_client_follows_what_is_installed(monkeypatch, have, expected
         installer.shutil, "which", lambda name: f"/usr/bin/{name}" if name in have else None
     )
     assert installer._pk("install", "ratbagd") == expected
+
+
+@pytest.mark.parametrize(("code", "message"), [(0, ""), (1, installer.PROTON_GE_LATER)])
+def test_protonplus_brings_proton_ge(catalog, code, message):
+    get_ge = ("flatpak", "run", "com.vysp3r.ProtonPlus")
+    runner = FakeRunner({get_ge: (code, [])})
+    events: list[Event] = []
+    queue = JobQueue(events.append, runner, online=lambda: True)
+    queue.install(catalog.items["protonplus"])
+    wait_for(events, "protonplus", DONE)
+    queue.close()
+    assert runner.calls[-1][3:] == ["install", "steam-system", "proton-ge", "latest"]
+    assert events[-1].message == message

@@ -70,6 +70,7 @@ class GameCenterApp(Adw.Application):
         self._headless: inst.JobQueue | None = None
         self._outstanding: set[str] = set()
         self._failures: list[str] = []
+        self._notes: list[str] = []
 
     def do_command_line(self, command_line: Gio.ApplicationCommandLine) -> int:
         try:
@@ -107,6 +108,8 @@ class GameCenterApp(Adw.Application):
         def on_event(event: inst.Event) -> None:
             if event.state == inst.FAILED:
                 self._failures.append(f"{names.get(event.item_id, event.item_id)}: {event.message}")
+            elif event.state == inst.DONE and event.message:
+                self._notes.append(_(event.message))
             if event.state in (inst.DONE, inst.FAILED):
                 self._outstanding.discard(event.item_id)
                 if not self._outstanding:
@@ -127,7 +130,7 @@ class GameCenterApp(Adw.Application):
         if self._failures:
             note.set_body("\n".join(self._failures[:3]))
         else:
-            note.set_body(_("Your gaming apps are ready."))
+            note.set_body("\n".join([_("Your apps are ready."), *self._notes]))
         self.send_notification("install-done", note)
         if self._headless is not None:
             self._headless.close()
