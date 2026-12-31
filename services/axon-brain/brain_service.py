@@ -452,8 +452,12 @@ class BrainService(
                 raise ProviderError("the download stopped before it finished")
             self._installed_cache = None
         except Exception as e:
-            logger.debug("Pull failed for %s: %s", model_name, e)
-            GLib.idle_add(self.PullProgress, model_name, 0, 0, "Pull failed")
+            if isinstance(e, (urllib.error.URLError, OSError)):
+                reason = _ollama_error_message(e)
+            else:
+                reason = str(e)
+            logger.warning("Could not download %s: %s", model_name, reason)
+            GLib.idle_add(self.PullProgress, model_name, 0, 0, f"error: {reason}")
 
     def _run_stream(self, tx_id, tokens, label, on_done=None):
         """Pump *tokens* to TokenGenerated signals, honouring cancellation.

@@ -1,6 +1,10 @@
 """Tests for model_marketplace — validation, catalog, and helpers."""
 
+import json
+import threading
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from services.axon_brain.model_marketplace import (
     DEFAULT_CATALOG,
@@ -98,3 +102,44 @@ def test_an_old_saved_catalog_keeps_the_users_models_but_not_the_retired_ones(tm
     with patch("services.axon_brain.model_marketplace.CATALOG_FILE", saved):
         names = [m["name"] for m in ModelMarketplaceService._load_catalog(MagicMock())]
     assert names == [*(m["name"] for m in DEFAULT_CATALOG), "my/model:1b"]
+
+
+def _pull(lines=(), error=None):
+    service = MagicMock()
+    service._lock = threading.Lock()
+    service._downloads = {"m": {"status": "downloading", "progress": 0}}
+    service._set_download = lambda *a: ModelMarketplaceService._set_download(service, *a)
+    resp = MagicMock()
+    resp.__enter__.return_value = [json.dumps(line).encode() for line in lines]
+    with (
+        patch("urllib.request.urlopen", return_value=resp, side_effect=error),
+        patch("services.axon_brain.model_marketplace.GLib") as glib,
+    ):
+        ModelMarketplaceService._do_pull(service, "m")
+    return service._downloads["m"]["status"], glib.idle_add.call_args.args[2]
+
+
+@pytest.mark.parametrize(
+    ("lines", "error", "reason"),
+    [
+        ([{"status": "pulling"}, {"error": "no space left"}], None, "no space left"),
+        ([{"status": "pulling"}], None, "stopped before it finished"),
+        ([], ConnectionRefusedError(), "Ollama is not running"),
+    ],
+)
+def test_a_failed_download_says_why(lines, error, reason):
+    for status in _pull(lines, error):
+        assert status.startswith("error: ") and reason in status
+
+
+def test_a_finished_download_is_completed():
+    assert _pull([{"status": "success"}]) == ("completed", "success")
+
+
+def test_a_failed_download_can_be_retried():
+    service = MagicMock()
+    service._lock = threading.Lock()
+    service._downloads = {"bad": {"status": "error: x"}, "busy": {"status": "pulling"}}
+    with patch("threading.Thread"):
+        assert ModelMarketplaceService.PullModel(service, "bad") is True
+        assert ModelMarketplaceService.PullModel(service, "busy") is False
