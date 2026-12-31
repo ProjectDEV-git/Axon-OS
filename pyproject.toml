@@ -120,7 +120,6 @@ omit = [
     "build/*",
     "dist/*",
     ".venv/*",
-exclude = ["tests/", "build/", "dist/", "apps/axon-ai-panel/", "apps/axon-confirm/", "apps/axon-confirm/main.py", "apps/axon-files/", "apps/axon-game-center/", "apps/axon-game-center/main.py", "apps/axon-installer/", "apps/axon-settings/", "apps/axon-shortcuts/", "apps/axon-terminal/", "apps/axon-today/", "apps/axon-today/main.py", "apps/axon-welcome/", "apps/intent-bar/"]
 ]
 
 [tool.coverage.report]
