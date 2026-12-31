@@ -14,7 +14,8 @@ module = load_module("axon_purpose_page", "apps/axon-welcome/purpose_page.py")
 
 
 class Taskbar:
-    pins = ["axon-welcome.desktop"]
+    def __init__(self) -> None:
+        self.pins = ["axon-welcome.desktop"]
 
     def get_strv(self, _key: str) -> list[str]:
         return self.pins
@@ -30,7 +31,7 @@ def page() -> Any:
     made = module.PurposePage(
         on_back=lambda: None,
         on_next=calls["next"].append,
-        shell=shell,
+        settings=shell,
         gnome_shell=taskbar,
         online=lambda: True,
         launch=calls["launched"].append,

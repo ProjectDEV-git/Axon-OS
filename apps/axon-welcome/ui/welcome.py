@@ -74,7 +74,7 @@ def _scrollable(page: Gtk.Widget) -> Gtk.ScrolledWindow:
 
 
 class WelcomeWindow(Adw.Window):
-    _PAGE_NAMES = [
+    _PAGE_NAMES = (
         "welcome",
         "purpose",
         "setup",
@@ -83,7 +83,7 @@ class WelcomeWindow(Adw.Window):
         "windows",
         "features",
         "ready",
-    ]  # noqa: RUF012
+    )
 
     def __init__(self, app: Adw.Application):
         super().__init__(application=app)
@@ -327,7 +327,7 @@ class WelcomeWindow(Adw.Window):
         return PurposePage(
             on_back=lambda: self._go_to("welcome"),
             on_next=self._on_purpose_chosen,
-            shell=shell_settings(),
+            settings=shell_settings(),
             gnome_shell=gnome_settings("org.gnome.shell", "favorite-apps"),
         )
 

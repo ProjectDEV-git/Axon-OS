@@ -39,7 +39,7 @@ class PurposePage(Gtk.Box):
         self,
         on_back: Callable[[], None],
         on_next: Callable[[list[str]], None],
-        shell: Gio.Settings | None = None,
+        settings: Gio.Settings | None = None,
         gnome_shell: Gio.Settings | None = None,
         catalog: Catalog | None = None,
         online: Callable[[], bool] = catalog_installer.is_online,
@@ -48,7 +48,7 @@ class PurposePage(Gtk.Box):
     ) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self._catalog = catalog or load_catalog()
-        self._shell = shell
+        self._shell = settings
         self._gnome_shell = gnome_shell
         self._launch = launch or self._spawn
         self._browser = browser
