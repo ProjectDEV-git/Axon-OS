@@ -118,6 +118,9 @@ sudo apt-get install -y \
     gir1.2-gtk-4.0 \
     gir1.2-adw-1 \
     gir1.2-secret-1 \
+    gir1.2-ecal-2.0 \
+    gir1.2-edataserver-1.2 \
+    gir1.2-ical-3.0 \
     python3-httpx
 # Additional packages for voice, sandbox and search features
 apt_install_best_effort \

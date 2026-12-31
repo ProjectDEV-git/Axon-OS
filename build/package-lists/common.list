@@ -47,6 +47,10 @@ gir1.2-gtk-4.0
 gir1.2-adw-1
 # Brain: AI provider keys and sign-ins in the GNOME keyring (libsecret)
 gir1.2-secret-1
+# Today: calendars connected in GNOME, read only (names checked for 24.04 and 26.04, 2026-12-31)
+gir1.2-ecal-2.0
+gir1.2-edataserver-1.2
+gir1.2-ical-3.0
 # Axon Terminal: VTE for GTK 4 (the 2.91 typelib is the GTK 3 build)
 gir1.2-vte-3.91
 
