@@ -40,8 +40,10 @@ One phase at a time: finish it, update this file, stop and report.
 ## Checks on this PC (Fedora, Python 3.14)
 
 - UI tests run without touching the desktop:
-  `dbus-run-session -- mutter --headless --wayland --no-x11 --virtual-monitor 1920x1080 -- python -m pytest tests/ -n 6`
-  with `DISPLAY` and `WAYLAND_DISPLAY` unset.
+  `dbus-run-session -- mutter --headless --wayland --no-x11 --virtual-monitor 1920x1080 -- python -m pytest tests/ -n 6 --dist loadscope`
+  with `DISPLAY` and `WAYLAND_DISPLAY` unset and `GTK_IM_MODULE=gtk-im-context-simple`.
+  Without `loadscope`, workers fight over the same D-Bus names. Without the input method setting, GTK's own Wayland
+  input code sometimes crashes when a test closes a window with a focused text box (seen in `test_ui_today.py`).
 - `test_intent_bar_fits_its_smallest_width[1.5]` fails by 1 px (481 of 480) because Inter is not installed. CI installs it.
 - mypy needs `PyGObject-stubs==2.16.0`; 2.20 reports 4 errors that are also on `main`.
 - bandit 1.8.3 crashes on Python 3.14, so the security scan only runs in CI.
