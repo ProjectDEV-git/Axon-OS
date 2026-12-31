@@ -112,13 +112,20 @@ Today, turns it off.
 
 ### Axon Search (`org.axonos.Search`)
 
-Indexes text and code files in Documents, Desktop, Projects, Notes, src and scripts. Files indexed while the
+Indexes PDFs, office documents, saved web pages, notes and code in Documents, Desktop, Projects, Notes, src and
+scripts. PDF pages and slides are indexed one by one, so a source names its exact page. Files indexed while the
 embedding model was missing or paused for a game get their vectors after a later scan, or as soon as the model has
 been downloaded.
 
 | D-Bus Method | Signature | Purpose |
 |-------------|-----------|---------|
-| `Ask(question, limit)` | `si → s` | Answers from the indexed files: JSON `{answer, citations}` or `{error, citations}`. Axon Files' "Ask" uses it |
+| `Ask(question, limit)` | `si → s` | Answers from the indexed files: JSON `{answer, citations}` or `{error, citations}`. A citation has `page` and `url` when known |
+| `AskIn(question, limit, kind)` | `sis → s` | The same from one kind: `documents`, `web`, `notes` or `code`. Axon Files' "Ask" uses it |
+| `SaveWebPage(address)` | `s → s` | Saves a page's text, or a PDF, to `Documents/Research/Web` |
+| `SaveNote(title, text)` | `ss → s` | Saves a note to `Documents/Research/Notes` |
+
+`Ask` and `AskIn` use `GenerateLocal` of the Brain, which never picks a cloud model, and the Brain's `ask_files` tool is
+hidden from cloud models.
 
 ### Axon GUI Agent (`org.axonos.GuiAgent`)
 

@@ -7,7 +7,7 @@ One phase at a time: finish it, update this file, stop and report.
 
 - [x] 0: fix `main`
 - [x] 1: finish Today, including the tracker
-- [ ] 2: Research
+- [x] 2: Research
 - [ ] 3: make it theirs (welcome question, editable Spaces)
 - [ ] 4: finish gaming
 - [ ] 5: refresh outdated models
@@ -61,6 +61,20 @@ Not tested in a real GNOME session:
 - counting time while apps change focus, going idle, video playback, and the limit and reminder notifications
 - events from a real Google, Microsoft or Nextcloud account. Reading was tested against a private, empty Evolution Data
   Server with UTC, floating, time zone, weekly and all-day events.
+
+## Phase 2
+
+- **Documents**: PDF (`pdftotext` from `poppler-utils`), .docx, .odt and .pptx are indexed page by page. Sources name the
+  page, and PDFs open there in Evince, Papers or Okular.
+- **Web pages and notes**: Ask in Axon Files has "Save web page" and "New note". They are plain files in
+  `Documents/Research`.
+- **One kind at a time**: everything, documents, web pages, notes or code.
+- **Stays here**: Ask used the selected model, so passages could go to a cloud model. It now always uses a model on this
+  computer, and says so if there is none. `ask_files` is hidden from cloud models, and `search_files` gives file names only.
+- **Bug fixed**: Ollama tags ending in `-cloud` run on ollama.com but were labelled "Local".
+- **Limits**: scanned PDFs have no text to read (no OCR). Downloads is still not indexed. Pages that need a login or
+  JavaScript cannot be saved.
+- Not tested: opening a real viewer at a page, and answers from a real model.
 
 ## Checks on this PC (Fedora, Python 3.14)
 
