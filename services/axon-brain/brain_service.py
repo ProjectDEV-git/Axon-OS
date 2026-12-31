@@ -510,7 +510,8 @@ class BrainService(
 
     def _do_agent(self, tx_id, conv_id, context, model):
         """Run the tool loop, then emit the answer as stream tokens."""
-        extra = self.tools.describe_for_prompt() + "\n" + TOOL_PROTOCOL_NOTE
+        tools = self.tools.for_cloud() if self._is_cloud(model) else self.tools
+        extra = tools.describe_for_prompt() + "\n" + TOOL_PROTOCOL_NOTE
         if not self._is_cloud(model):
             model = self._resolve_local_model(model)  # its context window sizes the history
         api_msgs = self._chat_messages(conv_id, context, model, extra_system=extra)
@@ -524,7 +525,7 @@ class BrainService(
             result = run_agent(
                 lambda m: self._complete_messages(model, m),
                 api_msgs,
-                self.tools,
+                tools,
                 cancel=cancel_flag,
                 on_tool=on_tool,
                 approve=agent_actions.approve,

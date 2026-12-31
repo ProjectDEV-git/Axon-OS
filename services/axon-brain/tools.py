@@ -34,6 +34,7 @@ class Tool:
         params: Argument name -> short description.
         handler: Takes the argument dict, returns text.
         needs_approval: When True the tool runs only if the approver allows it.
+        local_only: When True only models on this computer may use it.
     """
 
     name: str
@@ -41,6 +42,7 @@ class Tool:
     handler: Callable[[dict[str, Any]], str]
     params: dict[str, str] = field(default_factory=dict)
     needs_approval: bool = False
+    local_only: bool = False
 
 
 class ToolRegistry:
@@ -58,6 +60,12 @@ class ToolRegistry:
         if not _NAME_RE.match(tool.name):
             raise ValueError(f"invalid tool name: {tool.name!r}")
         self._tools[tool.name] = tool
+
+    def for_cloud(self) -> ToolRegistry:
+        """The tools a cloud model may use: all but the ``local_only`` ones."""
+        allowed = ToolRegistry()
+        allowed._tools = {n: t for n, t in self._tools.items() if not t.local_only}
+        return allowed
 
     def get(self, name: str) -> Tool | None:
         return self._tools.get(name)

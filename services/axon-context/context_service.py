@@ -39,12 +39,13 @@ _this = str(Path(__file__).resolve().parent)
 if _this not in sys.path:
     sys.path.insert(0, _this)
 from clipboard_store import ClipboardStore
+from life_api import LifeMixin
 
 # Clipboard polling slows down by this factor while game mode throttles Context
 _THROTTLE_FACTOR = 5
 
 
-class ContextService(ServiceBase):
+class ContextService(LifeMixin, ServiceBase):
     BUS_NAME = "org.axonos.Context"
     OBJECT_PATH = "/org/axonos/Context"
     SERVICE_NAME = "axon-context"
@@ -58,6 +59,7 @@ class ContextService(ServiceBase):
         self.track_clipboard = True
         self.track_terminal_history = True
         self.track_open_files = True
+        self.track_app_time = True
 
         # Clipboard history with SQLite persistence
         self._clipboard_store = ClipboardStore(
@@ -74,6 +76,7 @@ class ContextService(ServiceBase):
         self._throttled = False
         self._poll_ticks = 0
         self._start_clipboard_watcher()
+        self._start_app_time()
 
     def _load_config(self):
         config_path = Path.home() / ".config" / "axon-os" / "context.json"
@@ -89,6 +92,7 @@ class ContextService(ServiceBase):
                 self.track_clipboard = cfg.get("track_clipboard", True)
                 self.track_terminal_history = cfg.get("track_terminal_history", True)
                 self.track_open_files = cfg.get("track_open_files", True)
+                self.track_app_time = cfg.get("track_app_time", True)
         except Exception as e:
             logger.warning("Failed to load context config: %s", e)
 

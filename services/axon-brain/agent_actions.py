@@ -78,6 +78,21 @@ def _desktop_action(args: dict[str, Any]) -> str:
     return str(_call(_GUI, "Execute", _arg(args, "instruction"), timeout=_DESKTOP_TIMEOUT))
 
 
+def _add_task(args: dict[str, Any]) -> str:
+    import dbus
+
+    priority = {"high": 1, "low": 3}.get(str(args.get("priority", "")).strip().lower(), 2)
+    due, project = (str(args.get(key) or "")[:100] for key in ("due", "project"))
+    raw = _call(_CONTEXT, "AddTask", _arg(args, "title"), due, dbus.Int32(priority), project)
+    return str(json.loads(str(raw))["message"])
+
+
+def _list_tasks(_args: dict[str, Any]) -> str:
+    import dbus
+
+    return str(_call(_CONTEXT, "ListTasks", dbus.Int32(30)))
+
+
 def build_registry(brain: Any) -> ToolRegistry:
     """Tools bound to a running BrainService (for memory access)."""
     reg = ToolRegistry()
@@ -119,6 +134,28 @@ def build_registry(brain: Any) -> ToolRegistry:
             _desktop_action,
             {"instruction": "what to do, in plain words"},
             needs_approval=True,
+        )
+    )
+
+    reg.register(
+        Tool(
+            "add_task",
+            "add a task to the user's to-do list in the Today app",
+            _add_task,
+            {
+                "title": "what to do",
+                "due": "today, tomorrow, a weekday or YYYY-MM-DD; leave out if none",
+                "priority": "high, normal or low",
+                "project": "course or project name; leave out if none",
+            },
+        )
+    )
+    reg.register(
+        Tool(
+            "list_tasks",
+            "see the user's open tasks and when they are due",
+            _list_tasks,
+            local_only=True,
         )
     )
 
