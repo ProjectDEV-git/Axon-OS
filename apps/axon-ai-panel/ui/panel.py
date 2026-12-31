@@ -63,6 +63,7 @@ __all__ = [
 ]
 
 
+
 def _label_factory(ellipsize: bool) -> Gtk.SignalListItemFactory:
     """List item factory showing a Gtk.StringObject as a label."""
     factory = Gtk.SignalListItemFactory()
@@ -102,9 +103,9 @@ class AIPanelWindow(
     _AUTO_LABEL = "Automatic"
 
     _DEFAULT_MODELS: list[str] = [  # noqa: RUF012
-        "llama3.2:3b",
-        "mistral:7b",
-        "qwen2.5:7b",
+        "qwen3.5:4b",
+        "qwen3.5:9b",
+        "gemma4:12b",
     ]
 
     def __init__(
@@ -144,7 +145,7 @@ class AIPanelWindow(
         header.set_margin_bottom(12)
 
         title_label = Gtk.Label()
-        title_label.set_markup("<b>⬡ Axon AI</b>")
+        title_label.set_markup("<b>Axon AI</b>")
         title_label.set_hexpand(True)
         title_label.set_xalign(0.0)
 

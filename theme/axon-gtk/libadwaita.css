@@ -2,6 +2,6 @@
  * Do not edit: change the tokens or the template and run the script. */
 /* Fills that hold white text in both light and dark style; text colours
  * stay libadwaita's own, which already differ per style. */
-@define-color accent_bg_color #1d64d8;
-@define-color accent_fg_color #ffffff;
-@define-color destructive_bg_color #c0232a;
+@define-color accent_bg_color #C9452A;
+@define-color accent_fg_color #FFFFFF;
+@define-color destructive_bg_color #AF2229;

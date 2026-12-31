@@ -107,8 +107,7 @@ tabbar tab:hover:not(:selected) {
 
 .nl-icon {
     color: @axon_accent_text;
-    font-size: 12pt;
-    font-weight: 700;
+    -gtk-icon-size: 16px;
 }
 
 .nl-bar entry {

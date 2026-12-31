@@ -85,6 +85,7 @@ def test_build_pkg_builds_every_small_package(tmp_path):
     debs = sorted(p.name for p in tmp_path.glob("*.deb"))
     assert [d.split("_")[0] for d in debs] == [
         "axon-console",
+        "axon-darling",
         "axon-game-mode",
         "axon-gaming-catalog",
         "axon-gaming-core",
@@ -98,6 +99,10 @@ def test_build_pkg_builds_every_small_package(tmp_path):
         text=True,
     ).stdout.strip()
     assert "@VERSION@" not in info and info
+    darling = subprocess.run(
+        ["dpkg-deb", "-c", str(tmp_path / debs[1])], check=True, capture_output=True, text=True
+    ).stdout
+    assert "./usr/bin/axon-darling-run" in darling
 
 
 def _runners(home: Path, *args: str) -> subprocess.CompletedProcess:

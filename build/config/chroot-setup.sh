@@ -275,9 +275,10 @@ rm -rf /tmp/axon-gaming-debs
 
 if [[ "${EDITION}" == "nvidia" ]]; then
     # The driver is the whole point of this edition: fail the build if it is not there
-    dpkg -s axon-nvidia >/dev/null 2>&1 || { log "ERROR: axon-nvidia is not installed"; exit 1; }
-    dpkg -s libnvidia-gl-595:i386 >/dev/null 2>&1 \
-        || { log "ERROR: 32-bit NVIDIA GL libraries (needed by Steam) are missing"; exit 1; }
+    # and loads on the kernel the ISO boots (a lagging NVIDIA module build means a desktop
+    # with no driver, so this stops the build instead).
+    bash "${SRC}/build/config/verify-nvidia.sh" "$(iso_kernel_version)" \
+        || { log "ERROR: the NVIDIA driver will not load on the ISO kernel"; exit 1; }
 fi
 
 # The live-session installer stays out of the package: the install engine
@@ -661,12 +662,12 @@ cursor-size=24
 text-scaling-factor=1.0
 
 [org.gnome.desktop.background${d}]
-picture-uri='file:///usr/share/backgrounds/axon/axon-neural-light.png'
-picture-uri-dark='file:///usr/share/backgrounds/axon/axon-neural-dark.png'
+picture-uri='file:///usr/share/backgrounds/axon/axon-keycaps-classic-light.png'
+picture-uri-dark='file:///usr/share/backgrounds/axon/axon-keycaps-classic-dark.png'
 picture-options='zoom'
 
 [org.gnome.desktop.screensaver${d}]
-picture-uri='file:///usr/share/backgrounds/axon/axon-neural-dark.png'
+picture-uri='file:///usr/share/backgrounds/axon/axon-keycaps-classic-dark.png' 
 
 [org.gnome.desktop.wm.preferences${d}]
 num-workspaces=9
@@ -683,7 +684,7 @@ tap-to-click=true
 
 [org.gnome.shell${d}]
 enabled-extensions=['axon-shell@axon-os', '${USER_THEME_EXT}']
-favorite-apps=['axon-welcome.desktop', 'install-axon-os.desktop', 'org.gnome.Nautilus.desktop', '${BROWSER_DESKTOP}', 'axon-terminal.desktop', 'axon-ai-panel.desktop', 'axon-settings.desktop']
+favorite-apps=['axon-welcome.desktop', 'install-axon-os.desktop', 'org.gnome.Nautilus.desktop', '${BROWSER_DESKTOP}', 'org.axonos.Today.desktop', 'axon-terminal.desktop', 'axon-ai-panel.desktop', 'axon-settings.desktop']
 EOF
 }
 
@@ -698,6 +699,7 @@ custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybin
 name='Axon Voice (push-to-talk)'
 command='/usr/local/bin/axon-voice-toggle'
 binding='<Super>v'
+
 EOF
     for desktop in "${AXON_DESKTOP_NAMES[@]}"; do
         echo

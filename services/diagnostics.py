@@ -296,7 +296,7 @@ def check_ollama() -> list[CheckResult]:
                 "Installed models",
                 WARN,
                 "No models installed",
-                hint="Download one with: ollama pull llama3.2",
+                hint="Download one with: ollama pull qwen3.5:4b",
             )
         )
         return results

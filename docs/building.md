@@ -284,7 +284,7 @@ The default dark stylesheet is at `theme/gtk-dark.css`. Override variables at th
 Change the model that loads on first boot by setting `DEFAULT_MODEL` in `build/firstboot.sh`:
 
 ```bash
-DEFAULT_MODEL="llama3"        # change to e.g. mistral, phi3, gemma2
+DEFAULT_MODEL="qwen3.5:4b"    # change to e.g. qwen3.5:9b, gemma4:12b
 ```
 
 The variable is written into `~/.axon/config.toml` for the default user during first-boot setup.

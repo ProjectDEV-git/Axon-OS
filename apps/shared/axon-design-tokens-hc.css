@@ -26,6 +26,25 @@
 @define-color axon_error #fca5a5;
 @define-color axon_info #93c5fd;
 @define-color axon_focus_ring #ffffff;
+@define-color axon_bar #000000;
+@define-color axon_bar_fg #ffffff;
+@define-color axon_bar_muted #dcdcdc;
+@define-color axon_bar_hover rgba(255, 255, 255, 0.20);
+@define-color axon_bar_active rgba(255, 255, 255, 0.30);
+@define-color axon_bar_accent #b8d9ff;
+@define-color axon_bar_edge #ffffff;
+@define-color axon_key_base #000000;
+@define-color axon_key_base_fg #ffffff;
+@define-color axon_key_base_edge #ffffff;
+@define-color axon_key_mod #000000;
+@define-color axon_key_mod_fg #ffffff;
+@define-color axon_key_mod_edge #ffffff;
+@define-color axon_key_accent #8cc2ff;
+@define-color axon_key_accent_fg #000000;
+@define-color axon_key_accent_edge #ffffff;
+@define-color axon_key_extra #000000;
+@define-color axon_key_extra_fg #ffffff;
+@define-color axon_key_extra_edge #ffffff;
 
 /* Names used by older app stylesheets */
 @define-color bg_primary @axon_bg;

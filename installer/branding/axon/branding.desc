@@ -42,19 +42,19 @@ slideshowAPI: 2
 # -----------------------------------------------------------------------
 style:
     # Sidebar background
-    sidebarBackground:  "#161616"
+    sidebarBackground:  "#24262D"
     # Sidebar text
-    sidebarText:        "#f2f2f2"
+    sidebarText:        "#F1EFEA"
     # Sidebar menu highlight background
-    sidebarTextSelect:  "#2b6fde"
+    sidebarTextSelect:  "#C9452A"
     # Sidebar menu selected text
     sidebarTextHighlight: "#ffffff"
 
     # Main window background
-    windowBackground:   "#1e1e1e"
+    windowBackground:   "#1C1E23"
 
-    # Accent / highlight color (the Axon blue)
-    highlightColor:     "#2b6fde"
+    # Accent / highlight color (the Classic accent key)
+    highlightColor:     "#C9452A"
 
     # Fonts
     fontFamily:         "Inter"

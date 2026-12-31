@@ -24,7 +24,7 @@ from preferences_window import PreferencesWindow
 
 # Shared GTK helpers live in apps/shared next to every app
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
-from axon_gtk_utils import load_app_css
+from axon_gtk_utils import load_app_css, logo
 from settings_executor import SettingsExecutor
 
 # Translations (services/i18n.py); plain English when services/ isn't found
@@ -59,7 +59,7 @@ class AxonSettingsWindow(Adw.ApplicationWindow):
         # Header Bar
         header = Adw.HeaderBar()
         header.add_css_class("settings-header")
-        diagnostics_btn = Gtk.Button(icon_name="utilities-system-monitor-symbolic")
+        diagnostics_btn = Gtk.Button(icon_name="computer-symbolic")
         diagnostics_btn.set_tooltip_text(_("Diagnostics: check that everything is working"))
         diagnostics_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Diagnostics"])
         diagnostics_btn.connect("clicked", lambda _b: self.open_diagnostics())
@@ -90,9 +90,7 @@ class AxonSettingsWindow(Adw.ApplicationWindow):
         title_box.set_spacing(12)
         title_box.set_halign(Gtk.Align.CENTER)
 
-        ai_badge = Gtk.Label(label="⬡")
-        ai_badge.add_css_class("ai-badge-icon")
-        title_box.append(ai_badge)
+        title_box.append(logo("ai-badge-icon"))
 
         app_title = Gtk.Label(label=_("System Assistant"))
         app_title.add_css_class("app-title-label")

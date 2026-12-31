@@ -39,6 +39,11 @@ build_one() {
         install -Dm644 "${SRC}/data/gaming/catalog.json" "${root}/usr/share/axon/gaming/catalog.json"
         install -Dm644 "${SRC}/data/gaming/catalog.schema.json" \
             "${root}/usr/share/axon/gaming/catalog.schema.json"
+        install -Dm644 "${SRC}/data/gaming/playability.json" \
+            "${root}/usr/share/axon/gaming/playability.json"
+    fi
+    if [[ "${name}" == "axon-darling" ]]; then
+        install -Dm755 "${SRC}/scripts/axon-darling-run" "${root}/usr/bin/axon-darling-run"
     fi
     local script
     for script in postinst prerm postrm; do

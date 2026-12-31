@@ -181,6 +181,7 @@ Axon-OS/
 │   ├── axon-settings/     # NL system settings assistant
 │   ├── axon-shortcuts/    # Keyboard shortcut overlay (Super+/)
 │   ├── axon-terminal/     # AI-powered terminal
+│   ├── axon-today/        # Tasks, calendar, habits, focus timer and balance
 │   ├── axon-voice-overlay/ # Voice input wave animation
 │   ├── axon-welcome/      # First-boot welcome & model setup wizard
 │   └── intent-bar/        # Natural language command palette

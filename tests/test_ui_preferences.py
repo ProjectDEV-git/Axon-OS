@@ -14,6 +14,8 @@ from gi.repository import Gdk, Gio
 
 shell_settings = load_module("axon_shell_settings", "apps/axon-settings/shell_settings.py")
 prefs = load_module("axon_preferences_window", "apps/axon-settings/preferences_window.py")
+import keycap_picker  # on sys.path once the preferences window is loaded
+
 SCHEMA_DIR = ROOT / "shell" / "axon-shell" / "schemas"
 
 
@@ -116,40 +118,58 @@ def test_escape_closes_preferences(tmp_path: Path) -> None:
     assert closed == [True]
 
 
-def test_reduce_transparency_switch_writes_the_shell_key(tmp_path: Path) -> None:
-    settings = memory_settings()
-    win = prefs.PreferencesWindow(
-        shell_settings=settings,
-        context_path=tmp_path / "c.json",
-        approvals_path=tmp_path / "a.json",
-    )
-    assert settings.get_boolean("reduce-transparency") is False
-    win._reduce_transparency_row.set_active(True)
-    assert settings.get_boolean("reduce-transparency") is True
-    win.destroy()
-
-
-def test_accent_swatches_match_the_tokens() -> None:
+def test_keycap_swatches_match_the_tokens() -> None:
     import json
 
     tokens = json.loads((ROOT / "theme" / "tokens" / "axon-tokens.json").read_text())
-    names = [n for n in tokens["accents"] if not n.startswith("$")]
-    assert [key for key, _n, _f in prefs.ACCENTS] == names
-    for key, _name, fill in prefs.ACCENTS:
-        assert tokens["accents"][key]["dark"]["accent"] == fill
+    sets = {k: v for k, v in tokens["keycaps"].items() if not k.startswith("$")}
+    assert [key for key, *_rest in keycap_picker.KEYCAPS] == list(sets)
+    for key, _name, fills, _gnome in keycap_picker.KEYCAPS:
+        assert fills == (sets[key]["base"], sets[key]["accent"], sets[key]["mod"]), key
 
 
-def test_accent_swatch_writes_the_shell_key(tmp_path: Path) -> None:
+def test_wallpaper_follows_the_keycaps_unless_the_user_chose_their_own(tmp_path: Path) -> None:
+    source = Gio.SettingsSchemaSource.get_default()
+    schema = source.lookup("org.gnome.desktop.background", True) if source else None
+    if schema is None:
+        pytest.skip("GNOME desktop schemas not installed")
+    background = Gio.Settings.new_full(schema, Gio.memory_settings_backend_new(), None)
+    for style in ("light", "dark"):
+        (tmp_path / f"axon-keycaps-grape-{style}.png").touch()
+    folder = tmp_path.as_uri()
+
+    background.set_string("picture-uri", f"{folder}/axon-neural-light.png")
+    background.set_string("picture-uri-dark", "file:///home/me/cat.png")
+    keycap_picker.match_wallpaper(background, "grape")
+    assert background.get_string("picture-uri") == f"{folder}/axon-keycaps-grape-light.png"
+    assert background.get_string("picture-uri-dark") == "file:///home/me/cat.png"
+
+    keycap_picker.match_wallpaper(background, "missing")  # no such file: keep a working wallpaper
+    assert background.get_string("picture-uri") == f"{folder}/axon-keycaps-grape-light.png"
+
+
+def test_appearance_choices_write_the_shell_keys(tmp_path: Path) -> None:
     settings = memory_settings()
     win = prefs.PreferencesWindow(
         shell_settings=settings,
         context_path=tmp_path / "c.json",
         approvals_path=tmp_path / "a.json",
     )
-    assert win._accent_buttons["blue"].get_active()
-    win._accent_buttons["teal"].set_active(True)
-    assert settings.get_string("accent-color") == "teal"
-    assert not win._accent_buttons["blue"].get_active()  # one choice at a time
+    assert win._keycap_buttons["classic"].get_active()
+    win._keycap_buttons["matcha"].set_active(True)
+    assert settings.get_string("keycaps") == "matcha"
+    assert not win._keycap_buttons["classic"].get_active()  # one choice at a time
+    settings.set_string("keycaps", "grape")  # changed elsewhere, such as the welcome page
+    assert win._keycap_buttons["grape"].get_active()
+    assert settings.get_string("keycaps") == "grape"
+    # Every choice must be one the schema accepts, or the write is dropped
+    for row, key, choices in (
+        (win._key_shape_row, "key-shape", prefs.KEY_SHAPES),
+        (win._taskbar_row, "taskbar-style", prefs.TASKBAR_STYLES),
+    ):
+        for index, choice in enumerate(choices):
+            row.set_selected(index)
+            assert settings.get_string(key) == choice[0]
     win.destroy()
 
 
@@ -172,6 +192,7 @@ def test_gaming_switches_write_settings(tmp_path: Path) -> None:
         "use_cloud": True,
         "pause_indexing": False,
         "steam_games": True,
+        "gpu_optimisations": False,
     }
     # The cloud option only makes sense while AI is paused
     switches["pause_ai"].set_active(False)

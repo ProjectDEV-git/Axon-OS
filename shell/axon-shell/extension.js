@@ -14,7 +14,7 @@ import SpacesManager from './spaces.js';
 import IntentBar from './intentbar.js';
 import DockManager from './dock.js';
 import SpaceSwitcher from './spaceswitcher.js';
-import AccentManager from './accent.js';
+import KeycapManager from './keycaps.js';
 import {GameModeIndicator} from './gamemode.js';
 import {confirmAndRun, launchAppById} from './ai-actions.js';
 import {_t, setTranslator} from './ui-logic.js';
@@ -51,7 +51,12 @@ class AxonAIIndicator extends PanelMenu.Button {
 
         this._iconLabel = new St.Label({
             style_class: 'axon-ai-indicator-icon',
-            text: '⬡ AI',
+            text: 'AI',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const icon = new St.Icon({
+            style_class: 'axon-ai-indicator-mark',
+            gicon: Gio.ThemedIcon.new('axon-ai-panel-symbolic'),
             y_align: Clutter.ActorAlign.CENTER,
         });
 
@@ -62,6 +67,7 @@ class AxonAIIndicator extends PanelMenu.Button {
             y_align: Clutter.ActorAlign.CENTER,
         });
 
+        box.add_child(icon);
         box.add_child(this._iconLabel);
         box.add_child(this._statusDot);
         this.add_child(box);
@@ -251,9 +257,9 @@ export default class AxonShellExtension extends Extension {
             this._spaceSwitcher = new SpaceSwitcher(this._spacesManager);
             this._spaceSwitcher.enable();
 
-            // The accent colour chosen in Axon Preferences
-            this._accent = new AccentManager(this);
-            this._accent.enable();
+            // The keycap set chosen in Axon Preferences
+            this._keycaps = new KeycapManager(this);
+            this._keycaps.enable();
 
             this._dockManager = new DockManager(this, this._intentBar);
             this._dockManager.enable();
@@ -633,9 +639,9 @@ export default class AxonShellExtension extends Extension {
                 this._spaceSwitcher.disable();
                 this._spaceSwitcher = null;
             }
-            if (this._accent) {
-                this._accent.disable();
-                this._accent = null;
+            if (this._keycaps) {
+                this._keycaps.disable();
+                this._keycaps = null;
             }
 
             if (this._intentBar) {

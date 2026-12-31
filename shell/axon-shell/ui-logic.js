@@ -603,9 +603,9 @@ export function tooltipDelay(now, lastHidden) {
 }
 
 /**
- * Geometry of the floating taskbar. The chrome actor stays on the monitor's
+ * Geometry of the taskbar. The chrome actor stays on the monitor's
  * bottom edge (GNOME only reserves struts for chrome touching an edge), and
- * the visible bar floats inside it, *inset* px from the sides and bottom.
+ * the visible bar sits inside it, *inset* px from the sides and bottom (0: flush).
  *
  * @param {{x: number, y: number, width: number, height: number}} monitor
  * @param {number} barHeight
@@ -619,42 +619,44 @@ export function taskbarGeometry(monitor, barHeight, inset) {
     return {x: monitor.x, y: monitor.y + monitor.height - height, width: monitor.width, height, inset: gap};
 }
 
-/**
- * Whether the taskbar uses the translucent material (Apple's hierarchy cue)
- * or a solid surface (Reduce Transparency, High Contrast).
- *
- * @param {boolean} reduceTransparency
- * @param {boolean} highContrast
- * @returns {boolean}
- */
-export function useMaterial(reduceTransparency, highContrast) {
-    return !reduceTransparency && !highContrast;
-}
+// ── Keycaps (the Axon look) ─────────────────────────────────────────────────
 
-// ── Accent colour ───────────────────────────────────────────────────────────
-
-/** Accent choices, in the order Axon Preferences shows them (schema choices). */
-export const ACCENTS = Object.freeze(['blue', 'teal', 'green', 'orange', 'pink', 'graphite']);
+/** Keycap sets, in the order Axon Preferences shows them (schema choices). */
+export const KEYCAPS = Object.freeze([
+    'classic', 'harbour', 'blossom', 'matcha', 'espresso', 'polar',
+    'grape', 'sunset', 'mono', 'arcade', 'phosphor', 'lava',
+]);
 
 /**
- * The Shell accent override for the current appearance, relative to the
- * extension directory, or null for the default blue (already in stylesheet.css).
+ * The Shell stylesheet to load over the default for the current appearance,
+ * relative to the extension directory, or null when none is needed (Classic is
+ * already in stylesheet*.css). High Contrast is the same for every set.
  *
- * @param {string} accent - the accent-color setting
+ * @param {string} keycaps - the keycaps setting
  * @param {string} colorScheme - org.gnome.desktop.interface color-scheme
  * @param {boolean} highContrast
  * @returns {?string}
  */
-export function accentStylesheet(accent, colorScheme, highContrast) {
-    if (!ACCENTS.includes(accent) || accent === 'blue')
+export function keycapStylesheet(keycaps, colorScheme, highContrast) {
+    if (highContrast)
+        return 'keycaps/high-contrast.css';
+    if (!KEYCAPS.includes(keycaps) || keycaps === 'classic')
         return null;
-    const variant = highContrast ? 'high-contrast' : colorScheme === 'prefer-light' ? 'light' : 'dark';
-    return `accents/${accent}-${variant}.css`;
+    return `keycaps/${keycaps}-${colorScheme === 'prefer-light' ? 'light' : 'dark'}.css`;
 }
 
-/** GNOME 47+ accent-color value for an Axon accent (graphite is GNOME's slate). */
-export function gnomeAccent(accent) {
-    return accent === 'graphite' ? 'slate' : accent;
+/**
+ * Which colour of the set an app's key gets: games the second colour, system
+ * tools the dark modifier colour, everything else a plain letter key.
+ *
+ * @param {?string} categories - the desktop file's Categories value
+ * @returns {string} 'base', 'mod' or 'extra'
+ */
+export function keyGroup(categories) {
+    const names = (categories ?? '').split(';');
+    if (names.includes('Game'))
+        return 'extra';
+    return names.includes('TerminalEmulator') || names.includes('Settings') ? 'mod' : 'base';
 }
 
 // ── Inline calculator (twin of services/calculator.py) ─────────────────────

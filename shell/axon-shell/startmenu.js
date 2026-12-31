@@ -332,6 +332,7 @@ class StartMenuPopup extends St.BoxLayout {
             'axon-ai-panel.desktop',
             'axon-terminal.desktop',
             'axon-files.desktop',
+            'org.axonos.Today.desktop',
             'axon-settings.desktop',
             'brave-browser.desktop',
             'org.gnome.Epiphany.desktop',

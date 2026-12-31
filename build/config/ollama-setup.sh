@@ -6,7 +6,7 @@ set -euo pipefail
 
 AXON_DIR="${HOME}/.axon"
 OLLAMA_CONF="${AXON_DIR}/ollama.conf"
-DEFAULT_MODEL="${1:-llama3.2:3b}"
+DEFAULT_MODEL="${1:-qwen3.5:4b}"
 
 # ---------------------------------------------------------------------------
 # detect_gpu

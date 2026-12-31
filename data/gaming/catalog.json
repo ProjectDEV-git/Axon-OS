@@ -1059,6 +1059,32 @@
       },
       "notes": "Ubuntu's own signed kernel, so Secure Boot keeps working. Needs a restart. The standard kernel stays installed and is tried again automatically if this one does not start.",
       "verified": "2026-10-27"
+    },
+    {
+      "id": "darling",
+      "name": "Darling (Mac apps, experimental)",
+      "summary": "Experimental runtime to try Intel macOS .app bundles on Linux",
+      "category": "compat",
+      "source": {
+        "type": "axon-apt",
+        "packages": [
+          "axon-darling"
+        ]
+      },
+      "size_mb_estimate": 450,
+      "starter_pack": false,
+      "aliases": [
+        "mac apps",
+        "macos",
+        "mac os",
+        "darling"
+      ],
+      "requires": {
+        "gpu": null,
+        "arch": "x86_64"
+      },
+      "notes": "Experimental only. Not in the ISO. Apple Silicon-only apps are refused. See docs/mac-apps-experimental.md.",
+      "verified": null
     }
   ]
 }

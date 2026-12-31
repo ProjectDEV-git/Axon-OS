@@ -20,7 +20,7 @@ from gi.repository import Adw, GLib, Gtk
 
 # Shared GTK helpers live in apps/shared next to every app
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared"))
-from axon_gtk_utils import fit_default_size, load_app_css
+from axon_gtk_utils import fit_default_size, load_app_css, logo
 
 # services/ sits next to apps/ in the source tree and the .deb, and inside
 # the app directory for install.sh
@@ -29,6 +29,7 @@ for _base in (Path(__file__).resolve().parents[3], Path(__file__).resolve().pare
         sys.path.insert(0, str(_base / "services"))
         break
 from i18n import _
+from keycap_picker import keycap_picker
 from ui_logic import PULL_DONE, PULL_FAILED, pull_error, pull_state
 
 # Insert axon-brain path so we can run hardware profiler
@@ -191,9 +192,9 @@ class WelcomeWindow(Adw.Window):
         # Fallbacks if module is missing or fails
         self._hw_info_str = "Hardware profile: Generic System CPU"
         self._models = [
-            ("Speed Model", "llama3.2:1b", "Llama 3.2 1B — fast command processing."),
-            ("General Model", "llama3.2:3b", "Llama 3.2 3B — balanced conversation."),
-            ("Deep Task Model", "llama3:8b", "Llama 3 8B — high reasoning, running on CPU RAM."),
+            ("Speed Model", "qwen3.5:0.8b", "Qwen 3.5 0.8B — fast command processing."),
+            ("General Model", "qwen3.5:2b", "Qwen 3.5 2B — balanced conversation."),
+            ("Deep Task Model", "qwen3.5:4b", "Qwen 3.5 4B — stronger reasoning, running on CPU RAM."),
         ]
 
     # ------------------------------------------------------------------
@@ -252,10 +253,9 @@ class WelcomeWindow(Adw.Window):
         page.set_margin_end(40)
 
         # Hero logo
-        logo = Gtk.Label(label="⬡")
-        _add_class(logo, "hero-logo")
-        logo.set_margin_bottom(8)
-        page.append(logo)
+        mark = logo("hero-logo")
+        mark.set_margin_bottom(8)
+        page.append(mark)
 
         title = Gtk.Label(label=_("Welcome to Axon OS"))
         _add_class(title, "hero-title")
@@ -279,10 +279,20 @@ class WelcomeWindow(Adw.Window):
         subtitle.set_justify(Gtk.Justification.CENTER)
         page.append(subtitle)
 
-        # Spacer
-        spacer = Gtk.Box()
-        spacer.set_vexpand(True)
-        page.append(spacer)
+        # The first choice: the desktop behind this window changes as you pick
+        choice = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        choice.set_vexpand(True)
+        choice.set_valign(Gtk.Align.CENTER)
+        picker = keycap_picker()
+        if picker is not None:
+            heading = Gtk.Label(label=_("Pick your keycaps"))
+            heading.add_css_class("title-3")
+            picker.set_halign(Gtk.Align.CENTER)
+            hint = Gtk.Label(label=_("You can change them later in Axon Settings."))
+            hint.add_css_class("hero-subtitle")
+            for widget in (heading, picker, hint):
+                choice.append(widget)
+        page.append(choice)
 
         # Get Started button
         btn = Gtk.Button(label=_("Get Started"))

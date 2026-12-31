@@ -186,9 +186,9 @@ if command -v ollama &>/dev/null; then
     if [[ -n "${HW_JSON}" ]]; then
         SYS_RAM="$(echo "${HW_JSON}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(f\"{d['hardware']['ram_gb']:.1f}\")" 2>/dev/null || echo "?")"
         GPU_TYPE="$(echo "${HW_JSON}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['hardware']['gpu_vendor'] + ' ' + d['hardware']['gpu_model'])" 2>/dev/null || echo "Unknown")"
-        SPEED_MODEL="$(echo "${HW_JSON}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['recommendations']['speed']['model'])" 2>/dev/null || echo "llama3.2:1b")"
-        GENERAL_MODEL="$(echo "${HW_JSON}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['recommendations']['general']['model'])" 2>/dev/null || echo "llama3.2:3b")"
-        DEEP_MODEL="$(echo "${HW_JSON}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['recommendations']['deep']['model'])" 2>/dev/null || echo "llama3:8b")"
+        SPEED_MODEL="$(echo "${HW_JSON}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['recommendations']['speed']['model'])" 2>/dev/null || echo "qwen3.5:0.8b")"
+        GENERAL_MODEL="$(echo "${HW_JSON}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['recommendations']['general']['model'])" 2>/dev/null || echo "qwen3.5:2b")"
+        DEEP_MODEL="$(echo "${HW_JSON}" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['recommendations']['deep']['model'])" 2>/dev/null || echo "qwen3.5:4b")"
 
         printf "\n"
         info "Detected: ${BOLD}${SYS_RAM} GB RAM${RESET}, GPU: ${BOLD}${GPU_TYPE}${RESET}"
@@ -205,16 +205,16 @@ if command -v ollama &>/dev/null; then
         read -rp "  Choose [d/g/s]: " MODEL_CHOICE
     else
         warn "Hardware profiler unavailable — falling back to defaults"
-        SPEED_MODEL="llama3.2:1b"
-        GENERAL_MODEL="llama3.2:3b"
-        DEEP_MODEL="llama3:8b"
+        SPEED_MODEL="qwen3.5:0.8b"
+        GENERAL_MODEL="qwen3.5:2b"
+        DEEP_MODEL="qwen3.5:4b"
         MODEL_CHOICE="g"
     fi
 else
     warn "Ollama is not installed yet, so AI model downloads will be skipped for now"
-    SPEED_MODEL="llama3.2:1b"
-    GENERAL_MODEL="llama3.2:3b"
-    DEEP_MODEL="llama3:8b"
+    SPEED_MODEL="qwen3.5:0.8b"
+    GENERAL_MODEL="qwen3.5:2b"
+    DEEP_MODEL="qwen3.5:4b"
     MODEL_CHOICE="s"
 fi
 
@@ -279,6 +279,12 @@ if [[ -f "${ADW_CSS}" ]] && ! grep -q "generated from theme/tokens/axon-tokens.j
     warn "Kept your ${ADW_CSS} as ${ADW_CSS}.before-axon"
 fi
 cp "${SCRIPT_DIR}/theme/axon-gtk/libadwaita.css" "${ADW_CSS}"
+
+# The logo, the Start key and the app launchers look these up by name
+for kind in scalable symbolic; do
+    mkdir -p "${HOME}/.local/share/icons/hicolor/${kind}/apps"
+    cp "${SCRIPT_DIR}/theme/axon-icons/${kind}/apps/"*.svg "${HOME}/.local/share/icons/hicolor/${kind}/apps/"
+done
 
 if [[ "${AXON_APPLY_SYSTEM_THEME:-0}" == "1" ]]; then
     gsettings set org.gnome.desktop.interface gtk-theme axon-gtk

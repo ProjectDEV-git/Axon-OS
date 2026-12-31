@@ -13,7 +13,27 @@ def test_defaults_when_file_is_missing(tmp_path):
         "use_cloud": False,
         "pause_indexing": True,
         "steam_games": True,
+        "gpu_optimisations": False,
     }
+
+
+@pytest.mark.unit
+def test_gpu_optimisations_writes_and_removes_user_ini(tmp_path):
+    path = gaming_settings.apply_gpu_optimisations(True, config_home=tmp_path)
+    assert path.is_file()
+    assert "apply_gpu_optimisations" in path.read_text(encoding="utf-8")
+    gaming_settings.apply_gpu_optimisations(False, config_home=tmp_path)
+    assert not path.exists()
+
+
+@pytest.mark.unit
+def test_gpu_optimisations_never_touch_the_users_own_ini(tmp_path):
+    own = tmp_path / "gamemode.ini"
+    own.write_text("[general]\nrenice=10\n")
+    with pytest.raises(FileExistsError):
+        gaming_settings.apply_gpu_optimisations(True, config_home=tmp_path)
+    gaming_settings.apply_gpu_optimisations(False, config_home=tmp_path)
+    assert own.read_text() == "[general]\nrenice=10\n"
 
 
 @pytest.mark.unit

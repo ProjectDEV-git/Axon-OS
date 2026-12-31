@@ -3,12 +3,12 @@
  * runs on its own, so the values are written out rather than @axon_* names. */
 
 window {
-    background-color: #161616;
-    color: #f2f2f2;
+    background-color: #24262D;
+    color: #F1EFEA;
 }
 
 .updater-header {
-    background-color: #161616;
+    background-color: #24262D;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -19,7 +19,7 @@ window {
 .phase-label {
     font-family: "Inter", "Cantarell", "Ubuntu", sans-serif;
     font-size: 10pt;
-    color: #b4b4b4;
+    color: #C0BFBD;
 }
 
 /* Progress: the true ratio as one flat fill */
@@ -31,7 +31,7 @@ window {
 }
 
 .updater-progress-bar progress {
-    background-color: #2b6fde;
+    background-color: #C9452A;
     border-radius: 9999px;
     min-height: 8px;
 }
@@ -41,7 +41,7 @@ window {
 }
 
 .updater-progress-bar.error progress {
-    background-color: #f4808a;
+    background-color: #F4868F;
 }
 
 .progress-percent {
@@ -49,7 +49,7 @@ window {
     font-size: 9pt;
     font-weight: 600;
     font-feature-settings: "tnum";
-    color: #b4b4b4;
+    color: #C0BFBD;
 }
 
 .progress-percent.complete {
@@ -58,7 +58,7 @@ window {
 
 /* The one main action */
 .updater-start-btn {
-    background-color: #2b6fde;
+    background-color: #C9452A;
     border: none;
     border-radius: 8px;
     color: #ffffff;
@@ -72,7 +72,7 @@ window {
 }
 
 .updater-start-btn:hover {
-    background-color: #245fc2;
+    background-color: #B13D25;
 }
 
 .updater-start-btn:active {
@@ -81,7 +81,7 @@ window {
 
 .updater-start-btn:disabled {
     background-color: rgba(255, 255, 255, 0.08);
-    color: #9a9a9a;
+    color: #A7A7A6;
 }
 
 /* Close is secondary: neutral, with an edge */
@@ -89,7 +89,7 @@ window {
     background-color: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 8px;
-    color: #f2f2f2;
+    color: #F1EFEA;
     font-family: "Inter", "Cantarell", "Ubuntu", sans-serif;
     font-size: 10.5pt;
     font-weight: 600;
@@ -109,7 +109,7 @@ window {
 
 /* Log output */
 .detail-card {
-    background-color: #1e1e1e;
+    background-color: #1C1E23;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
 }
@@ -117,5 +117,5 @@ window {
 .detail-text {
     font-family: "JetBrains Mono", "Ubuntu Mono", monospace;
     font-size: 8.5pt;
-    color: #b4b4b4;
+    color: #C0BFBD;
 }

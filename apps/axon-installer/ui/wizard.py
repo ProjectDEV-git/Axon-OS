@@ -25,7 +25,7 @@ from gi.repository import Adw, GLib, Gtk
 
 # Shared GTK helpers live in apps/shared next to every app
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared"))
-from axon_gtk_utils import fit_default_size, load_app_css
+from axon_gtk_utils import fit_default_size, load_app_css, logo
 
 # Translations (services/i18n.py); plain English when services/ isn't found
 for _base in (*Path(__file__).resolve().parents, Path("/usr/lib/axon")):
@@ -65,18 +65,18 @@ def _os_version() -> str:
 
 
 OLLAMA_MODELS = [
-    ("llama3.2:1b", "Llama 3.2 1B", "1.3 GB — fastest, great for the Intent Bar"),
-    ("llama3.2:3b", "Llama 3.2 3B", "2.0 GB — recommended balance (default)"),
-    ("llama3:8b", "Llama 3 8B", "4.7 GB — deeper reasoning, needs 8 GB+ RAM"),
-    ("mistral:7b", "Mistral 7B", "4.1 GB — strong general assistant"),
-    ("phi3:mini", "Phi-3 Mini", "2.2 GB — compact Microsoft model"),
-    ("qwen2.5:7b", "Qwen 2.5 7B", "4.7 GB — excellent coding ability"),
+    ("qwen3.5:0.8b", "Qwen 3.5 0.8B", "1.3 GB — fastest, great for the Intent Bar"),
+    ("qwen3.5:2b", "Qwen 3.5 2B", "2.7 GB — lighter, for older machines"),
+    ("qwen3.5:4b", "Qwen 3.5 4B", "3.3 GB — recommended balance (default)"),
+    ("qwen3.5:9b", "Qwen 3.5 9B", "6.6 GB — deeper reasoning, needs 16 GB RAM"),
+    ("gemma4:e4b", "Gemma 4 E4B", "6.6 GB — understands images and audio"),
+    ("gemma4:12b", "Gemma 4 12B", "8 GB — best with a 12 GB graphics card"),
 ]
 
 CLOUD_PROVIDERS = [
     ("anthropic", "Anthropic Claude", "Claude Sonnet and Opus models"),
-    ("openai", "OpenAI", "GPT-4o family"),
-    ("google", "Google Gemini", "Gemini 2.0 models"),
+    ("openai", "OpenAI", "GPT-6 family"),
+    ("google", "Google Gemini", "Gemini 3 models"),
     ("openrouter", "OpenRouter", "One key, every major model"),
 ]
 
@@ -178,7 +178,7 @@ class InstallerWindow(Adw.Window):
             "password": "",
             "hostname": "axon",
             "install_ollama": True,
-            "ollama_model": "llama3.2:3b",
+            "ollama_model": "qwen3.5:4b",
             "providers": {},  # id -> api_key
         }
 
@@ -218,7 +218,7 @@ class InstallerWindow(Adw.Window):
         head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         head.set_margin_top(36)
         head.set_margin_bottom(28)
-        head.append(_label("⬡", "sidebar-logo", halign=Gtk.Align.CENTER))
+        head.append(logo("sidebar-logo"))
         head.append(_label(_("Axon OS"), "sidebar-product", halign=Gtk.Align.CENTER))
         head.append(
             _label(
@@ -354,7 +354,7 @@ class InstallerWindow(Adw.Window):
         outer.set_margin_start(48)
         outer.set_margin_end(48)
 
-        outer.append(_label("⬡", "hero-logo", halign=Gtk.Align.CENTER))
+        outer.append(logo("hero-logo"))
         outer.append(_label(_("Welcome to Axon OS"), "hero-title", halign=Gtk.Align.CENTER))
         outer.append(
             _label(
@@ -827,7 +827,7 @@ class InstallerWindow(Adw.Window):
 
         hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         _cls(hero, "ai-hero")
-        hero.append(_label(_("⬡  Local AI with Ollama — recommended"), "ai-hero-title"))
+        hero.append(_label(_("Local AI with Ollama — recommended"), "ai-hero-title"))
         hero.append(
             _label(
                 "Runs entirely on this machine. Powers the Intent Bar, AI Panel and "
@@ -858,7 +858,7 @@ class InstallerWindow(Adw.Window):
         for _mid, name, desc in OLLAMA_MODELS:
             model_names.append(f"{name} — {desc}")
         self._model_combo.set_model(model_names)
-        self._model_combo.set_selected(1)  # llama3.2:3b
+        self._model_combo.set_selected(2)  # qwen3.5:4b
         local_group.add(self._model_combo)
 
         self._ollama_switch.connect(
@@ -972,7 +972,7 @@ class InstallerWindow(Adw.Window):
         outer.set_margin_start(64)
         outer.set_margin_end(64)
 
-        outer.append(_label("⬡", "hero-logo", halign=Gtk.Align.CENTER))
+        outer.append(logo("hero-logo"))
         self._install_pct = _label("0%", "install-percent", halign=Gtk.Align.CENTER)
         outer.append(self._install_pct)
 

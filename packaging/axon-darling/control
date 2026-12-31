@@ -1,0 +1,12 @@
+Package: axon-darling
+Version: @VERSION@
+Architecture: all
+Maintainer: Axon OS <axon-os@users.noreply.github.com>
+Section: games
+Priority: optional
+Depends: file
+Homepage: https://github.com/ProjectDEV-git/Axon-OS
+Description: Experimental Mac .app launcher for Axon OS
+ Installs axon-darling-run, a wrapper that tries Darling for Intel macOS
+ apps. Darling itself must still be installed from upstream; this package
+ ships the Axon UX and refusal messages. Not part of the ISO.

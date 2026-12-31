@@ -8,7 +8,7 @@
     border-right: 1px solid @axon_border;
 }
 
-.sidebar-logo { font-size: 30pt; color: @axon_accent_text; }
+.sidebar-logo { -gtk-icon-size: 48px; color: @axon_accent_text; }
 .sidebar-product { font-size: 13.5pt; font-weight: bold; color: @axon_fg; }
 .sidebar-version { font-size: 8.25pt; color: @axon_fg_muted; }
 
@@ -21,7 +21,7 @@
 .step-dot-current { color: @axon_accent_text; }
 .step-dot-done { color: @axon_success; }
 
-.hero-logo { font-size: 48pt; color: @axon_accent_text; }
+.hero-logo { -gtk-icon-size: 72px; color: @axon_accent_text; }
 .hero-title { font-size: 25.5pt; font-weight: bold; color: @axon_fg; }
 .hero-subtitle { font-size: 11.25pt; color: @axon_fg_secondary; }
 .page-title { font-size: 19.5pt; font-weight: bold; color: @axon_fg; }

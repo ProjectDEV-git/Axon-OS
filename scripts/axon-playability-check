@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Check curated playability before launching a Windows game.
+
+Usage:
+  axon-playability-check [--notify] <steam-app-id|game.exe|title>
+
+Exit 0 always unless --strict and the title is wont_run (then exit 2).
+Prints a warning on stdout when blocked; with --notify also uses notify-send.
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for base in (ROOT / "services" / "axon-gaming", Path("/usr/lib/axon/services/axon-gaming")):
+    if base.is_dir():
+        sys.path.insert(0, str(base))
+        break
+
+import playability  # noqa: E402
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("query", help="Steam app id, exe path/name, or title")
+    parser.add_argument("--notify", action="store_true", help="desktop notification")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit 2 when the title is known won't-run (kernel anti-cheat)",
+    )
+    args = parser.parse_args()
+    db = playability.default_db()
+    play = db.lookup(args.query)
+    warning = db.launch_warning(play)
+    if warning:
+        print(warning)
+        if args.notify and shutil.which("notify-send"):
+            subprocess.run(  # nosec B603
+                [
+                    "notify-send",
+                    "--app-name=Axon Gaming",
+                    "--icon=dialog-warning",
+                    f"{play.name} won't run",
+                    warning[:200],
+                ],
+                check=False,
+            )
+        return 2 if args.strict else 0
+    print(f"{play.name}: {play.badge}")
+    if play.notes:
+        print(play.notes)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

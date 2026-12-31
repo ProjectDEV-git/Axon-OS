@@ -22,10 +22,10 @@ Every Brain D-Bus method that takes a model accepts:
 
 | Reference | Meaning |
 |---|---|
-| `qwen2.5:7b` | Local Ollama model (unchanged behaviour) |
-| `@openai/gpt-4.1` | Model `gpt-4.1` from provider `openai` |
-| `@openrouter/anthropic/claude-sonnet-4.5` | Anything after the first `/` is the provider's own model name |
-| `@work/gpt-4o` | A custom provider you added with ID `work` |
+| `qwen3.5:4b` | Local Ollama model (unchanged behaviour) |
+| `@openai/gpt-6-luna` | Model `gpt-6-luna` from provider `openai` |
+| `@openrouter/openrouter/auto` | Anything after the first `/` is the provider's own model name |
+| `@work/gpt-6-luna` | A custom provider you added with ID `work` |
 
 `ListAllModels(refresh)` returns all of them, and the AI Panel's model menu uses it.
 

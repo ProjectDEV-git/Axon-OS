@@ -15,10 +15,10 @@ Outputs:
                                             and selection
   theme/axon-gtk/libadwaita.css             the same accent for libadwaita apps
                                             (installed as ~/.config/gtk-4.0/gtk.css)
-  apps/shared/accents/*.css                 GTK accent overrides, one per accent and
-                                            variant (Axon Preferences > Appearance)
-  shell/axon-shell/accents/*.css            Shell accent overrides: only the template
-                                            rules that use the accent or focus ring
+  apps/shared/keycaps/*.css                 GTK colours for each keycap set, dark and
+                                            light (Axon Preferences > Appearance)
+  shell/axon-shell/keycaps/*.css            Shell colours for each keycap set, plus one
+                                            high-contrast file
 
 GNOME Shell's St CSS has no variables or @define-color, so the Shell
 stylesheet is rendered from shell/axon-shell/stylesheet.css.in, replacing
@@ -47,9 +47,10 @@ GTK_OUT = {
     "light": ROOT / "apps" / "shared" / "axon-design-tokens-light.css",
     "high-contrast": ROOT / "apps" / "shared" / "axon-design-tokens-hc.css",
 }
-GTK_ACCENT_DIR = ROOT / "apps" / "shared" / "accents"
-SHELL_ACCENT_DIR = ROOT / "shell" / "axon-shell" / "accents"
-ACCENT_KEYS = ("accent", "accent_hover", "accent_fg", "accent_text", "accent_subtle", "focus_ring")
+GTK_KEYCAPS_DIR = ROOT / "apps" / "shared" / "keycaps"
+SHELL_KEYCAPS_DIR = ROOT / "shell" / "axon-shell" / "keycaps"
+DEFAULT_KEYCAPS = "classic"
+INK, PAPER = "#17181C", "#FFFFFF"
 GTK_THEME_OUT = ROOT / "theme" / "axon-gtk" / "gtk-dark.css"
 LIBADWAITA_OUT = ROOT / "theme" / "axon-gtk" / "libadwaita.css"
 SHELL_OUT = {
@@ -87,8 +88,113 @@ def header(kind: str) -> str:
     )
 
 
+def light(colour: str) -> float:
+    """Return the WCAG relative luminance of a hex colour."""
+    parts = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a: str, b: str) -> float:
+    """Return the WCAG contrast ratio between two hex colours."""
+    high, low = sorted((light(a), light(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def mix(a: str, b: str, amount: float) -> str:
+    """Return *a* moved towards *b* by *amount* (0 to 1)."""
+    pairs = ((int(a[i : i + 2], 16), int(b[i : i + 2], 16)) for i in (1, 3, 5))
+    return "#" + "".join(f"{round(x + (y - x) * amount):02X}" for x, y in pairs)
+
+
+def on(colour: str) -> str:
+    """Return the ink that reads best on a colour."""
+    return max((INK, PAPER), key=lambda ink: contrast(ink, colour))
+
+
+def fade(colour: str, alpha: float) -> str:
+    r, g, b = (int(colour[i : i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({r}, {g}, {b}, {alpha:.2f})"
+
+
+def readable(colour: str, ink: str, grounds: list[str], ratio: float = 4.5) -> str:
+    """Move *colour* towards *ink* just far enough to read on every ground."""
+    steps = (mix(colour, ink, i / 20) for i in range(21))
+    return next((c for c in steps if min(contrast(c, g) for g in grounds) >= ratio), ink)
+
+
+def keycap_colours(caps: dict, status: dict, dark: bool) -> dict[str, str]:
+    """Every colour of one variant, worked out from a keycap set's five colours."""
+    base, mod, accent, extra = caps["base"], caps["mod"], caps["accent"], caps["extra"]
+    if dark:
+        win = mix(mod, "#16171B", 0.62)
+        side, head, fg = mix(win, "#000000", 0.22), mix(win, PAPER, 0.09), "#F1EFEA"
+    else:
+        side = base if light(base) > 0.4 else mix(base, PAPER, 0.88)
+        win, head, fg = mix(side, PAPER, 0.5), mix(side, mod, 0.12), INK
+    # The keyboard case: darker than the modifier keys, unless those are already near black
+    bar = mix(mod, "#0E0F12", 0.5) if light(mod) > 0.03 else mix(mod, PAPER, 0.17)
+    bar_fg = "#F1EFEA"
+    grounds = [win, side, head]
+    out = {
+        "bg": win,
+        "surface": side,
+        "surface_raised": head,
+        "popup": win,
+        "material": win,
+        "material_edge": mix(win, PAPER, 0.12 if dark else 0.6),
+        "fg": fg,
+        "fg_secondary": readable(mix(fg, win, 0.24), fg, grounds),
+        "fg_muted": readable(mix(fg, win, 0.36), fg, grounds),
+        "border": mix(win, fg, 0.18),
+        "border_strong": readable(mix(win, fg, 0.5), fg, [win, side], 3),
+        "hover": fade(fg, 0.07),
+        "active": fade(fg, 0.13),
+        "accent": accent,
+        "accent_hover": mix(accent, "#000000" if on(accent) == PAPER else PAPER, 0.12),
+        "accent_fg": on(accent),
+        "accent_text": readable(accent, fg, grounds),
+        "accent_subtle": fade(accent, 0.24 if dark else 0.18),
+        "info": readable(extra, fg, grounds),
+        "focus_ring": readable(accent, fg, grounds, 3),
+        "bar": bar,
+        "bar_fg": bar_fg,
+        "bar_muted": readable(mix(bar_fg, bar, 0.3), bar_fg, [bar]),
+        "bar_hover": fade(bar_fg, 0.10),
+        "bar_active": fade(bar_fg, 0.18),
+        "bar_accent": readable(accent, bar_fg, [bar]),
+        "bar_edge": mix(bar, PAPER, 0.1),
+        "shadow": status["shadow"],
+    }
+    for name in ("success", "warning", "error"):
+        out[name] = readable(status[name], fg, grounds)
+    # Each key: top face, printed symbol, and the darker front edge
+    for name in ("base", "mod", "accent", "extra"):
+        face = caps[name]
+        # A modifier key close to the case colour would vanish into the taskbar
+        if name == "mod" and contrast(face, bar) < 1.25:
+            face = mix(face, PAPER, 0.17)
+        out |= {
+            f"key_{name}": face,
+            f"key_{name}_fg": on(face),
+            f"key_{name}_edge": mix(face, "#000000", 0.24),
+        }
+    return out
+
+
+def with_keycaps(tokens: dict, name: str) -> dict:
+    """*tokens* with the dark and light variants coloured by one keycap set."""
+    variants = {**tokens["variants"]}
+    for variant in ("dark", "light"):
+        variants[variant] = keycap_colours(
+            tokens["keycaps"][name], variants[variant], variant == "dark"
+        )
+    return {**tokens, "variants": variants}
+
+
 def load_tokens(path: Path = TOKENS_FILE) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+    """The tokens with full dark and light palettes from the default keycap set."""
+    return with_keycaps(json.loads(path.read_text(encoding="utf-8")), DEFAULT_KEYCAPS)
 
 
 def gtk_css(tokens: dict, variant: str) -> str:
@@ -125,45 +231,52 @@ def render_shell(template: str, tokens: dict, variant: str) -> str:
     )
 
 
-def accent_names(tokens: dict) -> list[str]:
-    return [name for name in tokens["accents"] if not name.startswith("$")]
+def keycap_names(tokens: dict) -> list[str]:
+    return [name for name in tokens["keycaps"] if not name.startswith("$")]
 
 
-def gtk_accent_css(tokens: dict, accent: str, variant: str) -> str:
-    """@define-color overrides for one accent; loaded after the token file."""
-    colours = tokens["accents"][accent][variant]
-    lines = [header("GTK accent override"), f"/* Accent: {accent}, variant: {variant} */", ""]
-    lines += [f"@define-color axon_{key} {colours[key]};" for key in ACCENT_KEYS]
-    lines += ["", "/* Names used by older app stylesheets */"]
-    lines += [
-        f"@define-color {alias} @axon_{target};"
-        for alias, target in LEGACY_ALIASES.items()
-        if target in ACCENT_KEYS
-    ]
-    # libadwaita's own widgets (switches, suggested buttons, links) in Axon apps
-    lines += [
-        "",
-        "/* libadwaita accent names */",
+def gtk_keycaps_css(tokens: dict, name: str, variant: str) -> str:
+    """One keycap set's colours for Axon apps; loaded after the token file."""
+    lines = [
+        gtk_css(with_keycaps(tokens, name), variant).replace(
+            f"/* Variant: {variant} */", f"/* Keycaps: {name}, variant: {variant} */", 1
+        ),
+        # libadwaita's own widgets (windows, switches, suggested buttons, links)
+        "/* libadwaita names */",
         "@define-color accent_bg_color @axon_accent;",
         "@define-color accent_fg_color @axon_accent_fg;",
         "@define-color accent_color @axon_accent_text;",
+        "@define-color window_bg_color @axon_bg;",
+        "@define-color window_fg_color @axon_fg;",
+        "@define-color view_bg_color @axon_bg;",
+        "@define-color view_fg_color @axon_fg;",
+        "@define-color headerbar_bg_color @axon_surface_raised;",
+        "@define-color headerbar_fg_color @axon_fg;",
+        "@define-color sidebar_bg_color @axon_surface;",
+        "@define-color sidebar_fg_color @axon_fg;",
+        "@define-color card_bg_color @axon_surface;",
+        "@define-color card_fg_color @axon_fg;",
+        "@define-color popover_bg_color @axon_popup;",
+        "@define-color popover_fg_color @axon_fg;",
+        "@define-color dialog_bg_color @axon_bg;",
+        "@define-color dialog_fg_color @axon_fg;",
     ]
     return "\n".join(lines) + "\n"
 
 
 _RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 _COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
-_ACCENT_TOKEN = re.compile(r"\{\{\s*color\.(accent\w*|focus_ring)\s*\}\}")
+_COLOUR_TOKEN = re.compile(r"\{\{\s*(color\.\w+|shadow)\s*\}\}")
 
 
-def accent_rules(template: str) -> str:
-    """The template's rules cut down to the declarations that use the accent."""
+def colour_rules(template: str) -> str:
+    """The template's rules cut down to the declarations that use a colour."""
     # Placeholders contain braces; swap them out while finding the rules
     hidden = re.sub(r"\{\{\s*([a-z_]+(?:\.[a-z_-]+)?)\s*\}\}", r"@@\1@@", template)
     out = []
     for selector, body in _RULE.findall(_COMMENT.sub("", hidden)):
         body = re.sub(r"@@([^@]+)@@", r"{{\1}}", body)
-        decls = [line.strip() for line in body.split(";") if _ACCENT_TOKEN.search(line)]
+        decls = [line.strip() for line in body.split(";") if _COLOUR_TOKEN.search(line)]
         # St keeps the extension's main stylesheet ahead of later ones on equal
         # specificity, so the override marks its declarations important to win.
         decls = [d if d.endswith("!important") else f"{d} !important" for d in decls]
@@ -172,15 +285,9 @@ def accent_rules(template: str) -> str:
     return "\n".join(out)
 
 
-def shell_accent_css(tokens: dict, template: str, accent: str, variant: str) -> str:
-    merged = {**tokens, "variants": {**tokens["variants"]}}
-    merged["variants"][variant] = {
-        **tokens["variants"][variant],
-        **tokens["accents"][accent][variant],
-    }
-    body = render_shell(accent_rules(template), merged, variant)
-    return body.replace("Shell stylesheet", "Shell accent override", 1).replace(
-        f"/* Variant: {variant} */", f"/* Accent: {accent}, variant: {variant} */", 1
+def shell_keycaps_css(tokens: dict, template: str, name: str, variant: str) -> str:
+    return render_shell(colour_rules(template), with_keycaps(tokens, name), variant).replace(
+        f"/* Variant: {variant} */", f"/* Keycaps: {name}, variant: {variant} */", 1
     )
 
 
@@ -228,14 +335,15 @@ def generate(tokens: dict | None = None, template: str | None = None) -> dict[Pa
     out = {path: gtk_css(tokens, variant) for variant, path in GTK_OUT.items()}
     for path, variant in SHELL_OUT.items():
         out[path] = render_shell(template, tokens, variant)
-    for accent in accent_names(tokens):
-        for variant in tokens["variants"]:
-            out[GTK_ACCENT_DIR / f"axon-accent-{accent}-{variant}.css"] = gtk_accent_css(
-                tokens, accent, variant
-            )
-            out[SHELL_ACCENT_DIR / f"{accent}-{variant}.css"] = shell_accent_css(
-                tokens, template, accent, variant
-            )
+    for name in keycap_names(tokens):
+        for variant in ("dark", "light"):
+            file = f"{name}-{variant}.css"
+            out[GTK_KEYCAPS_DIR / file] = gtk_keycaps_css(tokens, name, variant)
+            out[SHELL_KEYCAPS_DIR / file] = shell_keycaps_css(tokens, template, name, variant)
+    # High contrast looks the same whichever set is chosen
+    out[SHELL_KEYCAPS_DIR / "high-contrast.css"] = render_shell(
+        colour_rules(template), tokens, "high-contrast"
+    )
     out[GTK_THEME_OUT] = gtk_theme_css(tokens)
     out[LIBADWAITA_OUT] = libadwaita_css(tokens)
     return out

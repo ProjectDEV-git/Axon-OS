@@ -31,6 +31,7 @@ APP_CSS = [
     "apps/axon-settings/main.css",
     "apps/axon-shortcuts/main.css",
     "apps/axon-terminal/main.css",
+    "apps/axon-today/main.css",
 ]
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 

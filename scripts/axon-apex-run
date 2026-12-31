@@ -98,6 +98,16 @@ case "$TIER" in
     *) fail "AXON_APEX_TIER must be 0-3, got '$TIER'" ;;
 esac
 
+# Honest playability gate: known kernel anti-cheat titles get a clear refusal
+# (no bypass). AXON_PLAYABILITY_CHECK=0 skips the check for one launch.
+if [ "${AXON_PLAYABILITY_CHECK:-1}" != 0 ] \
+    && command -v axon-playability-check >/dev/null 2>&1; then
+    if ! axon-playability-check --strict --notify "$(basename "$EXE")"; then
+        fail "This Windows program is known not to run on Linux (kernel anti-cheat). \
+See Game Center → Compatibility."
+    fi
+fi
+
 # .msi packages are not PE files: hand them to Wine's installer service.
 # That runs without a sandbox, so only with full access (Tier 0).
 case "$EXE" in

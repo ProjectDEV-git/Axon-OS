@@ -23,7 +23,7 @@ echo "=== axon-ai-firstboot $(date -Iseconds) ==="
 [[ -f "${SETUP_JSON}" ]] || { echo "no ${SETUP_JSON}; nothing to do"; exit 0; }
 
 INSTALL_OLLAMA="$(python3 -c "import json;print(json.load(open('${SETUP_JSON}')).get('install_ollama', False))" 2>/dev/null || echo "False")"
-MODEL="$(python3 -c "import json;print(json.load(open('${SETUP_JSON}')).get('ollama_model', 'llama3.2:3b'))" 2>/dev/null || echo "llama3.2:3b")"
+MODEL="$(python3 -c "import json;print(json.load(open('${SETUP_JSON}')).get('ollama_model', 'qwen3.5:4b'))" 2>/dev/null || echo "qwen3.5:4b")"
 
 if [[ "${INSTALL_OLLAMA}" != "True" ]]; then
     echo "install_ollama disabled; cleaning up"

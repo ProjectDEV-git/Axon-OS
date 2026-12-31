@@ -2,13 +2,112 @@
 <!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
 <wallpapers>
   <wallpaper deleted="false">
-    <name>Axon Neural</name>
-    <filename>/usr/share/backgrounds/axon/axon-neural-light.png</filename>
-    <filename-dark>/usr/share/backgrounds/axon/axon-neural-dark.png</filename-dark>
+    <name>Axon Keycaps Classic</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-classic-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-classic-dark.png</filename-dark>
     <options>zoom</options>
     <shade_type>solid</shade_type>
-    <pcolor>#f0f0f1</pcolor>
-    <scolor>#121213</scolor>
+    <pcolor>#9DB0AD</pcolor>
+    <scolor>#9DB0AD</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Harbour</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-harbour-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-harbour-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#3F5878</pcolor>
+    <scolor>#3F5878</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Blossom</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-blossom-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-blossom-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#E3B7C1</pcolor>
+    <scolor>#E3B7C1</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Matcha</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-matcha-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-matcha-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#A9B892</pcolor>
+    <scolor>#A9B892</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Espresso</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-espresso-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-espresso-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#6B5445</pcolor>
+    <scolor>#6B5445</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Polar</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-polar-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-polar-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#B9C8D4</pcolor>
+    <scolor>#B9C8D4</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Grape</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-grape-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-grape-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#54457C</pcolor>
+    <scolor>#54457C</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Sunset</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-sunset-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-sunset-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#7A4668</pcolor>
+    <scolor>#7A4668</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Mono</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-mono-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-mono-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#C4C4C0</pcolor>
+    <scolor>#C4C4C0</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Arcade</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-arcade-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-arcade-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#2B2D35</pcolor>
+    <scolor>#2B2D35</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Phosphor</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-phosphor-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-phosphor-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#1F2B25</pcolor>
+    <scolor>#1F2B25</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Axon Keycaps Lava</name>
+    <filename>/usr/share/backgrounds/axon/axon-keycaps-lava-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/axon/axon-keycaps-lava-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#4A2C2A</pcolor>
+    <scolor>#4A2C2A</scolor>
   </wallpaper>
   <wallpaper deleted="false">
     <name>Axon Aurora</name>

@@ -97,7 +97,12 @@ install -Dm644 "${SRC}/theme/axon-gtk/index.theme" "${R}/usr/share/themes/axon-g
 for png in "${SRC}"/theme/wallpapers/*.png; do
     install -Dm644 "${png}" "${R}/usr/share/backgrounds/axon/${png##*/}"
 done
-# Lists them in Settings > Appearance; Neural follows light and dark style
+# v1.2.1 and older set axon-neural-* as the default wallpaper; keep the names working
+for style in light dark; do
+    ln -sf "axon-keycaps-classic-${style}.png" \
+        "${R}/usr/share/backgrounds/axon/axon-neural-${style}.png"
+done
+# Lists them in Settings > Appearance; each set follows light and dark style
 install -Dm644 "${SRC}/theme/wallpapers/axon-backgrounds.xml" \
     "${R}/usr/share/gnome-background-properties/axon-backgrounds.xml"
 

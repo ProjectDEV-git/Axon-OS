@@ -262,18 +262,17 @@ test('motion timings follow the rules', async () => {
     assert.equal(tooltipDelay(10_000, 9_000), 400);
 });
 
-test('the taskbar floats inside the screen edge and turns solid on request', async () => {
-    const {taskbarGeometry, useMaterial} = await import('./ui-logic.mjs');
+test('a floating taskbar sits inside the screen edge', async () => {
+    const {taskbarGeometry} = await import('./ui-logic.mjs');
     const monitor = {x: 0, y: 0, width: 1920, height: 1080};
     // The chrome actor touches the bottom edge (struts) and is the bar plus the gap
     assert.deepEqual(taskbarGeometry(monitor, 48, 8), {x: 0, y: 1024, width: 1920, height: 56, inset: 8});
+    // The full-width bar has no gap
+    assert.deepEqual(taskbarGeometry(monitor, 48, 0), {x: 0, y: 1032, width: 1920, height: 48, inset: 0});
     // Tiny screens stay flush
     assert.equal(taskbarGeometry({x: 0, y: 0, width: 640, height: 480}, 48, 8).inset, 0);
     // A second monitor keeps its own origin
     assert.equal(taskbarGeometry({x: 1920, y: 0, width: 1280, height: 1024}, 48, 8).y, 968);
-    assert.equal(useMaterial(false, false), true);
-    assert.equal(useMaterial(true, false), false);
-    assert.equal(useMaterial(false, true), false);
 });
 
 test('calculator answers arithmetic and leaves other text alone', async () => {
@@ -290,16 +289,23 @@ test('calculator answers arithmetic and leaves other text alone', async () => {
     assert.equal(describeSuggestion(rows[0]), 'Copy 84');
 });
 
-test('accent stylesheet follows the accent, scheme and contrast', async () => {
-    const {accentStylesheet, gnomeAccent} = await import('./ui-logic.mjs');
-    assert.equal(accentStylesheet('blue', 'prefer-dark', false), null);
-    assert.equal(accentStylesheet('teal', 'prefer-dark', false), 'accents/teal-dark.css');
-    assert.equal(accentStylesheet('teal', 'prefer-light', false), 'accents/teal-light.css');
-    assert.equal(accentStylesheet('teal', 'default', false), 'accents/teal-dark.css');
-    assert.equal(accentStylesheet('pink', 'prefer-light', true), 'accents/pink-high-contrast.css');
-    assert.equal(accentStylesheet('bogus', 'prefer-dark', false), null);
-    assert.equal(gnomeAccent('graphite'), 'slate');
-    assert.equal(gnomeAccent('teal'), 'teal');
+test('keycap stylesheet follows the set, scheme and contrast', async () => {
+    const {keycapStylesheet} = await import('./ui-logic.mjs');
+    assert.equal(keycapStylesheet('classic', 'prefer-dark', false), null);
+    assert.equal(keycapStylesheet('matcha', 'prefer-dark', false), 'keycaps/matcha-dark.css');
+    assert.equal(keycapStylesheet('matcha', 'prefer-light', false), 'keycaps/matcha-light.css');
+    assert.equal(keycapStylesheet('matcha', 'default', false), 'keycaps/matcha-dark.css');
+    assert.equal(keycapStylesheet('classic', 'prefer-light', true), 'keycaps/high-contrast.css');
+    assert.equal(keycapStylesheet('bogus', 'prefer-dark', false), null);
+});
+
+test('keyGroup picks the key colour from the app categories', async () => {
+    const {keyGroup} = await import('./ui-logic.mjs');
+    assert.equal(keyGroup('Game;ActionGame;'), 'extra');
+    assert.equal(keyGroup('System;TerminalEmulator;'), 'mod');
+    assert.equal(keyGroup('Settings;'), 'mod');
+    assert.equal(keyGroup('Network;WebBrowser;'), 'base');
+    assert.equal(keyGroup(null), 'base');
 });
 
 test('taskbarApps puts pinned apps first and keeps each app once', async () => {

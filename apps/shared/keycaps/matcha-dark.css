@@ -1,0 +1,82 @@
+/* GTK colour tokens generated from theme/tokens/axon-tokens.json by scripts/gen_tokens.py.
+ * Do not edit: change the tokens or the template and run the script. */
+
+/* Keycaps: matcha, variant: dark */
+
+@define-color axon_bg #283027;
+@define-color axon_surface #1F251E;
+@define-color axon_surface_raised #3B433A;
+@define-color axon_popup #283027;
+@define-color axon_material #283027;
+@define-color axon_material_edge #424941;
+@define-color axon_fg #F1EFEA;
+@define-color axon_fg_secondary #C1C1BB;
+@define-color axon_fg_muted #ADADA8;
+@define-color axon_border #4C524A;
+@define-color axon_border_strong #8C9088;
+@define-color axon_hover rgba(241, 239, 234, 0.07);
+@define-color axon_active rgba(241, 239, 234, 0.13);
+@define-color axon_accent #A9C25D;
+@define-color axon_accent_hover #B3C970;
+@define-color axon_accent_fg #17181C;
+@define-color axon_accent_text #A9C25D;
+@define-color axon_accent_subtle rgba(169, 194, 93, 0.24);
+@define-color axon_info #D4A78A;
+@define-color axon_focus_ring #A9C25D;
+@define-color axon_bar #2A3426;
+@define-color axon_bar_fg #F1EFEA;
+@define-color axon_bar_muted #B5B7AF;
+@define-color axon_bar_hover rgba(241, 239, 234, 0.10);
+@define-color axon_bar_active rgba(241, 239, 234, 0.18);
+@define-color axon_bar_accent #A9C25D;
+@define-color axon_bar_edge #3F483C;
+@define-color axon_success #4CC488;
+@define-color axon_warning #E8B54A;
+@define-color axon_error #F49098;
+@define-color axon_key_base #EFF1E0;
+@define-color axon_key_base_fg #17181C;
+@define-color axon_key_base_edge #B6B7AA;
+@define-color axon_key_mod #46583A;
+@define-color axon_key_mod_fg #FFFFFF;
+@define-color axon_key_mod_edge #35432C;
+@define-color axon_key_accent #A9C25D;
+@define-color axon_key_accent_fg #17181C;
+@define-color axon_key_accent_edge #809347;
+@define-color axon_key_extra #B65F2A;
+@define-color axon_key_extra_fg #FFFFFF;
+@define-color axon_key_extra_edge #8A4820;
+
+/* Names used by older app stylesheets */
+@define-color bg_primary @axon_bg;
+@define-color bg_secondary @axon_surface;
+@define-color bg_surface @axon_surface_raised;
+@define-color text_primary @axon_fg;
+@define-color text_secondary @axon_fg_secondary;
+@define-color text_muted @axon_fg_muted;
+@define-color accent @axon_accent;
+@define-color accent_hover @axon_accent_hover;
+@define-color accent_active @axon_accent_hover;
+@define-color accent_light @axon_accent_text;
+@define-color border @axon_border;
+@define-color success @axon_success;
+@define-color error @axon_error;
+@define-color cyan @axon_info;
+
+/* libadwaita names */
+@define-color accent_bg_color @axon_accent;
+@define-color accent_fg_color @axon_accent_fg;
+@define-color accent_color @axon_accent_text;
+@define-color window_bg_color @axon_bg;
+@define-color window_fg_color @axon_fg;
+@define-color view_bg_color @axon_bg;
+@define-color view_fg_color @axon_fg;
+@define-color headerbar_bg_color @axon_surface_raised;
+@define-color headerbar_fg_color @axon_fg;
+@define-color sidebar_bg_color @axon_surface;
+@define-color sidebar_fg_color @axon_fg;
+@define-color card_bg_color @axon_surface;
+@define-color card_fg_color @axon_fg;
+@define-color popover_bg_color @axon_popup;
+@define-color popover_fg_color @axon_fg;
+@define-color dialog_bg_color @axon_bg;
+@define-color dialog_fg_color @axon_fg;

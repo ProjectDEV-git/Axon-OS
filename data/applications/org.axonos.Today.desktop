@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.1
+Type=Application
+Name=Today
+GenericName=Tasks and Calendar
+Comment=Tasks, calendar, habits, focus and balance
+Exec=python3 AXON_APPS_DIR/axon-today/main.py
+Icon=axon-today
+Terminal=false
+StartupNotify=true
+Categories=Office;Calendar;ProjectManagement;
+Keywords=axon;today;tasks;todo;calendar;habits;focus;timer;planner;study;
+X-GNOME-Autostart-enabled=false

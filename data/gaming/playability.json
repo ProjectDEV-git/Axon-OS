@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "updated": "2026-11-02",
+  "awacy_url": "https://areweanticheatyet.com",
+  "protondb_url": "https://www.protondb.com",
+  "titles": {
+    "570": {
+      "name": "Dota 2",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux build on Steam."
+    },
+    "730": {
+      "name": "Counter-Strike 2",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": "Use Proton-GE; check ProtonDB for launch options."
+    },
+    "620": {
+      "name": "Portal 2",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": null
+    },
+    "1091500": {
+      "name": "Cyberpunk 2077",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": "DX12 via Proton-GE; expect first-run shader compile."
+    },
+    "1245620": {
+      "name": "ELDEN RING",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": "EAC: use the Linux-supported build when Steam offers it."
+    },
+    "1172470": {
+      "name": "Apex Legends",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Easy Anti-Cheat (kernel)",
+      "fix": null,
+      "notes": "Needs a Windows kernel anti-cheat driver. Axon will not bypass it."
+    },
+    "359550": {
+      "name": "Tom Clancy's Rainbow Six Siege",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "BattlEye (kernel)",
+      "fix": null,
+      "notes": "Needs a Windows kernel anti-cheat driver. Axon will not bypass it."
+    },
+    "1938090": {
+      "name": "Call of Duty",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Ricochet",
+      "fix": null,
+      "notes": "Needs a Windows kernel anti-cheat driver. Axon will not bypass it."
+    },
+    "2357570": {
+      "name": "Overwatch 2",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Warden",
+      "fix": null,
+      "notes": "Needs a Windows kernel anti-cheat driver. Axon will not bypass it."
+    }
+  },
+  "by_exe_name": {
+    "valorant.exe": {
+      "name": "VALORANT",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Vanguard",
+      "fix": null,
+      "notes": "Riot Vanguard is a Windows kernel driver. It does not run on Linux."
+    },
+    "leagueclient.exe": {
+      "name": "League of Legends",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Vanguard",
+      "fix": null,
+      "notes": "Riot Vanguard is a Windows kernel driver. It does not run on Linux."
+    },
+    "easyanticheat_eos.exe": {
+      "name": "Easy Anti-Cheat helper",
+      "tier": "untested",
+      "reason": null,
+      "anticheat": "Easy Anti-Cheat",
+      "fix": "proton-ge",
+      "notes": "Some EAC titles work with the Linux EOS build; others need a Windows kernel driver."
+    }
+  }
+}

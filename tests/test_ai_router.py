@@ -62,12 +62,12 @@ class TestAIRouterSelectModel:
 
     def test_speed_task_returns_speed_model(self):
         model, reason = self.router.select_model("yes")
-        assert model == "llama3.2:3b"
+        assert model == "qwen3.5:2b"
         assert reason == "speed-optimal"
 
     def test_deep_task_returns_deep_model(self):
         model, reason = self.router.select_model("write a function to parse JSON data")
-        assert model == "qwen2.5:7b"
+        assert model == "qwen3.5:9b"
         assert reason == "complex-reasoning"
 
     def test_embedding_task_returns_embed_model(self):
@@ -77,7 +77,7 @@ class TestAIRouterSelectModel:
 
     def test_general_task_returns_general_model(self):
         model, reason = self.router.select_model("explain quantum computing to me")
-        assert model == "mistral:7b"
+        assert model == "qwen3.5:4b"
         assert reason == "general-purpose"
 
 
@@ -86,23 +86,23 @@ class TestAIRouterHelpers:
         self.router = AIRouter()
 
     def test_get_model_for_classify_window(self):
-        assert self.router.get_model_for_classify_window() == "llama3.2:3b"
+        assert self.router.get_model_for_classify_window() == "qwen3.5:2b"
 
     def test_get_model_for_intent(self):
-        assert self.router.get_model_for_intent() == "llama3.2:3b"
+        assert self.router.get_model_for_intent() == "qwen3.5:2b"
 
     def test_get_model_for_chat_short(self):
-        assert self.router.get_model_for_chat(100) == "mistral:7b"
+        assert self.router.get_model_for_chat(100) == "qwen3.5:4b"
 
     def test_get_model_for_chat_long(self):
-        assert self.router.get_model_for_chat(600) == "qwen2.5:7b"
+        assert self.router.get_model_for_chat(600) == "qwen3.5:9b"
 
     def test_get_model_for_generate_speed(self):
-        assert self.router.get_model_for_generate("yes") == "llama3.2:3b"
+        assert self.router.get_model_for_generate("yes") == "qwen3.5:2b"
 
     def test_get_model_for_generate_deep(self):
         assert (
-            self.router.get_model_for_generate("write a function for a linked list") == "qwen2.5:7b"
+            self.router.get_model_for_generate("write a function for a linked list") == "qwen3.5:9b"
         )
 
     def test_get_routing_info(self):

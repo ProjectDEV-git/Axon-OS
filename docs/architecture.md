@@ -58,9 +58,9 @@ The Brain is the central AI gateway for the entire operating system. It is a D-B
 
 - **Wraps Ollama**: All components communicate with the Brain via D-Bus; only the Brain talks to Ollama over HTTP. This provides a single point of model management, caching, and error handling.
 - **Routes tasks to models**: The Brain maps different task types to different model tiers:
-  - **Speed model** (e.g., `llama3.2:1b`): Used for instant classifications — window routing, intent parsing.
-  - **General model** (e.g., `llama3.2:3b`): Used for chat, summarisation, everyday queries.
-  - **Deep model** (e.g., `llama3:8b`): Used for complex reasoning, code generation, deep analysis.
+  - **Speed model** (e.g., `qwen3.5:0.8b`): Used for instant classifications — window routing, intent parsing.
+  - **General model** (e.g., `qwen3.5:4b`): Used for chat, summarisation, everyday queries.
+  - **Deep model** (e.g., `qwen3.5:9b`): Used for complex reasoning, code generation, deep analysis.
 - **Profiles hardware**: On first launch, the [hardware_profiler.py](services/axon-brain/hardware_profiler.py) scans system RAM, GPU vendor (NVIDIA, AMD, Intel), and VRAM to recommend appropriate models for each tier.
 - **Persists conversations**: Uses SQLite (`~/.axon/conversations.db`) to store chat history with full CRUD operations.
 - **Streams tokens**: Supports both synchronous and streaming generation via D-Bus signals (`TokenGenerated`, `GenerationCompleted`).

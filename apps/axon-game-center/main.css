@@ -15,3 +15,31 @@
     border-radius: 12px;
     padding: 12px;
 }
+
+.playability-badge {
+    font-size: 0.85em;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background-color: alpha(@axon_border, 0.35);
+    color: @axon_fg;
+}
+
+.playability-badge.tier-verified {
+    background-color: alpha(@axon_success, 0.25);
+    color: @axon_success;
+}
+
+.playability-badge.tier-playable {
+    background-color: alpha(@axon_accent, 0.25);
+    color: @axon_accent;
+}
+
+.playability-badge.tier-untested {
+    background-color: alpha(@axon_border, 0.45);
+}
+
+.playability-badge.tier-wont_run {
+    background-color: alpha(@axon_error, 0.25);
+    color: @axon_error;
+}

@@ -30,6 +30,7 @@ for _base in (Path(__file__).resolve().parents[2], Path(__file__).resolve().pare
 import catalog_installer as inst
 import gaming_settings
 import gpu_drivers
+import playability as playability_mod
 from _log_helper import resolve_logger
 from catalog import (
     Catalog,
@@ -226,7 +227,7 @@ class GameCenterWindow(Adw.ApplicationWindow):
         self.set_content(toolbar)
 
         self._add_page(self._build_discover(), "discover", _("Discover"), "system-search-symbolic")
-        self._add_page(self._build_installed(), "installed", _("Installed"), "emblem-ok-symbolic")
+        self._add_page(self._build_installed(), "installed", _("Installed"), "object-select-symbolic")
         self._add_page(
             self._build_compat(),
             "compatibility",
@@ -234,7 +235,7 @@ class GameCenterWindow(Adw.ApplicationWindow):
             "applications-engineering-symbolic",
         )
         self._add_page(
-            self._build_performance(), "performance", _("Performance"), "speedometer-symbolic"
+            self._build_performance(), "performance", _("Performance"), "power-profile-performance-symbolic"
         )
         self._add_page(self._build_drivers(), "drivers", _("Drivers"), "computer-symbolic")
         self.refresh_state()
@@ -505,6 +506,62 @@ class GameCenterWindow(Adw.ApplicationWindow):
 
     def _build_compat(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        self._play_db = playability_mod.default_db()
+
+        look = self._group(
+            _("Will it run?"),
+            _(
+                "Look up a Steam game or Windows .exe. Kernel anti-cheat titles are marked "
+                "Won't run — Axon never bypasses them."
+            ),
+        )
+        self._play_entry = Gtk.Entry(
+            placeholder_text=_("Steam app id, title, or game.exe"),
+            hexpand=True,
+        )
+        self._play_entry.connect("activate", lambda _e: self._lookup_playability())
+        entry_row = Adw.ActionRow(title=_("Look up"))
+        entry_row.add_suffix(self._play_entry)
+        btn = Gtk.Button(label=_("Check"), valign=Gtk.Align.CENTER)
+        btn.add_css_class("suggested-action")
+        btn.connect("clicked", lambda _b: self._lookup_playability())
+        entry_row.add_suffix(btn)
+        look.add(entry_row)
+        self._play_result = Adw.ActionRow(
+            title=_("No lookup yet"),
+            subtitle=_("Try “Cyberpunk”, “1172470”, or “valorant.exe”."),
+        )
+        self._play_fix = Gtk.Button(
+            label=_("Fix"), valign=Gtk.Align.CENTER, visible=False, sensitive=self.online
+        )
+        self._play_fix.connect("clicked", lambda _b: self._fix_playability())
+        self._play_result.add_suffix(self._play_fix)
+        look.add(self._play_result)
+        box.append(look)
+
+        library = self._group(
+            _("Example badges"),
+            _("Curated samples from the Axon playability database."),
+        )
+        for app_id in ("570", "1091500", "1172470"):
+            play = self._play_db.by_steam_app_id(app_id)
+            row = Adw.ActionRow(
+                title=play.name,
+                subtitle=f"{play.badge}"
+                + (f" · {play.anticheat}" if play.anticheat else "")
+                + (f" · {play.notes}" if play.notes else ""),
+            )
+            badge = Gtk.Label(label=play.badge)
+            badge.add_css_class("playability-badge")
+            badge.add_css_class(f"tier-{play.tier}")
+            row.add_suffix(badge)
+            if play.fix == "proton-ge":
+                fix = Gtk.Button(label=_("Fix"), valign=Gtk.Align.CENTER)
+                fix.connect("clicked", lambda _b: self._fix_proton_ge())
+                row.add_suffix(fix)
+            library.add(row)
+        box.append(library)
+
         self._runner_group = self._group(
             _("Proton and Wine versions"),
             _("Windows programs started with Axon APEX use the version you choose here."),
@@ -517,7 +574,7 @@ class GameCenterWindow(Adw.ApplicationWindow):
         manage = self._group(_("Get more versions"))
         row = Adw.ActionRow(
             title=_("ProtonPlus"),
-            subtitle=_("Download Proton-GE, Wine-GE and other compatibility tools"),
+            subtitle=_("Download Proton-GE (recommended) and other compatibility tools"),
         )
         button = Gtk.Button(label=_("Open ProtonPlus"), valign=Gtk.Align.CENTER)
         button.connect("clicked", lambda _b: self.open_or_install("protonplus"))
@@ -525,13 +582,26 @@ class GameCenterWindow(Adw.ApplicationWindow):
         manage.add(row)
         box.append(manage)
 
-        links = self._group(
-            _("Will it run?"),
+        mac = self._group(
+            _("Mac apps (experimental)"),
             _(
-                "Most Windows games run through Proton. Some games whose anti-cheat "
-                "needs a Windows kernel driver do not run on Linux at all."
+                "Try Intel macOS .app bundles through Darling. Not for production; "
+                "Apple Silicon-only apps are refused."
             ),
         )
+        darling = self.catalog.items.get("darling")
+        if darling is not None:
+            mac.add(self._item_row(darling, "discover"))
+        else:
+            mac.add(
+                Adw.ActionRow(
+                    title=_("Darling runtime"),
+                    subtitle=_("Add the darling catalog item to install the experimental runtime."),
+                )
+            )
+        box.append(mac)
+
+        links = self._group(_("Community reports"))
         for title, url in (
             (_("ProtonDB: player reports for each game"), PROTONDB_URL),
             (_("Are We Anti-Cheat Yet: which anti-cheats work"), ANTICHEAT_URL),
@@ -544,6 +614,55 @@ class GameCenterWindow(Adw.ApplicationWindow):
             links.add(link)
         box.append(links)
         return box
+
+    def _lookup_playability(self) -> None:
+        query = self._play_entry.get_text().strip()
+        play = self._play_db.lookup(query) if query else playability_mod.untested()
+        self._last_play = play
+        sub = play.badge
+        if play.anticheat:
+            sub += f" · {play.anticheat}"
+        if play.notes:
+            sub += f" · {play.notes}"
+        warn = self._play_db.launch_warning(play)
+        if warn:
+            sub = warn
+        self._play_result.set_title(play.name)
+        self._play_result.set_subtitle(GLib.markup_escape_text(sub))
+        needs_fix = play.fix == "proton-ge" and not play.blocks_launch
+        self._play_fix.set_visible(needs_fix)
+        self._play_fix.set_sensitive(self.online and needs_fix)
+        if play.blocks_launch:
+            self._show_wont_run_dialog(play, warn or "")
+
+    def _show_wont_run_dialog(self, play: playability_mod.Playability, warning: str) -> None:
+        dialog = Adw.AlertDialog(
+            heading=_("{name} won't run").format(name=play.name),
+            body=warning
+            or _(
+                "This title needs a Windows kernel anti-cheat driver. "
+                "Axon does not bypass kernel anti-cheat."
+            ),
+        )
+        dialog.add_response("ok", _("OK"))
+        dialog.add_response("awacy", _("Are We Anti-Cheat Yet"))
+        dialog.set_response_appearance("awacy", Adw.ResponseAppearance.SUGGESTED)
+        dialog.connect("response", self._on_wont_run_response)
+        dialog.present(self)
+
+    def _on_wont_run_response(self, _dialog: Adw.AlertDialog, response: str) -> None:
+        if response == "awacy":
+            Gtk.UriLauncher.new(ANTICHEAT_URL).launch(self, None, None, None)
+
+    def _fix_playability(self) -> None:
+        play = getattr(self, "_last_play", None)
+        if play is not None and play.fix == "proton-ge":
+            self._fix_proton_ge()
+
+    def _fix_proton_ge(self) -> None:
+        """Install ProtonPlus (GE) and open it so the user can set the runner."""
+        announce(self, _("Installing Proton-GE tools…"))
+        self.open_or_install("protonplus")
 
     def open_or_install(self, item_id: str) -> None:
         item = self.catalog.items[item_id]
@@ -642,6 +761,14 @@ class GameCenterWindow(Adw.ApplicationWindow):
                     "Turn off if you only want game mode for games that ask for it"
                 ),
             ),
+            (
+                "gpu_optimisations",
+                _("GPU performance tweaks (experimental)"),
+                _(
+                    "Asks GameMode for a high GPU performance level. Off by default until "
+                    "benchmarks in docs/benchmarks/ show a win over stock Ubuntu."
+                ),
+            ),
         )
         group = self._group(_("While you play"))
         for key, title, subtitle in rows:
@@ -718,6 +845,21 @@ class GameCenterWindow(Adw.ApplicationWindow):
         value = row.get_active()
         if key == "pause_ai":
             self._perf_switches["use_cloud"].set_sensitive(value)
+        if key == "gpu_optimisations":
+            try:
+                gaming_settings.apply_gpu_optimisations(value, config_home=self._config_dir)
+            except OSError as exc:
+                log.warning("could not change gamemode.ini: %s", exc)
+                message = (
+                    _("You have your own gamemode.ini, so Axon left it alone.")
+                    if isinstance(exc, FileExistsError)
+                    else _("Could not change gamemode.ini.")
+                )
+                row.set_subtitle(message)
+                announce(row, message, important=True)
+                if value:
+                    row.set_active(False)
+                return
         settings = gaming_settings.load(self._gaming_path)
         settings[key] = value
         try:

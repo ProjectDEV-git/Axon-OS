@@ -113,24 +113,46 @@
       <description>After a short delay, replace the window-list summary in the Space switch overlay with a phrase from the AI. Off by default: it sends window titles to the selected model.</description>
     </key>
 
-    <key name="accent-color" type="s">
+    <key name="keycaps" type="s">
       <choices>
-        <choice value="blue"/>
-        <choice value="teal"/>
-        <choice value="green"/>
-        <choice value="orange"/>
-        <choice value="pink"/>
-        <choice value="graphite"/>
+        <choice value="classic"/>
+        <choice value="harbour"/>
+        <choice value="blossom"/>
+        <choice value="matcha"/>
+        <choice value="espresso"/>
+        <choice value="polar"/>
+        <choice value="grape"/>
+        <choice value="sunset"/>
+        <choice value="mono"/>
+        <choice value="arcade"/>
+        <choice value="phosphor"/>
+        <choice value="lava"/>
       </choices>
-      <default>"blue"</default>
-      <summary>Accent colour</summary>
-      <description>The colour of focus rings, selections, the main action and AI details in Axon apps and the Axon Shell.</description>
+      <default>"classic"</default>
+      <summary>Keycap set</summary>
+      <description>The colours of the taskbar, app keys, windows and controls in Axon apps and the Axon Shell.</description>
     </key>
 
-    <key name="reduce-transparency" type="b">
-      <default>false</default>
-      <summary>Reduce transparency</summary>
-      <description>Draw the taskbar on a solid surface instead of the translucent material. High Contrast does the same.</description>
+    <key name="key-shape" type="s">
+      <choices>
+        <choice value="sculpted"/>
+        <choice value="low"/>
+        <choice value="round"/>
+        <choice value="block"/>
+      </choices>
+      <default>"sculpted"</default>
+      <summary>Key shape</summary>
+      <description>The shape of the app keys in the taskbar.</description>
+    </key>
+
+    <key name="taskbar-style" type="s">
+      <choices>
+        <choice value="full"/>
+        <choice value="floating"/>
+      </choices>
+      <default>"full"</default>
+      <summary>Taskbar style</summary>
+      <description>Along the whole bottom edge, or floating a little inside it.</description>
     </key>
 
   </schema>

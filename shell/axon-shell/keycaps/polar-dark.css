@@ -1,0 +1,363 @@
+/* Shell stylesheet generated from theme/tokens/axon-tokens.json by scripts/gen_tokens.py.
+ * Do not edit: change the tokens or the template and run the script. */
+/* Keycaps: polar, variant: dark */
+
+.axon-hint-label {
+    color: #B6B6B5 !important;
+}
+
+.axon-separator {
+    background-color: #53575C !important;
+}
+
+.axon-chip {
+    background-color: rgba(241, 239, 234, 0.07) !important;
+    border: 1px solid #53575C !important;
+    color: #C3C3C0 !important;
+}
+
+.axon-chip:hover {
+    background-color: rgba(241, 239, 234, 0.13) !important;
+    color: #F1EFEA !important;
+}
+
+.axon-chip:focus {
+    border: 2px solid #689CC6 !important;
+}
+
+.axon-status-ok {
+    color: #65CA97 !important;
+}
+
+.axon-status-warn {
+    color: #E8B54A !important;
+}
+
+.axon-status-error {
+    color: #F3A0A6 !important;
+}
+
+.axon-intentbar {
+    background-color: #30363D !important;
+    border: 1px solid #909294 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40) !important;
+}
+
+.axon-intentbar-input,
+.axon-intentbar-input StEntry {
+    color: #F1EFEA !important;
+    caret-color: #9DBCD4 !important;
+    selection-background-color: rgba(31, 111, 178, 0.24) !important;
+}
+
+.axon-origin-label {
+    color: #9DBCD4 !important;
+}
+
+.axon-intentbar-stop {
+    color: #C3C3C0 !important;
+}
+
+.axon-intentbar-stop:hover {
+    color: #F1EFEA !important;
+    background-color: rgba(241, 239, 234, 0.07) !important;
+}
+
+.axon-intentbar-stop:focus {
+    border: 2px solid #689CC6 !important;
+}
+
+.axon-suggestion {
+    color: #F1EFEA !important;
+}
+
+.axon-suggestion:hover {
+    background-color: rgba(241, 239, 234, 0.07) !important;
+}
+
+.axon-suggestion:focus {
+    border: 2px solid #689CC6 !important;
+}
+
+.axon-suggestion-selected {
+    background-color: rgba(31, 111, 178, 0.24) !important;
+    border: 1px solid #689CC6 !important;
+}
+
+.axon-suggestion-title {
+    color: #F1EFEA !important;
+}
+
+.axon-response {
+    color: #F1EFEA !important;
+}
+
+.axon-response-scroll {
+    border-top: 1px solid #53575C !important;
+}
+
+.axon-response-error,
+.axon-response-error-icon {
+    color: #F3A0A6 !important;
+}
+
+.axon-taskbar {
+    background-color: #343C44 !important;
+    border: 0 solid #485057 !important;
+}
+
+.axon-taskbar-floating {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40) !important;
+}
+
+.axon-dock-icon:hover {
+    background-color: rgba(241, 239, 234, 0.10) !important;
+}
+
+.axon-dock-icon:focus {
+    border: 2px solid #689CC6 !important;
+}
+
+.axon-taskbar-icon-svg {
+    color: #F1EFEA !important;
+}
+
+.axon-key-base {
+    background-color: #F3F5F7 !important;
+    border-color: #B9BABC !important;
+    color: #17181C !important;
+}
+
+.axon-key-mod {
+    background-color: #5A6875 !important;
+    border-color: #444F59 !important;
+    color: #FFFFFF !important;
+}
+
+.axon-key-accent {
+    background-color: #1F6FB2 !important;
+    border-color: #185487 !important;
+    color: #FFFFFF !important;
+}
+
+.axon-key-extra {
+    background-color: #E8796C !important;
+    border-color: #B05C52 !important;
+    color: #17181C !important;
+}
+
+.axon-dock-dot {
+    background-color: #B8B9B8 !important;
+}
+
+.axon-dock-dot-active {
+    background-color: #88AFCE !important;
+}
+
+.axon-dock-separator {
+    background-color: #53575C !important;
+}
+
+.axon-taskbar .panel-button {
+    color: #F1EFEA !important;
+}
+
+.axon-taskbar .panel-button:hover {
+    background-color: rgba(241, 239, 234, 0.10) !important;
+}
+
+.axon-taskbar .panel-button:active,
+.axon-taskbar .panel-button:checked {
+    background-color: rgba(241, 239, 234, 0.18) !important;
+}
+
+.axon-taskbar .panel-button:focus {
+    border: 2px solid #689CC6 !important;
+}
+
+.axon-dock-tooltip {
+    background-color: #43484E !important;
+    border: 1px solid #53575C !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40) !important;
+    color: #F1EFEA !important;
+}
+
+.axon-taskbar-showdesktop {
+    border-left: 1px solid rgba(241, 239, 234, 0.18) !important;
+}
+
+.axon-taskbar-showdesktop:hover {
+    background-color: rgba(241, 239, 234, 0.10) !important;
+}
+
+.axon-ai-indicator-icon {
+    color: #88AFCE !important;
+}
+
+.axon-ai-indicator-mark {
+    color: #88AFCE !important;
+}
+
+.axon-startmenu {
+    background-color: #30363D !important;
+    border: 1px solid #909294 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40) !important;
+}
+
+.axon-startmenu-search-container {
+    background-color: #252A30 !important;
+    border: 1px solid #53575C !important;
+}
+
+.axon-startmenu-search-container:focus,
+.axon-startmenu-search:focus {
+    border: 2px solid #689CC6 !important;
+}
+
+.axon-startmenu-search,
+.axon-startmenu-search StEntry {
+    color: #F1EFEA !important;
+}
+
+.axon-startmenu-section-title {
+    color: #C3C3C0 !important;
+}
+
+.axon-startmenu-app-item:hover {
+    background-color: rgba(241, 239, 234, 0.07) !important;
+}
+
+.axon-startmenu-app-item:focus,
+.axon-startmenu-file-item:focus,
+.axon-startmenu-power-btn:focus {
+    border: 2px solid #689CC6 !important;
+}
+
+.axon-startmenu-app-label {
+    color: #F1EFEA !important;
+}
+
+.axon-startmenu-files-column {
+    border-left: 1px solid #53575C !important;
+}
+
+.axon-startmenu-file-item:hover {
+    background-color: rgba(241, 239, 234, 0.07) !important;
+}
+
+.axon-startmenu-file-label {
+    color: #F1EFEA !important;
+}
+
+.axon-startmenu-file-icon {
+    color: #C3C3C0 !important;
+}
+
+.axon-startmenu-no-files {
+    color: #B6B6B5 !important;
+}
+
+.axon-startmenu-footer {
+    border-top: 1px solid #53575C !important;
+}
+
+.axon-startmenu-avatar {
+    color: #C3C3C0 !important;
+}
+
+.axon-startmenu-username {
+    color: #F1EFEA !important;
+}
+
+.axon-startmenu-power-btn {
+    border: 1px solid #53575C !important;
+    color: #C3C3C0 !important;
+}
+
+.axon-startmenu-power-btn:hover {
+    background-color: rgba(241, 239, 234, 0.07) !important;
+    color: #F1EFEA !important;
+}
+
+.axon-space-osd {
+    background-color: #30363D !important;
+    border: 1px solid #909294 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40) !important;
+}
+
+.axon-space-osd-name {
+    color: #F1EFEA !important;
+}
+
+.axon-space-osd-index {
+    color: #C3C3C0 !important;
+}
+
+.axon-space-osd-summary {
+    color: #C3C3C0 !important;
+}
+
+.axon-space-chip {
+    color: #F1EFEA !important;
+}
+
+.axon-space-chip:hover {
+    background-color: rgba(241, 239, 234, 0.10) !important;
+}
+
+.axon-space-chip:focus {
+    border: 2px solid #689CC6 !important;
+}
+
+.axon-space-chip-active,
+.axon-space-chip-active:hover {
+    color: #FFFFFF !important;
+    background-color: #1F6FB2 !important;
+}
+
+.axon-space-chip-empty {
+    color: #B8B9B8 !important;
+}
+
+.axon-space-chip-dot-windows {
+    background-color: #B8B9B8 !important;
+}
+
+.axon-space-chip-active .axon-space-chip-dot-windows {
+    background-color: #FFFFFF !important;
+}
+
+.axon-space-chip-dot-attention {
+    background-color: #88AFCE !important;
+}
+
+.axon-space-label {
+    color: #F1EFEA !important;
+}
+
+.axon-dock-menu {
+    background-color: #30363D !important;
+    border: 1px solid #909294 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40) !important;
+}
+
+.axon-dock-menu-item {
+    color: #F1EFEA !important;
+}
+
+.axon-dock-menu-status {
+    color: #B6B6B5 !important;
+}
+
+.axon-dock-menu-item:hover {
+    background-color: rgba(241, 239, 234, 0.07) !important;
+}
+
+.axon-dock-menu-item:focus {
+    background-color: rgba(31, 111, 178, 0.24) !important;
+    border: 2px solid #689CC6 !important;
+}
+
+.axon-dock-menu-title {
+    color: #C3C3C0 !important;
+}
