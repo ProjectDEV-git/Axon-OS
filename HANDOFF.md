@@ -6,7 +6,7 @@ One phase at a time: finish it, update this file, stop and report.
 ## Phases
 
 - [x] 0: fix `main`
-- [ ] 1: finish Today, including the tracker
+- [x] 1: finish Today, including the tracker
 - [ ] 2: Research
 - [ ] 3: make it theirs (welcome question, editable Spaces)
 - [ ] 4: finish gaming
@@ -16,7 +16,7 @@ One phase at a time: finish it, update this file, stop and report.
 ## Decisions by the owner (2026-12-31)
 
 - Tracker: base it on the features and layout of three organizeddashboard.com templates: Student Life OS,
-  Habit Tracker Pro and ADHD Life Planner. The last one gets a different name in Axon. Rebuild in Keycaps
+  Habit Tracker Pro and ADHD Life Planner. The last one is called Steady in Axon, and is a page of Today. Rebuild in Keycaps
   inside Today. Do not copy their artwork, text or paid files.
 - ARTEX means `BaaRai/ARTEX` (AGPL-3.0), an autonomous penetration testing tool. Optional download pinned by
   SHA-256, never in the ISO, stopped when unused. `artex onboard` sets up every provider. Axon Brain may start
@@ -37,6 +37,30 @@ One phase at a time: finish it, update this file, stop and report.
   test for it hung.
 - The terminal test uses an empty home folder, so a personal `.bashrc` cannot break it.
 
+## Phase 1
+
+- **Store** (`services/life_store.py`): courses, exams, goals by quarter, daily check-ins, minutes per app, app limits,
+  monthly and yearly habits, `update_task`, and `parse_task` for typed lines. Existing files are upgraded when opened.
+- **D-Bus** (`services/axon-context/life_api.py`): `AddTask`, `AddTaskLine` and `ListTasks` on `org.axonos.Context`, plus
+  time per app. No new service, so no extra process in memory.
+- **Brain**: tools `add_task` and `list_tasks`. Cloud models never get `list_tasks`. A task the user tells a cloud model to
+  add has of course been seen by that model.
+- **Intent Bar** (window and Shell versions): "add task essay by friday #Biology !high", "todo: buy milk", "my tasks",
+  "what's due".
+- **Today**: priority, project, editing, next exam, all-day events and events from GNOME accounts (read only). New pages:
+  Steady, Study, Goals, Check-in, Time in apps. Habits also show the month and the year. New pages are built on first use.
+- **Packages**: `gir1.2-ecal-2.0`, `gir1.2-edataserver-1.2`, `gir1.2-ical-3.0` (small bindings, rule B).
+- **Template features left out**: thesis, finance, career and portfolio, journal beyond one line a day, weather and the
+  growing tree. For ADHD Life Planner only the shop's summary could be read, so Steady is an own design.
+- **No reminders**: exams and tasks show in Today, but nothing pops up before they are due.
+
+Not tested in a real GNOME session:
+
+- typing a task into the Shell Intent Bar and seeing the reply
+- counting time while apps change focus, going idle, video playback, and the limit notification
+- events from a real Google, Microsoft or Nextcloud account. Reading was tested against a private, empty Evolution Data
+  Server with UTC, floating, time zone, weekly and all-day events.
+
 ## Checks on this PC (Fedora, Python 3.14)
 
 - UI tests run without touching the desktop:
@@ -47,5 +71,5 @@ One phase at a time: finish it, update this file, stop and report.
 - `test_intent_bar_fits_its_smallest_width[1.5]` fails by 1 px (481 of 480) because Inter is not installed. CI installs it.
 - mypy needs `PyGObject-stubs==2.16.0`; 2.20 reports 4 errors that are also on `main`.
 - bandit 1.8.3 crashes on Python 3.14, so the security scan only runs in CI.
-- CI runs only for `main` and pull requests to `main`, so it has not run on this branch.
+- CI runs on this branch through draft PR #33 (https://github.com/ProjectDEV-git/Axon-OS/pull/33).
 - `ruff format --check` lists 20 files that were already unformatted on `main`. CI does not check this.

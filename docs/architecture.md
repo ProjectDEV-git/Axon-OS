@@ -2,7 +2,7 @@
 
 ## Overview
 
-Axon OS is an AI-native desktop operating system built on Ubuntu 26.04 LTS (24.04 is still supported) with GNOME Shell. The system is designed around two centralized D-Bus services — **Axon Brain** and **Axon Context** — that provide a shared AI backbone for all desktop components. All inference runs locally through Ollama, keeping user data entirely on-device.
+Axon OS is an AI-native desktop operating system built on Ubuntu 26.04 LTS (24.04 is still supported) with GNOME Shell. The system is designed around two centralized D-Bus services — **Axon Brain** and **Axon Context** — that provide a shared AI backbone for all desktop components. Models run locally through Ollama by default; cloud models can be connected as well, and what is sent to them leaves the computer. Tasks, courses, check-ins and time in apps stay in a local file, and cloud models cannot read the task list.
 
 ## Architecture Diagram
 
@@ -102,6 +102,13 @@ The Context Engine is an ambient intelligence service that aggregates user activ
 |-------------|-----------|---------|
 | `GetActiveContext()` | `→ s` | Full JSON snapshot of current desktop state |
 | `GetContextString()` | `→ s` | Pre-formatted, prompt-ready context string |
+| `AddTask(title, due, priority, project)` | `ssis → s` | Adds a task to Today. `due` is a day in words, `YYYY-MM-DD` or empty; priority is 1 to 3. Returns JSON `{ok, message}` |
+| `AddTaskLine(line)` | `s → s` | Adds a task typed as one line, such as `essay by friday #Biology !high`. Same reply |
+| `ListTasks(limit)` | `i → s` | Open tasks as text, soonest first |
+
+It also counts the minutes spent in the focused app while someone is at the computer or a video keeps the screen on.
+Only the app's name and minutes are saved. `track_app_time` in `~/.config/axon-os/context.json`, or the switch in
+Today, turns it off.
 
 ### Axon Search (`org.axonos.Search`)
 
