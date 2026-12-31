@@ -471,6 +471,11 @@ export function hostKind(baseUrl) {
     return 'cloud';
 }
 
+/** True for Ollama tags such as `gpt-oss:120b-cloud`, which run on ollama.com. */
+export function ollamaCloud(model) {
+    return /:(.*-)?cloud$/i.test(String(model ?? ''));
+}
+
 /**
  * Where a model runs. A `@provider/model` ref with no provider info counts
  * as cloud: never claim local without checking.
@@ -495,6 +500,8 @@ export function modelOrigin(modelId, providers = null) {
         kind = hostKind(cfg.base_url);
     else
         kind = providerId === 'ollama' ? 'local' : 'cloud';
+    if (providerId === 'ollama' && ollamaCloud(model))
+        kind = 'cloud';
     model = model || _t('default model');
     let label;
     if (kind === 'local' && provider === 'Ollama')

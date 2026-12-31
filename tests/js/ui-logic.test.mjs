@@ -370,3 +370,12 @@ test('task replies show the message or a plain error', async () => {
     for (const bad of ['', 'x', '{}', 'null', '{"ok": true}'])
         assert.deepEqual(taskReply(bad), {text: "Couldn't save the task.", error: true}, bad);
 });
+
+test('ollama cloud tags are never local', async () => {
+    const {modelOrigin} = await import('./ui-logic.mjs');
+    const here = [{id: 'ollama', label: 'Ollama', base_url: 'http://localhost:11434'}];
+    for (const id of ['gpt-oss:120b-cloud', '@ollama/glm-5:cloud'])
+        assert.equal(modelOrigin(id, here).kind, 'cloud', id);
+    for (const id of ['qwen3:8b', 'cloud:8b', 'cloud'])
+        assert.equal(modelOrigin(id, here).kind, 'local', id);
+});

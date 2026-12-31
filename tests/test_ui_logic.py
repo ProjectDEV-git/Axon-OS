@@ -395,3 +395,19 @@ def test_undo_message() -> None:
     assert "were undone" in undo_message([{"ok": True, "restored": ["a"], "kept": []}])
     assert "changed again" in undo_message([{"ok": True}, {"ok": True, "kept": ["a"]}])
     assert "couldn't" in undo_message([{"ok": False, "error": "gone"}, {"kept": ["a"]}])
+
+
+@pytest.mark.parametrize(
+    ("model", "kind"),
+    [
+        ("gpt-oss:120b-cloud", "cloud"),
+        ("@ollama/glm-5:cloud", "cloud"),
+        ("qwen3:8b", "local"),
+        ("cloud:8b", "local"),
+    ],
+)
+def test_ollama_cloud_tags_are_never_local(model: str, kind: str) -> None:
+    from services.ui_logic import model_origin
+
+    here = [{"id": "ollama", "label": "Ollama", "base_url": "http://localhost:11434"}]
+    assert model_origin(model, here).kind == model_origin(model).kind == kind
