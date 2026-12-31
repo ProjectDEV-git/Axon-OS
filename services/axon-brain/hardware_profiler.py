@@ -71,7 +71,10 @@ def get_gpu_info():
             # Try to get VRAM from rocm-smi
             # ROCm-smi output formats vary, we search for card info or usage
             result = subprocess.run(
-                ["rocm-smi", "--showmeminfo", "vram"], capture_output=True, text=True, check=True,
+                ["rocm-smi", "--showmeminfo", "vram"],
+                capture_output=True,
+                text=True,
+                check=True,
                 timeout=10,
             )
             # Find lines like "VRAM Total Memory (B): 8589934592" or "VRAM Size: ... MB"
@@ -144,16 +147,45 @@ def get_gpu_info():
     return {"vendor": "CPU", "model": "Generic System CPU", "vram": 0.0, "status": "fallback"}
 
 
+# Tags, sizes and Apache 2.0 licences checked on the Ollama registry, 2026-12-31.
+_MODELS = {
+    "qwen3.5:0.8b": "Qwen 3.5 0.8B (1.3 GB): fastest, for short commands and quick tasks.",
+    "qwen3.5:2b": "Qwen 3.5 2B (2.7 GB): light everyday chat on modest hardware.",
+    "qwen3.5:4b": "Qwen 3.5 4B (3.3 GB): everyday chat, summaries and desktop context.",
+    "qwen3.5:9b": "Qwen 3.5 9B (6.6 GB): stronger reasoning, writing and code.",
+    "gemma4:12b": "Gemma 4 12B (8 GB): deep reasoning on a 12 GB graphics card.",
+    "qwen3.8:27b": "Qwen 3.8 27B (18 GB): the hardest problems, on a 24 GB graphics card.",
+}
+
+
+def _pick_models(vendor, vram, ram):
+    """Return (speed, general, deep) model tags for this hardware.
+
+    Thresholds sit below the nominal sizes because drivers and the kernel report
+    a little less than what is printed on the box (a 12 GB card shows 11.99).
+    """
+    if vendor in ("NVIDIA", "AMD"):
+        if vram >= 22:
+            return "qwen3.5:0.8b", "qwen3.5:9b", "qwen3.8:27b"
+        if vram >= 11:
+            return "qwen3.5:0.8b", "qwen3.5:9b", "gemma4:12b"
+        if vram >= 7.5:
+            return "qwen3.5:0.8b", "qwen3.5:4b", "qwen3.5:9b"
+        if vram >= 5.5:
+            return "qwen3.5:0.8b", "qwen3.5:4b", "qwen3.5:4b"
+        return "qwen3.5:0.8b", "qwen3.5:2b", "qwen3.5:4b"
+    if ram < 4:
+        return "qwen3.5:0.8b", "qwen3.5:0.8b", "qwen3.5:0.8b"
+    if ram >= 15:
+        return "qwen3.5:0.8b", "qwen3.5:4b", "qwen3.5:9b"
+    return "qwen3.5:0.8b", "qwen3.5:2b", "qwen3.5:4b"
+
+
 def profile_hardware():
     ram = get_system_ram()
     gpu = get_gpu_info()
-
-    # Model recommendations database
-    # speed: fast model
-    # general: balanced model
-    # deep: high reasoning model
-
-    rec = {
+    picks = _pick_models(gpu["vendor"], gpu["vram"], ram)
+    return {
         "hardware": {
             "ram_gb": round(ram, 2),
             "gpu_vendor": gpu["vendor"],
@@ -162,82 +194,10 @@ def profile_hardware():
             "status": gpu["status"],
         },
         "recommendations": {
-            "speed": {
-                "model": "llama3.2:1b",
-                "description": "Llama 3.2 1B — extremely fast, low memory usage, perfect for short command parsing and quick tasks.",
-            },
-            "general": {
-                "model": "llama3.2:3b",
-                "description": "Llama 3.2 3B — fast, private, well-suited for everyday chat, content summary, and ambient context.",
-            },
-            "deep": {
-                "model": "qwen2.5:7b",
-                "description": "Qwen 2.5 7B — high capability, great logic, ideal for code generation and deep reasoning.",
-            },
+            tier: {"model": model, "description": _MODELS[model]}
+            for tier, model in zip(("speed", "general", "deep"), picks, strict=True)
         },
     }
-
-    vram = gpu["vram"]
-    # Adjust recommendations based on capabilities
-    if gpu["vendor"] == "NVIDIA" or gpu["vendor"] == "AMD":
-        if vram >= 12.0:
-            rec["recommendations"]["deep"] = {
-                "model": "qwen2.5:14b",
-                "description": "Qwen 2.5 14B — high intelligence, code-expert, runs fast on your 12GB+ GPU.",
-            }
-            rec["recommendations"]["general"] = {
-                "model": "qwen2.5:7b",
-                "description": "Qwen 2.5 7B — smart, fast general conversationalist with high context capabilities.",
-            }
-        elif vram >= 6.0:
-            # 6GB-8GB VRAM (Sweet spot for 8B models)
-            rec["recommendations"]["deep"] = {
-                "model": "llama3:8b",
-                "description": "Llama 3 8B — industry standard for deep reasoning, programming, and complex workflows.",
-            }
-        else:
-            # Low VRAM GPU (<6GB)
-            rec["recommendations"]["deep"] = {
-                "model": "llama3.2:3b",
-                "description": "Llama 3.2 3B — used as deep task model since GPU memory is limited.",
-            }
-            rec["recommendations"]["general"] = {
-                "model": "qwen2.5:1.5b",
-                "description": "Qwen 2.5 1.5B — fast, medium capacity, handles lightweight panel chats on low VRAM.",
-            }
-    else:
-        # CPU or Integrated GPU fallback
-        # If CPU has plenty of RAM, we can still run a 3B/8B model but it will be slow
-        if ram < 4.0:
-            # Very low RAM: only safe to use tiny models
-            rec["recommendations"]["speed"] = {
-                "model": "llama3.2:1b",
-                "description": "Llama 3.2 1B — tiny footprint, runs on systems with minimal RAM.",
-            }
-            rec["recommendations"]["general"] = {
-                "model": "llama3.2:1b",
-                "description": "Llama 3.2 1B — only safe option with <4 GB system RAM.",
-            }
-            rec["recommendations"]["deep"] = {
-                "model": "llama3.2:1b",
-                "description": "Llama 3.2 1B — limited by system RAM; deep reasoning unavailable.",
-            }
-        elif ram >= 16.0:
-            rec["recommendations"]["deep"] = {
-                "model": "llama3:8b",
-                "description": "Llama 3 8B — high reasoning, runs on CPU RAM (will have moderate response latency).",
-            }
-        else:
-            rec["recommendations"]["deep"] = {
-                "model": "llama3.2:3b",
-                "description": "Llama 3.2 3B — balanced CPU fallback.",
-            }
-            rec["recommendations"]["general"] = {
-                "model": "qwen2.5:1.5b",
-                "description": "Qwen 2.5 1.5B — fast response on standard system RAM.",
-            }
-
-    return rec
 
 
 if __name__ == "__main__":

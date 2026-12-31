@@ -3,10 +3,10 @@
 Generate the Axon OS Plymouth splash images.
 
 axon.png — 400x400: the shared flat Axon mark (theme/axon_mark.py) on the
-    neutral dark ground #161616, so it matches the app icon and GRUB.
+    Classic dark ground #24262D, so it matches the app icon and GRUB.
 progress-track.png / progress-fill.png — 1x1 solid colours that axon.script
     scales into the progress bar (Plymouth's script API can only draw images):
-    track #282828 (surface_raised), fill #2b6fde (the Axon accent).
+    track #383A40 (surface_raised), fill #C9452A (the Classic accent).
 """
 
 import os
@@ -25,8 +25,8 @@ def main() -> None:
     logo = draw_mark(SIZE, background=GROUND, fill=0.16)
     logo.convert("RGB").save(os.path.join(HERE, "axon.png"))
     for name, colour in (
-        ("progress-track.png", (40, 40, 40)),
-        ("progress-fill.png", (43, 111, 222)),
+        ("progress-track.png", (56, 58, 64)),
+        ("progress-fill.png", (201, 69, 42)),
     ):
         Image.new("RGB", (1, 1), colour).save(os.path.join(HERE, name))
     print(f"Written to {HERE}")

@@ -4,29 +4,29 @@
 
 /* Focus ring */
 *:focus-visible {
-  outline-color: #5c9dff;
+  outline-color: #D16750;
 }
 
 /* Selected text and rows */
 selection, row:selected {
-  background-color: rgba(43, 111, 222, 0.20);
+  background-color: rgba(201, 69, 42, 0.24);
 }
 
 /* The one main action and checked controls */
 button.suggested-action, button.default {
-  background-color: #2b6fde;
-  color: #ffffff;
+  background-color: #C9452A;
+  color: #FFFFFF;
 }
 
 button.suggested-action:hover {
-  background-color: #245fc2;
+  background-color: #B13D25;
 }
 
 check:checked, radio:checked, switch:checked {
-  background-color: #2b6fde;
-  color: #ffffff;
+  background-color: #C9452A;
+  color: #FFFFFF;
 }
 
 link, button.link {
-  color: #7db3ff;
+  color: #DB9280;
 }

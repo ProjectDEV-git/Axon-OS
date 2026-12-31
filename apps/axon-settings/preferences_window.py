@@ -34,36 +34,18 @@ import context_settings
 import gaming_settings
 from constants import AXON_CONFIG_DIR
 from i18n import N_, _
+from keycap_picker import KeycapPicker, keycaps_name
 
-# Accent swatches: (setting value, name, fill). The fills are the accents'
-# "accent" colour in theme/tokens/axon-tokens.json; a test keeps them in sync.
-ACCENTS: list[tuple[str, str, str]] = [
-    ("blue", N_("Blue"), "#2b6fde"),
-    ("teal", N_("Teal"), "#1d7c79"),
-    ("green", N_("Green"), "#2a7e49"),
-    ("orange", N_("Orange"), "#b35914"),
-    ("pink", N_("Pink"), "#ca2f7d"),
-    ("graphite", N_("Graphite"), "#6a717c"),
+KEY_SHAPES: list[tuple[str, str]] = [
+    ("sculpted", N_("Sculpted")),
+    ("low", N_("Low")),
+    ("round", N_("Round")),
+    ("block", N_("Block")),
 ]
-# GNOME 47+ has its own accent key; Axon's graphite is GNOME's slate
-GNOME_ACCENTS = {"graphite": "slate"}
-
-_SWATCH_CSS = "".join(
-    f".accent-swatch-{key} {{ background: {fill}; min-width: 28px; min-height: 28px; "
-    "padding: 0; border-radius: 9999px; }\n"
-    f".accent-swatch-{key}:checked {{ box-shadow: 0 0 0 2px @window_bg_color, "
-    f"0 0 0 4px {fill}; }}\n"
-    for key, _name, fill in ACCENTS
-)
-
-
-def gnome_accent_settings() -> Gio.Settings | None:
-    """org.gnome.desktop.interface when it has accent-color (GNOME 47+), else None."""
-    source = Gio.SettingsSchemaSource.get_default()
-    schema = source.lookup("org.gnome.desktop.interface", True) if source else None
-    if schema is None or not schema.has_key("accent-color"):
-        return None
-    return Gio.Settings.new_full(schema, None, None)
+TASKBAR_STYLES: list[tuple[str, str]] = [
+    ("full", N_("Full width")),
+    ("floating", N_("Floating")),
+]
 
 
 class PreferencesWindow(Adw.ApplicationWindow):
@@ -317,56 +299,47 @@ class PreferencesWindow(Adw.ApplicationWindow):
                 _("These settings need the Axon Shell extension, which isn't installed here.")
             )
             return group
-        group.add(self._build_accent_row())
-
-        solid = Adw.SwitchRow(
-            title=_("Reduce transparency"),
-            subtitle=_("Draw the taskbar on a solid surface. High Contrast does this too"),
-        )
-        self._shell.bind("reduce-transparency", solid, "active", Gio.SettingsBindFlags.DEFAULT)
-        group.add(solid)
-        self._reduce_transparency_row = solid
+        group.add(self._build_keycaps_row())
+        self._key_shape_row = self._build_choice_row(_("Key shape"), "key-shape", KEY_SHAPES)
+        group.add(self._key_shape_row)
+        self._taskbar_row = self._build_choice_row(_("Taskbar"), "taskbar-style", TASKBAR_STYLES)
+        group.add(self._taskbar_row)
         return group
 
-    def _build_accent_row(self) -> Adw.ActionRow:
-        """Round swatches, like macOS and GNOME 47: one choice, applied at once."""
+    def _build_choice_row(
+        self, title: str, setting: str, choices: list[tuple[str, str]]
+    ) -> Adw.ComboRow:
+        """A drop-down for a string setting, applied at once."""
         assert self._shell is not None
-        provider = Gtk.CssProvider()
-        provider.load_from_string(_SWATCH_CSS)
-        Gtk.StyleContext.add_provider_for_display(
-            self.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2
+        shell = self._shell
+        values = [value for value, _name in choices]
+        row = Adw.ComboRow(
+            title=title, model=Gtk.StringList.new([_(name) for _value, name in choices])
         )
-        row = Adw.ActionRow(
-            title=_("Accent colour"),
-            subtitle=_("Focus rings, selections and the main action"),
+        row.set_selected(values.index(shell.get_string(setting)))
+        row.connect(
+            "notify::selected", lambda r, _p: shell.set_string(setting, values[r.get_selected()])
         )
-        box = Gtk.Box(spacing=10, valign=Gtk.Align.CENTER)
-        current = self._shell.get_string("accent-color")
-        self._accent_buttons: dict[str, Gtk.ToggleButton] = {}
-        first: Gtk.ToggleButton | None = None
-        for key, name, _fill in ACCENTS:
-            button = Gtk.ToggleButton()
-            button.add_css_class(f"accent-swatch-{key}")
-            button.set_tooltip_text(_(name))
-            button.update_property([Gtk.AccessibleProperty.LABEL], [_(name)])
-            if first is None:
-                first = button
-            else:
-                button.set_group(first)
-            button.set_active(key == current)
-            button.connect("toggled", self._on_accent_toggled, key)
-            box.append(button)
-            self._accent_buttons[key] = button
-        row.add_suffix(box)
         return row
 
-    def _on_accent_toggled(self, button: Gtk.ToggleButton, key: str) -> None:
-        if not button.get_active() or self._shell is None:
-            return
-        self._shell.set_string("accent-color", key)
-        gnome = gnome_accent_settings()
-        if gnome is not None:
-            gnome.set_string("accent-color", GNOME_ACCENTS.get(key, key))
+    def _build_keycaps_row(self) -> Adw.ActionRow:
+        """The keycap set picker, with the chosen set's name beside it."""
+        assert self._shell is not None
+        shell = self._shell
+        row = Adw.ActionRow(title=_("Keycaps"))
+        picker = KeycapPicker(shell)
+        picker.set_margin_top(12)
+        picker.set_margin_bottom(12)
+        self._keycap_buttons = picker.buttons
+        row.add_suffix(picker)
+
+        def show_name(*_args: object) -> None:
+            row.set_subtitle(keycaps_name(shell.get_string("keycaps")))
+
+        show_name()
+        handler = shell.connect("changed::keycaps", show_name)
+        row.connect("destroy", lambda *_args: shell.disconnect(handler))
+        return row
 
     def _rules(self) -> dict[str, str]:
         assert self._shell is not None

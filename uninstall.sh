@@ -77,6 +77,11 @@ say "removed (log out and in for the shell to drop it)"
 # -- 4. Theme --------------------------------------------------------------------------------------
 step "GTK theme"
 run rm -rf "${HOME}/.themes/axon-gtk"
+for kind in scalable symbolic; do
+    for f in "${SCRIPT_DIR}/theme/axon-icons/${kind}/apps/"*.svg; do
+        [[ -e "$f" ]] && run rm -f "${HOME}/.local/share/icons/hicolor/${kind}/apps/$(basename "$f")"
+    done
+done
 css="${HOME}/.config/gtk-4.0/gtk.css"
 if [[ -f "$css" ]] && grep -q "generated from theme/tokens/axon-tokens.json" "$css"; then
     run rm -f "$css"

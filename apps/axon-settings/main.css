@@ -12,9 +12,8 @@ window {
 }
 
 .ai-badge-icon {
-    font-size: 21pt;
+    -gtk-icon-size: 32px;
     color: @axon_accent_text;
-    font-weight: 700;
 }
 
 .app-title-label {

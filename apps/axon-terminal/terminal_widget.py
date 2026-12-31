@@ -28,7 +28,10 @@ from pathlib import Path
 
 safety_dir = Path(__file__).resolve().parent
 sys.path.insert(0, str(safety_dir))
+# Shared GTK helpers live in apps/shared next to every app
+sys.path.insert(0, str(safety_dir.parent / "shared"))
 from ai_helper import AIHelper
+from axon_gtk_utils import dark_colours, logo, shell_settings
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango, Vte
 from safety import assess_command, format_findings, is_insertable_suggestion
 
@@ -51,28 +54,19 @@ log = logging.getLogger("axon-terminal")
 # Colour palette
 # ---------------------------------------------------------------------------
 
-_BG = Gdk.RGBA()
-_BG.parse("#161616")
-
-_FG = Gdk.RGBA()
-_FG.parse("#f2f2f2")
-
-_ACCENT = Gdk.RGBA()
-_ACCENT.parse("#7db3ff")
-
 # Terminal 16-colour palette: neutral black and greys from the Axon tokens;
 # the ANSI hues keep their meaning (slot 5 stays magenta)
 _PALETTE: list[Gdk.RGBA] = []
 _PALETTE_HEX = [
-    "#1e1e1e",
-    "#f87171",
+    "#1C1E23",
+    "#f98080",
     "#86efac",
     "#fde68a",
     "#93c5fd",
     "#c4b5fd",
     "#67e8f9",
-    "#d6d6d6",
-    "#4a4a4a",
+    "#C0BFBD",
+    "#8A8A8C",
     "#fca5a5",
     "#a7f3d0",
     "#fef08a",
@@ -85,6 +79,18 @@ for _hex in _PALETTE_HEX:
     _c = Gdk.RGBA()
     _c.parse(_hex)
     _PALETTE.append(_c)
+
+
+def apply_colours(term: Vte.Terminal) -> None:
+    """Colour a terminal with the chosen keycap set's dark colours."""
+    colours = dark_colours()
+    background, foreground, cursor = Gdk.RGBA(), Gdk.RGBA(), Gdk.RGBA()
+    background.parse(colours["axon_bg"])
+    foreground.parse(colours["axon_fg"])
+    cursor.parse(colours["axon_accent_text"])
+    term.set_colors(foreground, background, _PALETTE)
+    term.set_color_cursor(cursor)
+    term.set_color_cursor_foreground(background)
 
 
 def exit_code_from_status(status: int) -> int:
@@ -139,6 +145,10 @@ class TerminalWidget(Gtk.Box):
 
         self._ai = AIHelper()
         self._tabs: list[_TerminalTab] = []
+        shell = shell_settings()
+        if shell is not None:
+            handler = shell.connect("changed::keycaps", self._recolour_tabs)
+            self.connect("destroy", lambda *_args: shell.disconnect(handler))
         self._command_history: list[str] = []
         self._nl_bar_visible: bool = False
 
@@ -169,7 +179,7 @@ class TerminalWidget(Gtk.Box):
         # Header row
         diag_header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         diag_header.set_spacing(6)
-        diag_title = Gtk.Label(label=_("⬡ AI Diagnosis"))
+        diag_title = Gtk.Label(label=_("AI Diagnosis"))
         diag_title.add_css_class("diagnosis-title")
         diag_title.set_xalign(0.0)
         diag_title.set_hexpand(True)
@@ -220,8 +230,7 @@ class TerminalWidget(Gtk.Box):
         nl_box.set_margin_top(4)
         nl_box.set_margin_bottom(4)
 
-        nl_icon = Gtk.Label(label="⬡")
-        nl_icon.add_css_class("nl-icon")
+        nl_icon = logo("nl-icon")
         nl_box.append(nl_icon)
 
         self._nl_entry = Gtk.Entry()
@@ -280,6 +289,10 @@ class TerminalWidget(Gtk.Box):
     # Tab management
     # ------------------------------------------------------------------
 
+    def _recolour_tabs(self, *_args: object) -> None:
+        for tab in self._tabs:
+            apply_colours(tab.terminal)
+
     def new_tab(self, title: str = "Terminal") -> None:
         """Spawn a new terminal tab running the user's default shell."""
         term = Vte.Terminal()
@@ -289,12 +302,7 @@ class TerminalWidget(Gtk.Box):
         term.set_audible_bell(False)
         term.set_font(Pango.FontDescription("Monospace 11"))
 
-        # Colours
-        term.set_color_background(_BG)
-        term.set_color_foreground(_FG)
-        term.set_color_cursor(_ACCENT)
-        term.set_color_cursor_foreground(_BG)
-        term.set_colors(_FG, _BG, _PALETTE)
+        apply_colours(term)
 
         # Spawn user shell (allowlist of known safe shells)
         _ALLOWED_SHELLS = frozenset(

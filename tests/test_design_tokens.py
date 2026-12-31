@@ -2,15 +2,29 @@
 
 from __future__ import annotations
 
-import json
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-TOKENS = json.loads((ROOT / "theme" / "tokens" / "axon-tokens.json").read_text())
+
+
+def _gen_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("gen_tokens", ROOT / "scripts" / "gen_tokens.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+GEN = _gen_module()
+TOKENS = GEN.load_tokens()  # full palettes, with the default keycaps filled in
 VARIANTS = TOKENS["variants"]
+KEYCAPS = GEN.keycap_names(TOKENS)
 
 
 def _rgb(value: str, background: tuple[float, float, float] | None = None) -> tuple[float, ...]:
@@ -93,55 +107,25 @@ def test_motion_tokens_follow_the_rules() -> None:
     assert "in" not in TOKENS["easing"], "no ease-in curve for UI"
 
 
-def test_greys_are_neutral() -> None:
-    # True neutral darks and lights: no navy, slate or violet tint in the greys
-    for variant in ("dark", "light"):
-        for name in ("bg", "surface", "surface_raised", "fg", "fg_secondary", "fg_muted"):
-            r, g, b = _rgb(VARIANTS[variant][name])
-            assert max(r, g, b) - min(r, g, b) <= 2, f"{variant} {name} is tinted"
-
-
-def test_accent_is_not_violet_or_indigo() -> None:
-    import colorsys
-
-    for variant in VARIANTS.values():
-        r, g, b = _rgb(variant["accent"])
-        hue = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[0] * 360
-        assert not 230 <= hue <= 300, f"accent hue {hue:.0f} is violet/indigo"
-
-
-def _gen_module():
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("gen_tokens", ROOT / "scripts" / "gen_tokens.py")
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def test_generated_files_are_up_to_date() -> None:
-    gen = _gen_module()
-    stale = gen.stale(gen.generate())
+    stale = GEN.stale(GEN.generate())
     assert not stale, f"run python3 scripts/gen_tokens.py (stale: {[str(p) for p in stale]})"
 
 
 def test_gtk_tokens_keep_legacy_names() -> None:
-    gen = _gen_module()
-    css = gen.gtk_css(TOKENS, "light")
+    css = GEN.gtk_css(TOKENS, "light")
     for legacy in ("bg_primary", "text_primary", "accent", "border", "accent_light"):
         assert f"@define-color {legacy} @axon_" in css
-    assert "@define-color axon_accent #1d64d8;" in css
+    assert f"@define-color axon_accent {VARIANTS['light']['accent']};" in css
 
 
 def test_unknown_placeholder_fails_loudly() -> None:
-    gen = _gen_module()
     with pytest.raises(KeyError):
-        gen.render_shell("a { color: {{color.nope}}; }", TOKENS, "dark")
-    assert "color: #000000;" in gen.render_shell(
+        GEN.render_shell("a { color: {{color.nope}}; }", TOKENS, "dark")
+    assert "color: #000000;" in GEN.render_shell(
         "a { color: {{color.bg}}; }", TOKENS, "high-contrast"
     )
-    assert "padding: 8px;" in gen.render_shell("a { padding: {{space.md}}; }", TOKENS, "dark")
+    assert "padding: 8px;" in GEN.render_shell("a { padding: {{space.md}}; }", TOKENS, "dark")
 
 
 def test_shell_template_uses_tokens_for_colours() -> None:
@@ -186,45 +170,84 @@ def test_app_css_font_sizes_scale_with_large_text() -> None:
     assert not re.search(r"font-size:\s*[\d.]+px", template)
 
 
-ACCENTS = {k: v for k, v in TOKENS["accents"].items() if not k.startswith("$")}
-
-
-@pytest.mark.parametrize("accent", sorted(ACCENTS))
-@pytest.mark.parametrize("variant", sorted(VARIANTS))
-def test_every_accent_meets_contrast(accent: str, variant: str) -> None:
-    colours = {**VARIANTS[variant], **ACCENTS[accent][variant]}
-    minimum = 7.0 if variant == "high-contrast" else 4.5
+@pytest.mark.parametrize("keycaps", KEYCAPS)
+@pytest.mark.parametrize("variant", ["dark", "light"])
+def test_every_keycap_set_meets_contrast(keycaps: str, variant: str) -> None:
+    colours = GEN.with_keycaps(TOKENS, keycaps)["variants"][variant]
     for surface in ("bg", "surface", "surface_raised"):
-        ratio = contrast(colours["accent_text"], colours[surface])
-        assert ratio >= minimum, f"{accent}/{variant}: accent_text on {surface} {ratio:.2f}"
+        for text in ("fg", "fg_secondary", "fg_muted", "accent_text"):
+            ratio = contrast(colours[text], colours[surface])
+            assert ratio >= 4.5, f"{keycaps}/{variant}: {text} on {surface} {ratio:.2f}"
     assert contrast(colours["accent_fg"], colours["accent"]) >= 4.5
     assert contrast(colours["focus_ring"], colours["bg"]) >= 3.0
+    # The taskbar stays dark in light style, so it has its own text colours
+    for text in ("bar_fg", "bar_muted"):
+        assert contrast(colours[text], colours["bar"]) >= 4.5, f"{keycaps}/{variant}: {text}"
+    for key in ("base", "mod", "accent", "extra"):
+        ratio = contrast(colours[f"key_{key}_fg"], colours[f"key_{key}"])
+        assert ratio >= 4.5, f"{keycaps}/{variant}: {key} key {ratio:.2f}"
 
 
-def test_blue_accent_is_the_default_palette() -> None:
-    for variant, values in ACCENTS["blue"].items():
-        for key, value in values.items():
-            assert VARIANTS[variant][key] == value, (variant, key)
+def _schema_choices(key: str) -> list[str]:
+    schemas = ROOT / "shell" / "axon-shell" / "schemas"
+    tree = ET.parse(schemas / "org.gnome.shell.extensions.axon-shell.gschema.xml")
+    return [c.attrib["value"] for c in tree.iterfind(f".//key[@name='{key}']/choices/choice")]
 
 
-def test_accent_choices_match_the_schema_and_shell() -> None:
-    schema = (
-        ROOT
-        / "shell"
-        / "axon-shell"
-        / "schemas"
-        / "org.gnome.shell.extensions.axon-shell.gschema.xml"
-    ).read_text()
-    choices = re.findall(r'<choice value="([a-z]+)"/>', schema)
-    assert choices == list(ACCENTS)
+def test_keycap_choices_match_the_schema_and_shell() -> None:
+    assert _schema_choices("keycaps") == KEYCAPS
     js = (ROOT / "shell" / "axon-shell" / "ui-logic.js").read_text()
-    listed = re.search(r"export const ACCENTS = Object.freeze\(\[([^\]]+)\]\)", js)
-    assert listed and re.findall(r"'([a-z]+)'", listed.group(1)) == list(ACCENTS)
+    listed = re.search(r"export const KEYCAPS = Object.freeze\(\[([^\]]+)\]\)", js)
+    assert listed and re.findall(r"'([a-z]+)'", listed.group(1)) == KEYCAPS
 
 
-def test_shell_accent_override_holds_only_accent_rules() -> None:
-    css = (ROOT / "shell" / "axon-shell" / "accents" / "teal-dark.css").read_text()
-    teal = ACCENTS["teal"]["dark"]
-    assert ".axon-suggestion-selected" in css and teal["focus_ring"] in css
-    assert VARIANTS["dark"]["surface"] not in css  # no unrelated rules
+def test_classes_the_dock_builds_by_name_have_rules() -> None:
+    template = (ROOT / "shell" / "axon-shell" / "stylesheet.css.in").read_text()
+    shapes = [s for s in _schema_choices("key-shape") if s != "sculpted"]  # the plain .axon-key
+    names = [f"axon-keys-{s}" for s in shapes] + [f"axon-key-{g}" for g in ("base", "mod", "extra")]
+    for name in (*names, "axon-key-pressed", "axon-dock-dot-active", "axon-taskbar-floating"):
+        assert f".{name}" in template, name
+
+
+def test_shell_keycaps_change_colours_only() -> None:
+    folder = ROOT / "shell" / "axon-shell" / "keycaps"
+    css = (folder / "harbour-dark.css").read_text()
+    colours = GEN.with_keycaps(TOKENS, "harbour")["variants"]["dark"]
+    assert ".axon-suggestion-selected" in css and colours["focus_ring"] in css
     assert "{{" not in css
+    assert not re.search(r"^\s*(padding|margin|width|height|font-size)", css, re.MULTILINE)
+    # One pair per set, plus the shared high-contrast sheet: nothing left over
+    expected = {f"{n}-{v}.css" for n in KEYCAPS for v in ("dark", "light")} | {"high-contrast.css"}
+    assert {f.name for f in folder.glob("*.css")} == expected
+
+
+def test_every_keycap_set_has_its_wallpapers() -> None:
+    folder = ROOT / "theme" / "wallpapers"
+    expected = {f"axon-keycaps-{n}-{v}.png" for n in KEYCAPS for v in ("light", "dark")}
+    assert {f.name for f in folder.glob("axon-keycaps-*.png")} == expected
+    listing = ET.parse(folder / "axon-backgrounds.xml")
+    files = [e.text or "" for tag in ("filename", "filename-dark") for e in listing.iter(tag)]
+    listed = {name.rpartition("/")[2] for name in files}
+    assert expected <= listed
+    assert all((folder / name).is_file() for name in listed)
+    # The ISO's default wallpaper must be one that ships
+    setup = (ROOT / "build" / "config" / "chroot-setup.sh").read_text()
+    defaults = re.findall(r"backgrounds/axon/([\w-]+\.png)", setup)
+    assert defaults and set(defaults) <= expected
+
+
+@pytest.mark.parametrize("keycaps", KEYCAPS)
+def test_terminal_colours_are_readable_on_every_set(keycaps: str) -> None:
+    source = (ROOT / "apps/axon-terminal/terminal_widget.py").read_text(encoding="utf-8")
+    block = source.split("_PALETTE_HEX = [")[1].split("]")[0]
+    palette = re.findall(r"#[0-9A-Fa-f]{6}", block)
+    assert len(palette) == 16
+    css = (ROOT / f"apps/shared/keycaps/{keycaps}-dark.css").read_text(encoding="utf-8")
+    colours = dict(re.findall(r"@define-color (\w+) ([^;]+);", css))
+    background = colours["axon_bg"]
+    assert contrast(colours["axon_fg"], background) >= 4.5
+    assert contrast(colours["axon_accent_text"], background) >= 3  # the cursor
+    # Slot 0 is black by definition and slot 8 is the dim grey
+    for slot in (*range(1, 8), *range(9, 16)):
+        assert contrast(palette[slot], background) >= 4.5, f"{keycaps}: slot {slot}"
+    assert contrast(palette[8], background) >= 3

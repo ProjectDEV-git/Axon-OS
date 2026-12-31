@@ -42,7 +42,7 @@ except ImportError:
 
 
 _STATUS_ICONS = {
-    OK: "emblem-ok-symbolic",
+    OK: "object-select-symbolic",
     INFO: "dialog-information-symbolic",
     WARN: "dialog-warning-symbolic",
     FAIL: "dialog-error-symbolic",

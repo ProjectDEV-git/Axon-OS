@@ -6,15 +6,18 @@
  *
  * Edit this file, not stylesheet*.css: scripts/gen_tokens.py fills the
  * {{...}} placeholders from theme/tokens/axon-tokens.json and writes the
- * dark and light stylesheets. Calm and native: neutral surfaces, one
- * translucent material for the floating taskbar (solid with Reduce
- * Transparency or High Contrast), shadows only on what floats, tighter
- * tracking on large type, and the accent only for focus, selection and AI. */
+ * dark and light stylesheets, plus one override per keycap set. The look is
+ * a mechanical keyboard: every app is a key with a visible front edge, the
+ * open app's key stays pressed, and the bar behind the keys is always dark,
+ * so anything on it uses the bar_* and key_* colours, not the window ones.
+ *
+ * St paints all four borders in one colour, so a key is one edge colour with
+ * a thicker bottom border. Never give a key's sides different colours. */
 
 /* ── Shared ─────────────────────────────────────────────────────────────── */
 
 .axon-hint-label {
-    color: #666666;
+    color: #5B5A5B;
     font-size: 8.5pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
 }
@@ -24,7 +27,7 @@
 }
 
 .axon-separator {
-    background-color: rgba(0, 0, 0, 0.09);
+    background-color: #CECBC5;
     height: 1px;
     margin: 2px 0;
 }
@@ -36,9 +39,9 @@
 
 .axon-chip {
     border-radius: 9999px;
-    background-color: rgba(0, 0, 0, 0.045);
-    border: 1px solid rgba(0, 0, 0, 0.09);
-    color: #555555;
+    background-color: rgba(23, 24, 28, 0.07);
+    border: 1px solid #CECBC5;
+    color: #4D4C4D;
     padding: 4px 12px;
     font-size: 9pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
@@ -46,24 +49,24 @@
 }
 
 .axon-chip:hover {
-    background-color: rgba(0, 0, 0, 0.08);
-    color: #161616;
+    background-color: rgba(23, 24, 28, 0.13);
+    color: #17181C;
 }
 
 .axon-chip:focus {
-    border: 2px solid #1d64d8;
+    border: 2px solid #C9452A;
 }
 
 /* Status shown with an icon or word as well as colour */
-.axon-status-ok { color: #1b7445; }
-.axon-status-warn { color: #8a5800; }
-.axon-status-error { color: #c0232a; }
+.axon-status-ok { color: #1A663F; }
+.axon-status-warn { color: #7E5203; }
+.axon-status-error { color: #AF2229; }
 
 /* ── Intent Bar ─────────────────────────────────────────────────────────── */
 
 .axon-intentbar {
-    background-color: rgba(255, 255, 255, 0.99);
-    border: 1px solid rgba(0, 0, 0, 0.18);
+    background-color: #F6F2EA;
+    border: 1px solid #80807E;
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
     padding: 16px 24px 12px 24px;
@@ -72,16 +75,16 @@
 .axon-intentbar-input,
 .axon-intentbar-input StEntry {
     background-color: transparent;
-    color: #161616;
+    color: #17181C;
     font-size: 13.5pt;
     letter-spacing: -0.3px;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
     border: none;
     border-radius: 0;
     box-shadow: none;
-    caret-color: #1858c2;
+    caret-color: #9C3A26;
     padding: 4px 0;
-    selection-background-color: rgba(29, 100, 216, 0.10);
+    selection-background-color: rgba(201, 69, 42, 0.18);
 }
 
 .axon-intentbar-input:focus,
@@ -93,25 +96,25 @@
 
 /* Where the model runs: AI-related, so it may use the accent */
 .axon-origin-label {
-    color: #1858c2;
+    color: #9C3A26;
     font-size: 8.5pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
     margin-bottom: 8px;
 }
 
 .axon-intentbar-stop {
-    color: #555555;
+    color: #4D4C4D;
     border-radius: 8px;
     padding: 6px;
 }
 
 .axon-intentbar-stop:hover {
-    color: #161616;
-    background-color: rgba(0, 0, 0, 0.045);
+    color: #17181C;
+    background-color: rgba(23, 24, 28, 0.07);
 }
 
 .axon-intentbar-stop:focus {
-    border: 2px solid #1d64d8;
+    border: 2px solid #C9452A;
 }
 
 .axon-suggestions {
@@ -122,28 +125,28 @@
 .axon-suggestion {
     border-radius: 6px;
     padding: 6px 8px;
-    color: #161616;
+    color: #17181C;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
     font-size: 10.5pt;
     text-align: left;
 }
 
 .axon-suggestion:hover {
-    background-color: rgba(0, 0, 0, 0.045);
+    background-color: rgba(23, 24, 28, 0.07);
 }
 
 .axon-suggestion:focus {
-    border: 2px solid #1d64d8;
+    border: 2px solid #C9452A;
 }
 
 /* Selected row: background plus a border, not colour alone */
 .axon-suggestion-selected {
-    background-color: rgba(29, 100, 216, 0.10);
-    border: 1px solid #1d64d8;
+    background-color: rgba(201, 69, 42, 0.18);
+    border: 1px solid #C9452A;
 }
 
 .axon-suggestion-title {
-    color: #161616;
+    color: #17181C;
 }
 
 .axon-intentbar-empty {
@@ -151,13 +154,13 @@
 }
 
 .axon-response {
-    color: #161616;
+    color: #17181C;
     font-size: 10.5pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
 }
 
 .axon-response-scroll {
-    border-top: 1px solid rgba(0, 0, 0, 0.09);
+    border-top: 1px solid #CECBC5;
     margin-top: 12px;
     padding-top: 12px;
     max-height: 320px;
@@ -165,7 +168,7 @@
 
 .axon-response-error,
 .axon-response-error-icon {
-    color: #c0232a;
+    color: #AF2229;
 }
 
 .axon-response-error-icon {
@@ -180,19 +183,19 @@
 }
 
 .axon-taskbar {
-    background-color: rgba(246, 246, 246, 0.88);
-    border: 1px solid rgba(0, 0, 0, 0.09);
-    border-top-color: rgba(255, 255, 255, 0.60);
-    border-radius: 14px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    background-color: #24272E;
+    border: 0 solid #3A3D43;
+    border-top-width: 1px;
+    border-radius: 0;
     padding: 0 8px;
     spacing: 0;
 }
 
-/* Reduce Transparency / High Contrast: a solid, clearly edged surface */
-.axon-taskbar-solid {
-    background-color: #ffffff;
-    border: 1px solid rgba(0, 0, 0, 0.18);
+/* Floating taskbar: the same bar, lifted off the screen edges */
+.axon-taskbar-floating {
+    border-width: 1px;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
 }
 
 .axon-taskbar-left {
@@ -210,38 +213,101 @@
 
 .axon-dock-icon {
     border-radius: 8px;
-    padding: 4px;
-    width: 40px;
+    width: 38px;
     height: 40px;
     transition-duration: 100ms;
     background-color: transparent;
-    border: 1px solid transparent;
-    margin: 4px 0;
+    border: 2px solid transparent;
 }
 
 .axon-dock-icon:hover {
-    background-color: rgba(0, 0, 0, 0.045);
+    background-color: rgba(241, 239, 234, 0.10);
 }
 
 .axon-dock-icon:focus {
-    border: 2px solid #1d64d8;
+    border: 2px solid #C9452A;
 }
 
 .axon-taskbar-icon-svg {
-    color: #555555;
+    color: #F1EFEA;
 }
 
-/* Running-app marker: a small neutral dot (status, not decoration) */
+/* An app's key: 34px square, 5px of which is the front edge */
+.axon-key {
+    width: 32px;
+    height: 28px;
+    border-width: 1px;
+    border-bottom-width: 5px;
+    border-style: solid;
+    border-radius: 8px;
+    -st-icon-style: symbolic;
+}
+
+.axon-key-base {
+    background-color: #EDE6D6;
+    border-color: #B4AFA3;
+    color: #17181C;
+}
+
+.axon-key-mod {
+    background-color: #3A3F4A;
+    border-color: #2C3038;
+    color: #FFFFFF;
+}
+
+.axon-key-accent {
+    background-color: #C9452A;
+    border-color: #993420;
+    color: #FFFFFF;
+}
+
+.axon-key-extra {
+    background-color: #2F7F86;
+    border-color: #246166;
+    color: #FFFFFF;
+}
+
+/* The app in use: its key is held down, so the front edge disappears */
+.axon-key-pressed {
+    margin-top: 4px;
+    border-bottom-width: 1px;
+}
+
+.axon-keys-low .axon-key {
+    height: 30px;
+    border-bottom-width: 3px;
+    border-radius: 6px;
+}
+
+.axon-keys-low .axon-key-pressed {
+    margin-top: 2px;
+    border-bottom-width: 1px;
+}
+
+.axon-keys-round .axon-key {
+    border-radius: 17px;
+}
+
+.axon-keys-block .axon-key {
+    border-radius: 3px;
+}
+
+/* Running apps have a small light under the key; the app in use a wide one */
 .axon-dock-dot {
-    background-color: #555555;
+    background-color: #B4B3B2;
     border-radius: 9999px;
     width: 4px;
-    height: 4px;
-    margin: 2px auto 0 auto;
+    height: 3px;
+    margin-top: 2px;
+}
+
+.axon-dock-dot-active {
+    background-color: #D57864;
+    width: 16px;
 }
 
 .axon-dock-separator {
-    background-color: rgba(0, 0, 0, 0.09);
+    background-color: #CECBC5;
     width: 1px;
     height: 24px;
     margin: 0 8px;
@@ -250,7 +316,7 @@
 /* GNOME's own date menu and Quick Settings, adopted into the taskbar. Their
  * usual styles hang off #panel, which they are no longer inside. */
 .axon-taskbar .panel-button {
-    color: #161616;
+    color: #F1EFEA;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
     font-size: 9pt;
     font-weight: 500;
@@ -262,16 +328,16 @@
 }
 
 .axon-taskbar .panel-button:hover {
-    background-color: rgba(0, 0, 0, 0.045);
+    background-color: rgba(241, 239, 234, 0.10);
 }
 
 .axon-taskbar .panel-button:active,
 .axon-taskbar .panel-button:checked {
-    background-color: rgba(0, 0, 0, 0.08);
+    background-color: rgba(241, 239, 234, 0.18);
 }
 
 .axon-taskbar .panel-button:focus {
-    border: 2px solid #1d64d8;
+    border: 2px solid #C9452A;
 }
 
 .axon-taskbar .system-status-icon {
@@ -284,11 +350,11 @@
 }
 
 .axon-dock-tooltip {
-    background-color: #efefef;
-    border: 1px solid rgba(0, 0, 0, 0.09);
+    background-color: #D8D2C5;
+    border: 1px solid #CECBC5;
     border-radius: 6px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-    color: #161616;
+    color: #17181C;
     font-size: 8.5pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
     font-weight: 500;
@@ -301,11 +367,11 @@
     margin-left: 6px;
     border-radius: 6px;
     background-color: transparent;
-    border-left: 1px solid rgba(0, 0, 0, 0.09);
+    border-left: 1px solid rgba(241, 239, 234, 0.18);
 }
 
 .axon-taskbar-showdesktop:hover {
-    background-color: rgba(0, 0, 0, 0.045);
+    background-color: rgba(241, 239, 234, 0.10);
 }
 
 /* AI status in the taskbar: a word and a dot, never colour alone */
@@ -315,10 +381,15 @@
 }
 
 .axon-ai-indicator-icon {
-    color: #1858c2;
+    color: #D57864;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
     font-size: 9pt;
     font-weight: 600;
+}
+
+.axon-ai-indicator-mark {
+    color: #D57864;
+    icon-size: 14px;
 }
 
 .axon-ai-indicator-dot {
@@ -328,8 +399,8 @@
 /* ── Start Menu (size is set from JS to fit the work area) ──────────────── */
 
 .axon-startmenu {
-    background-color: rgba(255, 255, 255, 0.99);
-    border: 1px solid rgba(0, 0, 0, 0.18);
+    background-color: #F6F2EA;
+    border: 1px solid #80807E;
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
     padding: 24px;
@@ -337,15 +408,15 @@
 
 .axon-startmenu-search-container {
     margin-bottom: 16px;
-    background-color: #ffffff;
-    border: 1px solid rgba(0, 0, 0, 0.09);
+    background-color: #EDE6D6;
+    border: 1px solid #CECBC5;
     border-radius: 8px;
     padding: 6px 12px;
 }
 
 .axon-startmenu-search-container:focus,
 .axon-startmenu-search:focus {
-    border: 2px solid #1d64d8;
+    border: 2px solid #C9452A;
 }
 
 .axon-startmenu-search,
@@ -353,7 +424,7 @@
     background-color: transparent;
     border: none;
     box-shadow: none;
-    color: #161616;
+    color: #17181C;
     font-size: 12pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
 }
@@ -364,7 +435,7 @@
 }
 
 .axon-startmenu-section-title {
-    color: #555555;
+    color: #4D4C4D;
     font-size: 9pt;
     font-weight: 600;
     margin-bottom: 12px;
@@ -389,17 +460,17 @@
 }
 
 .axon-startmenu-app-item:hover {
-    background-color: rgba(0, 0, 0, 0.045);
+    background-color: rgba(23, 24, 28, 0.07);
 }
 
 .axon-startmenu-app-item:focus,
 .axon-startmenu-file-item:focus,
 .axon-startmenu-power-btn:focus {
-    border: 2px solid #1d64d8;
+    border: 2px solid #C9452A;
 }
 
 .axon-startmenu-app-label {
-    color: #161616;
+    color: #17181C;
     font-size: 8.5pt;
     margin-top: 6px;
     text-align: center;
@@ -407,7 +478,7 @@
 }
 
 .axon-startmenu-files-column {
-    border-left: 1px solid rgba(0, 0, 0, 0.09);
+    border-left: 1px solid #CECBC5;
     padding-left: 16px;
 }
 
@@ -424,28 +495,28 @@
 }
 
 .axon-startmenu-file-item:hover {
-    background-color: rgba(0, 0, 0, 0.045);
+    background-color: rgba(23, 24, 28, 0.07);
 }
 
 .axon-startmenu-file-label {
-    color: #161616;
+    color: #17181C;
     font-size: 9pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
 }
 
 .axon-startmenu-file-icon {
-    color: #555555;
+    color: #4D4C4D;
 }
 
 .axon-startmenu-no-files {
-    color: #666666;
+    color: #5B5A5B;
     font-size: 9pt;
     padding: 8px;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
 }
 
 .axon-startmenu-footer {
-    border-top: 1px solid rgba(0, 0, 0, 0.09);
+    border-top: 1px solid #CECBC5;
     padding-top: 16px;
     spacing: 12px;
 }
@@ -455,11 +526,11 @@
 }
 
 .axon-startmenu-avatar {
-    color: #555555;
+    color: #4D4C4D;
 }
 
 .axon-startmenu-username {
-    color: #161616;
+    color: #17181C;
     font-size: 10.5pt;
     font-weight: 600;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
@@ -471,22 +542,22 @@
 
 .axon-startmenu-power-btn {
     background-color: transparent;
-    border: 1px solid rgba(0, 0, 0, 0.09);
+    border: 1px solid #CECBC5;
     border-radius: 6px;
     padding: 8px;
-    color: #555555;
+    color: #4D4C4D;
 }
 
 .axon-startmenu-power-btn:hover {
-    background-color: rgba(0, 0, 0, 0.045);
-    color: #161616;
+    background-color: rgba(23, 24, 28, 0.07);
+    color: #17181C;
 }
 
 /* ── Space OSD ──────────────────────────────────────────────────────────── */
 
 .axon-space-osd {
-    background-color: rgba(255, 255, 255, 0.99);
-    border: 1px solid rgba(0, 0, 0, 0.18);
+    background-color: #F6F2EA;
+    border: 1px solid #80807E;
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
     padding: 16px 24px;
@@ -512,21 +583,21 @@
     font-size: 13.5pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
     font-weight: 600;
-    color: #161616;
+    color: #17181C;
     margin-top: 4px;
 }
 
 .axon-space-osd-index {
     font-size: 9pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
-    color: #555555;
+    color: #4D4C4D;
     margin-top: 6px;
 }
 
 .axon-space-osd-summary {
     font-size: 10.5pt;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
-    color: #555555;
+    color: #4D4C4D;
     margin-top: 8px;
 }
 
@@ -542,29 +613,30 @@
     padding: 2px 6px;
     border-radius: 6px;
     border: 1px solid transparent;
-    color: #555555;
+    color: #F1EFEA;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
     font-size: 9pt;
 }
 
 .axon-space-chip:hover {
-    background-color: rgba(0, 0, 0, 0.045);
+    background-color: rgba(241, 239, 234, 0.10);
 }
 
 .axon-space-chip:focus {
-    border: 2px solid #1d64d8;
+    border: 2px solid #C9452A;
 }
 
-/* Active: bold number on a filled pill, not colour alone */
-.axon-space-chip-active {
-    color: #161616;
+/* Active: a bold number on an accent key, not colour alone */
+.axon-space-chip-active,
+.axon-space-chip-active:hover {
+    color: #FFFFFF;
     font-weight: 700;
-    background-color: rgba(0, 0, 0, 0.08);
+    background-color: #C9452A;
 }
 
 /* Empty: dimmed and no dot */
 .axon-space-chip-empty {
-    color: #666666;
+    color: #B4B3B2;
 }
 
 .axon-space-chip-number {
@@ -572,7 +644,7 @@
 }
 
 /* A dot under the number when the Space has windows; a wider bar in the
- * warning colour when one of them wants attention */
+ * accent colour when one of them wants attention */
 .axon-space-chip-dot {
     width: 4px;
     height: 4px;
@@ -581,16 +653,16 @@
 }
 
 .axon-space-chip-dot-windows {
-    background-color: #666666;
+    background-color: #B4B3B2;
 }
 
 .axon-space-chip-active .axon-space-chip-dot-windows {
-    background-color: #1858c2;
+    background-color: #FFFFFF;
 }
 
 .axon-space-chip-dot-attention {
     width: 12px;
-    background-color: #8a5800;
+    background-color: #D57864;
 }
 
 /* ── Space indicator in the top panel ───────────────────────────────────── */
@@ -605,7 +677,7 @@
 }
 
 .axon-space-label {
-    color: #161616;
+    color: #17181C;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
     font-size: 9pt;
 }
@@ -613,8 +685,8 @@
 /* ── Dock context menu (AI predicted actions) ───────────────────────────── */
 
 .axon-dock-menu {
-    background-color: rgba(255, 255, 255, 0.99);
-    border: 1px solid rgba(0, 0, 0, 0.18);
+    background-color: #F6F2EA;
+    border: 1px solid #80807E;
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
     padding: 6px;
@@ -625,7 +697,7 @@
     border: 2px solid transparent;
     padding: 8px 16px;
     border-radius: 6px;
-    color: #161616;
+    color: #17181C;
     font-size: 10.5pt;
     font-weight: 500;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
@@ -635,23 +707,23 @@
 
 /* Loading and error lines among the AI shortcuts: plain text, not a button */
 .axon-dock-menu-status {
-    color: #666666;
+    color: #5B5A5B;
     font-size: 9pt;
     font-weight: 400;
 }
 
 .axon-dock-menu-item:hover {
-    background-color: rgba(0, 0, 0, 0.045);
+    background-color: rgba(23, 24, 28, 0.07);
 }
 
 .axon-dock-menu-item:focus {
-    background-color: rgba(29, 100, 216, 0.10);
-    border: 2px solid #1d64d8;
+    background-color: rgba(201, 69, 42, 0.18);
+    border: 2px solid #C9452A;
 }
 
 .axon-dock-menu-title {
     padding: 6px 16px;
-    color: #555555;
+    color: #4D4C4D;
     font-size: 9pt;
     font-weight: 600;
     font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;

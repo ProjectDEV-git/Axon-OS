@@ -2,7 +2,10 @@
 
 from unittest.mock import MagicMock, mock_open, patch
 
+import pytest
+
 from services.axon_brain.hardware_profiler import (
+    _pick_models,
     get_gpu_info,
     get_system_ram,
     profile_hardware,
@@ -114,7 +117,7 @@ class TestProfileHardware:
                 },
             ):
                 profile = profile_hardware()
-        assert "14b" in profile["recommendations"]["deep"]["model"]
+        assert "27b" in profile["recommendations"]["deep"]["model"]
 
     def test_low_vram_recommendations(self):
         with patch("services.axon_brain.hardware_profiler.get_system_ram", return_value=8.0):
@@ -128,7 +131,7 @@ class TestProfileHardware:
                 },
             ):
                 profile = profile_hardware()
-        assert "3b" in profile["recommendations"]["deep"]["model"]
+        assert "4b" in profile["recommendations"]["deep"]["model"]
 
     def test_cpu_with_high_ram(self):
         with patch("services.axon_brain.hardware_profiler.get_system_ram", return_value=32.0):
@@ -142,7 +145,7 @@ class TestProfileHardware:
                 },
             ):
                 profile = profile_hardware()
-        assert "8b" in profile["recommendations"]["deep"]["model"]
+        assert "9b" in profile["recommendations"]["deep"]["model"]
 
     def test_cpu_with_low_ram(self):
         with patch("services.axon_brain.hardware_profiler.get_system_ram", return_value=4.0):
@@ -156,4 +159,19 @@ class TestProfileHardware:
                 },
             ):
                 profile = profile_hardware()
-        assert "3b" in profile["recommendations"]["deep"]["model"]
+        assert "4b" in profile["recommendations"]["deep"]["model"]
+
+
+@pytest.mark.parametrize(
+    ("vendor", "vram", "ram", "deep"),
+    [
+        ("NVIDIA", 23.99, 32, "qwen3.8:27b"),
+        ("NVIDIA", 11.99, 32, "gemma4:12b"),
+        ("AMD", 7.98, 16, "qwen3.5:9b"),
+        ("NVIDIA", 6.0, 16, "qwen3.5:4b"),
+        ("CPU", 0, 15.4, "qwen3.5:9b"),
+        ("CPU", 0, 3.7, "qwen3.5:0.8b"),
+    ],
+)
+def test_cards_that_report_just_under_their_size_still_get_their_tier(vendor, vram, ram, deep):
+    assert _pick_models(vendor, vram, ram)[2] == deep

@@ -39,6 +39,7 @@ if _this not in sys.path:
     sys.path.insert(0, _this)
 import game_mode
 import gaming_settings
+import playability
 import steam_games
 from service_base import ServiceBase
 
@@ -59,6 +60,7 @@ class GamingService(ServiceBase):
 
     def _setup(self):
         self._settings = gaming_settings.load(SETTINGS_FILE)
+        self._playability = playability.default_db()
         self._manager = game_mode.GameModeManager(
             on_change=self._on_mode_change, clock=time.monotonic
         )
@@ -109,10 +111,17 @@ class GamingService(ServiceBase):
 
     @dbus.service.method(IFACE, in_signature="sb", out_signature="b")
     def SetSetting(self, key, value):
-        """Change one setting ("pause_ai", "use_cloud", "pause_indexing" or "steam_games")."""
+        """Change one setting ("pause_ai", "use_cloud", "pause_indexing", "steam_games" or
+        "gpu_optimisations")."""
         key = str(key)
         if key not in gaming_settings.DEFAULTS:
             return False
+        if key == "gpu_optimisations":
+            try:
+                gaming_settings.apply_gpu_optimisations(bool(value))
+            except OSError as exc:  # includes the user having their own gamemode.ini
+                self.logger.warning("GPU tweaks not changed: %s", exc)
+                return False
         self._settings[key] = bool(value)
         gaming_settings.save(SETTINGS_FILE, self._settings)
         if key == "steam_games":
@@ -120,6 +129,23 @@ class GamingService(ServiceBase):
         if self._manager.active:
             self._apply_active()  # take effect now, not at the next game
         return True
+
+    @dbus.service.method(IFACE, in_signature="s", out_signature="s")
+    def LookupPlayability(self, query):
+        """JSON playability for a Steam app id, exe name, or title fragment."""
+        return json.dumps(self._playability.lookup(str(query)).as_dict())
+
+    @dbus.service.method(IFACE, in_signature="as", out_signature="s")
+    def LibraryPlayability(self, app_ids):
+        """JSON list of badges for Steam library app ids."""
+        ids = [str(i) for i in app_ids]
+        return json.dumps(self._playability.library_badges(ids))
+
+    @dbus.service.method(IFACE, in_signature="s", out_signature="s")
+    def LaunchWarning(self, query):
+        """Non-empty warning if the title is known not to run (kernel anti-cheat)."""
+        play = self._playability.lookup(str(query))
+        return self._playability.launch_warning(play) or ""
 
     @dbus.service.signal(IFACE, signature="bs")
     def GameModeChanged(self, active, app_id):

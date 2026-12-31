@@ -12,13 +12,13 @@ import math
 
 from PIL import Image, ImageDraw
 
-LINE = (125, 179, 255, 255)  # accent_text on dark, #7db3ff
-NODE = (242, 242, 242, 255)  # fg on dark, #f2f2f2
-GROUND = (22, 22, 22, 255)  # bg on dark, #161616
+LINE = (241, 239, 234, 255)  # Classic dark fg, #F1EFEA
+NODE = (201, 69, 42, 255)  # Classic accent key, #C9452A
+GROUND = (36, 38, 45, 255)  # Classic dark bg, #24262D
 
-# Proportions of the icon glyph: hexagon radius 30, stroke 7, node 8.5
-_STROKE = 7 / 30
-_NODE = 8.5 / 30
+# Proportions of the icon symbol: hexagon ring 5.6 to 7.6, node 2.1
+_STROKE = 1.73 / 6.6
+_NODE = 2.1 / 6.6
 
 
 def hexagon(cx: float, cy: float, r: float) -> list[tuple[float, float]]:

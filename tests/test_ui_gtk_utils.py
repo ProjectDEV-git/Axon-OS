@@ -47,8 +47,8 @@ def test_app_css_follows_light_and_dark(tmp_path) -> None:
     manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
     dark = fg()
     manager.set_color_scheme(Adw.ColorScheme.DEFAULT)
-    assert light == "rgb(22,22,22)"  # tokens: light fg #161616
-    assert dark == "rgb(242,242,242)"  # tokens: dark fg #f2f2f2
+    assert light == "rgb(23,24,28)"  # Classic keycaps, light fg
+    assert dark == "rgb(241,239,234)"  # tokens: Classic dark fg #F1EFEA
     win.destroy()
 
 
@@ -87,10 +87,11 @@ def test_no_app_css_transitions_everything() -> None:
         assert not re.search(r"\bease-in\b(?!-out)", text), f"{css}: no ease-in on UI"
 
 
-def test_accent_file_falls_back_to_blue() -> None:
+def test_keycaps_file_falls_back_to_classic() -> None:
     from tests.gtk_helpers import load_module
 
-    utils = load_module("axon_gtk_utils_accent", "apps/shared/axon_gtk_utils.py")
-    assert utils.accent_file("teal", "dark").name == "axon-accent-teal-dark.css"
-    assert utils.accent_file("nope", "light").name == "axon-accent-blue-light.css"
-    assert utils.accent_file("teal", "dark").is_file()
+    utils = load_module("axon_gtk_utils_keycaps", "apps/shared/axon_gtk_utils.py")
+    matcha = utils.keycaps_file("matcha", "dark")
+    assert matcha.name == "matcha-dark.css" and matcha.is_file()
+    assert utils.keycaps_file("nope", "light").name == "classic-light.css"
+    assert utils.keycaps_file("matcha", "high-contrast") is None  # one shared palette

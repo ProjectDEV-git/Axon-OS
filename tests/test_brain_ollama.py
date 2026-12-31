@@ -182,3 +182,13 @@ def test_ollama_service_stays_on_and_models_unload_when_idle():
     text = (Path(__file__).resolve().parent.parent / "build/config/install-ollama.sh").read_text()
     assert "WantedBy=multi-user.target" in text and "systemctl enable --now ollama.service" in text
     assert 'Environment="OLLAMA_KEEP_ALIVE=5m"' in text
+
+
+def test_only_the_deep_model_thinks_before_answering():
+    service = _service(["qwen2.5:7b"])
+    ask = {"model": "qwen2.5:7b", "stream": True}
+    assert service._thinking_payload(ask)["think"] is False
+    deep = {"model": "qwen2.5:14b", "stream": True}
+    assert "think" not in service._thinking_payload(deep)
+    pull = {"name": "qwen2.5:7b"}
+    assert service._thinking_payload(pull) == pull

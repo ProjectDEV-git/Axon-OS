@@ -24,10 +24,10 @@ Presentation {
     // -----------------------------------------------------------------------
     // Shared slide properties
     // -----------------------------------------------------------------------
-    property color bgColor:      "#161616"
-    property color accentColor:  "#7db3ff"
-    property color textPrimary:  "#f2f2f2"
-    property color textSecondary:"#b4b4b4"
+    property color bgColor:      "#24262D"
+    property color accentColor:  "#DB9280"
+    property color textPrimary:  "#F1EFEA"
+    property color textSecondary:"#C0BFBD"
     property string fontFamily:  "Inter, sans-serif"
 
     // -----------------------------------------------------------------------
@@ -37,28 +37,6 @@ Presentation {
         Rectangle {
             anchors.fill: parent
             color: presentation.bgColor
-
-            // Decorative gradient orb
-            Rectangle {
-                width: 320
-                height: 320
-                radius: 160
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.rightMargin: -80
-                anchors.topMargin: -80
-                color: "transparent"
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-                    opacity: 0.15
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#2b6fde" }
-                        GradientStop { position: 1.0; color: "#2b6fde" }
-                    }
-                }
-            }
 
             Column {
                 anchors.centerIn: parent
@@ -111,29 +89,6 @@ Presentation {
             anchors.fill: parent
             color: presentation.bgColor
 
-            // Background grid lines (subtle)
-            Canvas {
-                anchors.fill: parent
-                opacity: 0.04
-                onPaint: {
-                    var ctx = getContext("2d")
-                    ctx.strokeStyle = "#2b6fde"
-                    ctx.lineWidth = 1
-                    for (var x = 0; x < width; x += 40) {
-                        ctx.beginPath()
-                        ctx.moveTo(x, 0)
-                        ctx.lineTo(x, height)
-                        ctx.stroke()
-                    }
-                    for (var y = 0; y < height; y += 40) {
-                        ctx.beginPath()
-                        ctx.moveTo(0, y)
-                        ctx.lineTo(width, y)
-                        ctx.stroke()
-                    }
-                }
-            }
-
             Column {
                 anchors.centerIn: parent
                 spacing: 24
@@ -142,7 +97,7 @@ Presentation {
                     width: 72
                     height: 72
                     radius: 18
-                    color: "#1e1e1e"
+                    color: "#1C1E23"
                     border.color: presentation.accentColor
                     border.width: 2
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -210,20 +165,6 @@ Presentation {
             anchors.fill: parent
             color: presentation.bgColor
 
-            // Bottom gradient
-            Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: parent.height * 0.4
-                opacity: 0.12
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: "#2b6fde" }
-                }
-            }
-
             Column {
                 anchors.centerIn: parent
                 spacing: 20
@@ -259,7 +200,7 @@ Presentation {
                             height: 32
                             width: tagLabel.implicitWidth + 24
                             radius: 16
-                            color: "#1e1e1e"
+                            color: "#1C1E23"
                             border.color: presentation.accentColor
                             border.width: 1
 
@@ -279,7 +220,7 @@ Presentation {
                 Rectangle {
                     width: 200
                     height: 1
-                    color: "#282828"
+                    color: "#494A4F"
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
 

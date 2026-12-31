@@ -17,7 +17,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk
 
 _BAR_COUNT = 24
-_ACCENT = (0.490, 0.702, 1.0)  # #7db3ff, the Axon accent text colour on dark
+_ACCENT = (0.859, 0.573, 0.502)  # #DB9280, Classic accent_text on dark
 
 
 class VoiceOverlay:
@@ -66,12 +66,12 @@ class VoiceOverlay:
         css.load_from_data(
             b"""
             .voice-overlay {
-                background-color: rgba(30, 30, 30, 0.94);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                background-color: rgba(36, 38, 45, 0.94);
+                border: 1px solid rgba(241, 239, 234, 0.12);
                 border-radius: 20px;
             }
             .voice-status {
-                color: #b4b4b4;
+                color: #C0BFBD;
                 font-size: 9pt;
             }
             """

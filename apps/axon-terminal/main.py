@@ -72,7 +72,9 @@ class AxonTerminalWindow(Adw.ApplicationWindow):
         header.pack_start(new_tab_btn)
 
         # AI bar toggle button
-        ai_btn = Gtk.Button(label=_("⬡ AI"))
+        ai_btn = Gtk.Button(
+            child=Adw.ButtonContent(icon_name="axon-ai-panel-symbolic", label=_("AI"))
+        )
         ai_btn.add_css_class("ai-toggle-btn")
         ai_btn.set_tooltip_text(_("Toggle AI command bar (Ctrl+Shift+A)"))
         ai_btn.connect("clicked", self._on_ai_toggle)

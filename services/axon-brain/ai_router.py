@@ -74,9 +74,9 @@ class AIRouter:
 
     def __init__(self, config: dict[str, str] | None = None) -> None:
         self._config: dict[str, str] = config or {}
-        self._speed_model: str = self._config.get("speed_model", "llama3.2:3b")
-        self._general_model: str = self._config.get("general_model", "mistral:7b")
-        self._deep_model: str = self._config.get("deep_model", "qwen2.5:7b")
+        self._speed_model: str = self._config.get("speed_model", "qwen3.5:2b")
+        self._general_model: str = self._config.get("general_model", "qwen3.5:4b")
+        self._deep_model: str = self._config.get("deep_model", "qwen3.5:9b")
         self._embed_model: str = self._config.get("embedding_model", "nomic-embed-text")
 
     def select_model(

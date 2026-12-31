@@ -662,12 +662,12 @@ cursor-size=24
 text-scaling-factor=1.0
 
 [org.gnome.desktop.background${d}]
-picture-uri='file:///usr/share/backgrounds/axon/axon-neural-light.png'
-picture-uri-dark='file:///usr/share/backgrounds/axon/axon-neural-dark.png'
+picture-uri='file:///usr/share/backgrounds/axon/axon-keycaps-classic-light.png'
+picture-uri-dark='file:///usr/share/backgrounds/axon/axon-keycaps-classic-dark.png'
 picture-options='zoom'
 
 [org.gnome.desktop.screensaver${d}]
-picture-uri='file:///usr/share/backgrounds/axon/axon-neural-dark.png'
+picture-uri='file:///usr/share/backgrounds/axon/axon-keycaps-classic-dark.png' 
 
 [org.gnome.desktop.wm.preferences${d}]
 num-workspaces=9
@@ -684,7 +684,7 @@ tap-to-click=true
 
 [org.gnome.shell${d}]
 enabled-extensions=['axon-shell@axon-os', '${USER_THEME_EXT}']
-favorite-apps=['axon-welcome.desktop', 'install-axon-os.desktop', 'org.gnome.Nautilus.desktop', '${BROWSER_DESKTOP}', 'axon-terminal.desktop', 'axon-ai-panel.desktop', 'axon-settings.desktop']
+favorite-apps=['axon-welcome.desktop', 'install-axon-os.desktop', 'org.gnome.Nautilus.desktop', '${BROWSER_DESKTOP}', 'org.axonos.Today.desktop', 'axon-terminal.desktop', 'axon-ai-panel.desktop', 'axon-settings.desktop']
 EOF
 }
 
@@ -699,6 +699,7 @@ custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybin
 name='Axon Voice (push-to-talk)'
 command='/usr/local/bin/axon-voice-toggle'
 binding='<Super>v'
+
 EOF
     for desktop in "${AXON_DESKTOP_NAMES[@]}"; do
         echo

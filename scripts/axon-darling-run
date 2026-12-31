@@ -1,0 +1,55 @@
+#!/bin/sh
+# axon-darling-run — experimental launcher for macOS .app bundles / Mach-O on Linux.
+#
+# Requires Darling (or a compatible translator) installed separately via Game Center.
+# This is NOT production Mac game support. See docs/mac-apps-experimental.md.
+set -eu
+
+fail() {
+    echo "axon-darling-run: $1" >&2
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send --app-name="Axon Mac (experimental)" --icon=dialog-warning \
+            "Mac app not started" "$1" 2>/dev/null || true
+    fi
+    exit 1
+}
+
+if [ "$#" -lt 1 ] || [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
+    echo "Usage: axon-darling-run <App.app|mach-o-binary> [args...]"
+    echo "Experimental. Install Darling from Game Center first."
+    [ "$#" -lt 1 ] && exit 1
+    exit 0
+fi
+
+TARGET="$1"
+shift
+
+[ -e "$TARGET" ] || fail "not found: $TARGET"
+
+# Refuse Apple Silicon-only Mach-O when lipo/file can tell us.
+if command -v file >/dev/null 2>&1; then
+    INFO="$(file -b "$TARGET" 2>/dev/null || true)"
+    case "$INFO" in
+        *arm64*|*ARM64*)
+            case "$INFO" in
+                *x86_64*|*i386*) ;;
+                *)
+                    fail "This looks like an Apple Silicon-only binary. Axon's experimental Mac runtime only tries Intel (x86_64) apps."
+                    ;;
+            esac
+            ;;
+    esac
+fi
+
+# Prefer a real Darling install; fall back to clear instructions.
+if command -v darling >/dev/null 2>&1; then
+    exec darling shell "$TARGET" "$@"
+fi
+if [ -x /usr/local/libexec/darling/darling ] || [ -x /usr/libexec/darling/darling ]; then
+    DARLING="$(command -v darling 2>/dev/null || true)"
+    [ -n "$DARLING" ] || DARLING=/usr/local/libexec/darling/darling
+    [ -x "$DARLING" ] || DARLING=/usr/libexec/darling/darling
+    exec "$DARLING" shell "$TARGET" "$@"
+fi
+
+fail "Darling is not installed. Open Game Center → Compatibility → Mac apps (experimental)."

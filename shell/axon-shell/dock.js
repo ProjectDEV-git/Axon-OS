@@ -1,12 +1,13 @@
 /**
- * Axon OS — Windows 10/11-style Taskbar
+ * Axon OS — Taskbar
  * dock.js
  *
- * Transforms the floating dock into a full-width taskbar at the bottom.
+ * A row of keys at the bottom of the screen: every app is a keycap, and the
+ * app in use has its key held down.
  * Shows:
  *   - Start button linking to StartMenuPopup
  *   - Search button linking to IntentBar
- *   - Center-aligned app icons row (pinned and running) with underline active indicator
+ *   - Center-aligned app icons row (pinned and running), with a light under running apps
  *   - Right-aligned tray with native clock/calendar and Quick Settings (status menu)
  *   - Struts registration to prevent windows overlapping it
  *
@@ -31,15 +32,19 @@ import {
     MOTION,
     PRESS_SCALE,
     _t,
+    keyGroup,
     motionDuration,
     taskbarApps,
     taskbarGeometry,
     tooltipDelay,
-    useMaterial,
 } from './ui-logic.js';
 
 // Animation length; 0 when the user turned animations off (reduced motion)
 const motion = ms => motionDuration(ms, St.Settings.get().enable_animations);
+
+// Add or remove a style class
+const setClass = (widget, name, on) =>
+    on ? widget.add_style_class_name(name) : widget.remove_style_class_name(name);
 
 // ─── D-Bus interfaces ─────────────────────────────────────────────────────────
 
@@ -77,8 +82,8 @@ const ContextProxy = Gio.DBusProxy.makeProxyWrapper(ContextInterface);
 // ─── Constants ─────────────────────────────────────────────────────────────────
 
 const TASKBAR_HEIGHT     = 48;   // px, the visible bar
-const TASKBAR_INSET      = 8;    // px it floats above and inside the screen edges
-const ICON_SIZE          = 32;   // px, app icons in the taskbar
+const TASKBAR_INSET      = 8;    // px a floating taskbar stays inside the screen edges
+const ICON_SIZE          = 22;   // px, the symbol printed on an app's key
 const SYMBOLIC_SIZE      = 20;   // px, the start and search glyphs
 const LAUNCH_LIFT        = 1.08; // launch feedback: a gentle lift, no bounce
 
@@ -110,7 +115,16 @@ class DockIcon extends St.Button {
         // Icon Image
         let iconWidget;
         if (this._app) {
-            iconWidget = this._app.create_icon_texture(ICON_SIZE);
+            // The stylesheet asks for the symbolic icon; apps without one keep
+            // their own colours on the key
+            const categories = this._app.get_app_info()?.get_categories();
+            iconWidget = new St.Bin({
+                style_class: `axon-key axon-key-${keyGroup(categories)}`,
+                x_align: Clutter.ActorAlign.CENTER,
+                y_align: Clutter.ActorAlign.CENTER,
+                child: this._app.create_icon_texture(ICON_SIZE),
+            });
+            this._key = iconWidget;
         } else if (opts.icon) {
             // Symbolic glyphs (start, search) sit at text size, not app-icon size
             iconWidget = new St.Icon({
@@ -163,6 +177,14 @@ class DockIcon extends St.Button {
 
     setRunning(running) {
         this._dot.visible = running;
+    }
+
+    /** Hold the key down while its app has the focus. */
+    setFocused(focused) {
+        if (!this._key)
+            return;
+        setClass(this._key, 'axon-key-pressed', focused);
+        setClass(this._dot, 'axon-dock-dot-active', focused);
     }
 
     bounce() {
@@ -374,11 +396,10 @@ export default class DockManager {
             this._spaceStrip = null;
         }
 
-        for (const [settings, id] of this._materialIds ?? [])
+        for (const [settings, id] of this._lookIds ?? [])
             settings.disconnect(id);
-        this._materialIds = null;
+        this._lookIds = null;
         this._settings = null;
-        this._a11ySettings = null;
         this._bar = null;
 
         if (this._actor) {
@@ -523,28 +544,21 @@ export default class DockManager {
             trackFullscreen: true,
         });
 
-        // Translucent material unless Reduce Transparency or High Contrast is on
         this._settings = this._extension.getSettings();
-        this._a11ySettings = new Gio.Settings({schema_id: 'org.gnome.desktop.a11y.interface'});
-        this._materialIds = [
-            [this._settings, this._settings.connect('changed::reduce-transparency', () => this._updateMaterial())],
-            [this._a11ySettings, this._a11ySettings.connect('changed::high-contrast', () => this._updateMaterial())],
-        ];
-        this._updateMaterial();
-
-        this._reposition();
+        this._lookIds = ['key-shape', 'taskbar-style'].map(key =>
+            [this._settings, this._settings.connect(`changed::${key}`, () => this._updateLook())]);
+        this._updateLook();
     }
 
-    _updateMaterial() {
-        if (!this._bar)
-            return;
-        const material = useMaterial(
-            this._settings.get_boolean('reduce-transparency'),
-            this._a11ySettings.get_boolean('high-contrast'));
-        if (material)
-            this._bar.remove_style_class_name('axon-taskbar-solid');
-        else
-            this._bar.add_style_class_name('axon-taskbar-solid');
+    // Key shape and taskbar style, both chosen in Axon Preferences
+    _updateLook() {
+        if (!this._bar) return;
+        const shape = this._settings.get_string('key-shape');
+        for (const name of ['low', 'round', 'block'])
+            setClass(this._bar, `axon-keys-${name}`, shape === name);
+        this._floating = this._settings.get_string('taskbar-style') === 'floating';
+        setClass(this._bar, 'axon-taskbar-floating', this._floating);
+        this._reposition();
     }
 
     _populate() {
@@ -559,6 +573,14 @@ export default class DockManager {
         const byId = new Map([...pinned, ...running].map(app => [app.get_id(), app]));
         for (const entry of taskbarApps(pinned.map(app => app.get_id()), running.map(app => app.get_id())))
             this._addApp(byId.get(entry.id), entry.running);
+        this._updateFocus();
+    }
+
+    // Holds down the key of the app in use
+    _updateFocus() {
+        const focused = Shell.WindowTracker.get_default().focus_app;
+        for (const [app, icon] of this._iconMap)
+            icon.setFocused(app === focused);
     }
 
     // The live-session installer only shows when it is pinned
@@ -584,6 +606,7 @@ export default class DockManager {
         dockIcon.setRunning(running);
         this._iconRow.add_child(dockIcon);
         this._iconMap.set(app, dockIcon);
+        dockIcon.setFocused(app === Shell.WindowTracker.get_default().focus_app);
     }
 
     _removeApp(app) {
@@ -642,6 +665,9 @@ export default class DockManager {
 
         this._favoritesChangedId = AppFavorites.getAppFavorites().connect(
             'changed', () => this._populate());
+
+        this._focusChangedId = Shell.WindowTracker.get_default().connect(
+            'notify::focus-app', () => this._updateFocus());
     }
 
     _disconnectSignals() {
@@ -656,6 +682,10 @@ export default class DockManager {
         if (this._favoritesChangedId) {
             AppFavorites.getAppFavorites().disconnect(this._favoritesChangedId);
             this._favoritesChangedId = null;
+        }
+        if (this._focusChangedId) {
+            Shell.WindowTracker.get_default().disconnect(this._focusChangedId);
+            this._focusChangedId = null;
         }
     }
 
@@ -695,7 +725,7 @@ export default class DockManager {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor) return;
 
-        const geo = taskbarGeometry(monitor, TASKBAR_HEIGHT, TASKBAR_INSET);
+        const geo = taskbarGeometry(monitor, TASKBAR_HEIGHT, this._floating ? TASKBAR_INSET : 0);
         this._actor.set_position(geo.x, geo.y);
         this._actor.set_size(geo.width, geo.height);
         this._actor.set_style(`padding: 0 ${geo.inset}px ${geo.inset}px ${geo.inset}px;`);
@@ -860,7 +890,7 @@ export default class DockManager {
                         actions.slice(0, 3).forEach(act => {
                             const btn = new St.Button({
                                 style_class: 'axon-dock-menu-item',
-                                label: '⬡ ' + act,
+                                label: act,
                                 x_align: Clutter.ActorAlign.START,
                                 reactive: true,
                                 can_focus: true,

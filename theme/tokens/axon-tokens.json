@@ -1,5 +1,5 @@
 {
-  "$comment": "Axon OS design tokens: the single source for colours, spacing, radii, type, shadows, focus ring and motion. Edit this file, then run: python3 scripts/gen_tokens.py Font sizes are in pt so they follow GNOME's Large Text setting (px does not); at 96 dpi 1pt is 1.33px. Greys are true neutrals; the one accent (blue) is for focus, selection, the main action and AI data only. 'material' is the translucent Shell layer (dock, top bar, menus); apps stay opaque.",
+  "$comment": "Axon OS design tokens: the single source for colours, spacing, radii, type, shadows, focus ring and motion. Edit this file, then run: python3 scripts/gen_tokens.py Font sizes are in pt so they follow GNOME's Large Text setting (px does not); at 96 dpi 1pt is 1.33px. Dark and light colours come from the keycap sets below: scripts/gen_tokens.py works out every surface, text and taskbar colour from a set's five colours. 'variants' holds only what no set changes, plus the whole high-contrast palette.",
   "font": {
     "family": "\"Inter\", \"Cantarell\", \"Ubuntu\", system-ui, sans-serif",
     "mono": "\"JetBrains Mono\", \"Ubuntu Mono\", \"DejaVu Sans Mono\", monospace"
@@ -57,55 +57,15 @@
   },
   "variants": {
     "dark": {
-      "bg": "#161616",
-      "surface": "#1e1e1e",
-      "surface_raised": "#282828",
-      "popup": "rgba(36, 36, 36, 0.98)",
-      "material": "rgba(30, 30, 30, 0.86)",
-      "material_edge": "rgba(255, 255, 255, 0.12)",
-      "fg": "#f2f2f2",
-      "fg_secondary": "#b4b4b4",
-      "fg_muted": "#9a9a9a",
-      "border": "rgba(255, 255, 255, 0.08)",
-      "border_strong": "rgba(255, 255, 255, 0.16)",
-      "hover": "rgba(255, 255, 255, 0.06)",
-      "active": "rgba(255, 255, 255, 0.10)",
-      "accent": "#2b6fde",
-      "accent_hover": "#245fc2",
-      "accent_fg": "#ffffff",
-      "accent_text": "#7db3ff",
-      "accent_subtle": "rgba(43, 111, 222, 0.20)",
       "success": "#4cc488",
       "warning": "#e8b54a",
       "error": "#f4808a",
-      "info": "#7db3ff",
-      "focus_ring": "#5c9dff",
       "shadow": "0 8px 24px rgba(0, 0, 0, 0.40)"
     },
     "light": {
-      "bg": "#f6f6f6",
-      "surface": "#ffffff",
-      "surface_raised": "#efefef",
-      "popup": "rgba(255, 255, 255, 0.99)",
-      "material": "rgba(246, 246, 246, 0.88)",
-      "material_edge": "rgba(255, 255, 255, 0.60)",
-      "fg": "#161616",
-      "fg_secondary": "#555555",
-      "fg_muted": "#666666",
-      "border": "rgba(0, 0, 0, 0.09)",
-      "border_strong": "rgba(0, 0, 0, 0.18)",
-      "hover": "rgba(0, 0, 0, 0.045)",
-      "active": "rgba(0, 0, 0, 0.08)",
-      "accent": "#1d64d8",
-      "accent_hover": "#1854b8",
-      "accent_fg": "#ffffff",
-      "accent_text": "#1858c2",
-      "accent_subtle": "rgba(29, 100, 216, 0.10)",
       "success": "#1b7445",
       "warning": "#8a5800",
       "error": "#c0232a",
-      "info": "#1858c2",
-      "focus_ring": "#1d64d8",
       "shadow": "0 8px 24px rgba(0, 0, 0, 0.14)"
     },
     "high-contrast": {
@@ -132,166 +92,113 @@
       "error": "#fca5a5",
       "info": "#93c5fd",
       "focus_ring": "#ffffff",
-      "shadow": "none"
+      "shadow": "none",
+      "bar": "#000000",
+      "bar_fg": "#ffffff",
+      "bar_muted": "#dcdcdc",
+      "bar_hover": "rgba(255, 255, 255, 0.20)",
+      "bar_active": "rgba(255, 255, 255, 0.30)",
+      "bar_accent": "#b8d9ff",
+      "bar_edge": "#ffffff",
+      "key_base": "#000000",
+      "key_base_fg": "#ffffff",
+      "key_base_edge": "#ffffff",
+      "key_mod": "#000000",
+      "key_mod_fg": "#ffffff",
+      "key_mod_edge": "#ffffff",
+      "key_accent": "#8cc2ff",
+      "key_accent_fg": "#000000",
+      "key_accent_edge": "#ffffff",
+      "key_extra": "#000000",
+      "key_extra_fg": "#ffffff",
+      "key_extra_edge": "#ffffff"
     }
   },
-  "accents": {
-    "$comment": "User-chosen accent colours (Axon Preferences > Appearance). 'blue' is the default and equals the accent keys in 'variants'. gen_tokens.py writes one GTK and one Shell override per accent and variant.",
-    "blue": {
-      "dark": {
-        "accent": "#2b6fde",
-        "accent_hover": "#245fc2",
-        "accent_fg": "#ffffff",
-        "accent_text": "#7db3ff",
-        "accent_subtle": "rgba(43, 111, 222, 0.20)",
-        "focus_ring": "#5c9dff"
-      },
-      "light": {
-        "accent": "#1d64d8",
-        "accent_hover": "#1854b8",
-        "accent_fg": "#ffffff",
-        "accent_text": "#1858c2",
-        "accent_subtle": "rgba(29, 100, 216, 0.10)",
-        "focus_ring": "#1d64d8"
-      },
-      "high-contrast": {
-        "accent": "#8cc2ff",
-        "accent_hover": "#b8d9ff",
-        "accent_fg": "#000000",
-        "accent_text": "#b8d9ff",
-        "accent_subtle": "rgba(140, 194, 255, 0.28)",
-        "focus_ring": "#ffffff"
-      }
+  "keycaps": {
+    "$comment": "Keycap sets (Axon Preferences > Appearance); 'classic' is the default. base: letter keys and light surfaces. mod: modifier keys, dark surfaces and the taskbar. accent: the one bright key. extra: the second colour. desk: wallpaper.",
+    "classic": {
+      "base": "#EDE6D6",
+      "mod": "#3A3F4A",
+      "accent": "#C9452A",
+      "extra": "#2F7F86",
+      "desk": "#9DB0AD"
     },
-    "teal": {
-      "dark": {
-        "accent": "#1d7c79",
-        "accent_hover": "#186765",
-        "accent_fg": "#ffffff",
-        "accent_text": "#6dc5c2",
-        "accent_subtle": "rgba(29, 124, 121, 0.20)",
-        "focus_ring": "#6dc5c2"
-      },
-      "light": {
-        "accent": "#1d7c79",
-        "accent_hover": "#186765",
-        "accent_fg": "#ffffff",
-        "accent_text": "#1b7471",
-        "accent_subtle": "rgba(29, 124, 121, 0.10)",
-        "focus_ring": "#1d7c79"
-      },
-      "high-contrast": {
-        "accent": "#8dd8d6",
-        "accent_hover": "#8dd8d6",
-        "accent_fg": "#000000",
-        "accent_text": "#8dd8d6",
-        "accent_subtle": "rgba(29, 124, 121, 0.28)",
-        "focus_ring": "#ffffff"
-      }
+    "harbour": {
+      "base": "#E4E9EF",
+      "mod": "#22304F",
+      "accent": "#F2C14E",
+      "extra": "#4A6CAB",
+      "desk": "#3F5878"
     },
-    "green": {
-      "dark": {
-        "accent": "#2a7e49",
-        "accent_hover": "#246b3e",
-        "accent_fg": "#ffffff",
-        "accent_text": "#75bd8f",
-        "accent_subtle": "rgba(42, 126, 73, 0.20)",
-        "focus_ring": "#75bd8f"
-      },
-      "light": {
-        "accent": "#2a7e49",
-        "accent_hover": "#246b3e",
-        "accent_fg": "#ffffff",
-        "accent_text": "#267342",
-        "accent_subtle": "rgba(42, 126, 73, 0.10)",
-        "focus_ring": "#2a7e49"
-      },
-      "high-contrast": {
-        "accent": "#94d1aa",
-        "accent_hover": "#94d1aa",
-        "accent_fg": "#000000",
-        "accent_text": "#94d1aa",
-        "accent_subtle": "rgba(42, 126, 73, 0.28)",
-        "focus_ring": "#ffffff"
-      }
+    "blossom": {
+      "base": "#F7E4E8",
+      "mod": "#7D4A5C",
+      "accent": "#C2476B",
+      "extra": "#C3A5D6",
+      "desk": "#E3B7C1"
     },
-    "orange": {
-      "dark": {
-        "accent": "#b35914",
-        "accent_hover": "#9c4d11",
-        "accent_fg": "#ffffff",
-        "accent_text": "#d29160",
-        "accent_subtle": "rgba(179, 89, 20, 0.20)",
-        "focus_ring": "#d29160"
-      },
-      "light": {
-        "accent": "#b35914",
-        "accent_hover": "#9c4d11",
-        "accent_fg": "#ffffff",
-        "accent_text": "#a15012",
-        "accent_subtle": "rgba(179, 89, 20, 0.10)",
-        "focus_ring": "#b35914"
-      },
-      "high-contrast": {
-        "accent": "#e3ac82",
-        "accent_hover": "#e3ac82",
-        "accent_fg": "#000000",
-        "accent_text": "#e3ac82",
-        "accent_subtle": "rgba(179, 89, 20, 0.28)",
-        "focus_ring": "#ffffff"
-      }
+    "matcha": {
+      "base": "#EFF1E0",
+      "mod": "#46583A",
+      "accent": "#A9C25D",
+      "extra": "#B65F2A",
+      "desk": "#A9B892"
     },
-    "pink": {
-      "dark": {
-        "accent": "#ca2f7d",
-        "accent_hover": "#b62b70",
-        "accent_fg": "#ffffff",
-        "accent_text": "#cb7ba3",
-        "accent_subtle": "rgba(202, 47, 125, 0.20)",
-        "focus_ring": "#cb7ba3"
-      },
-      "light": {
-        "accent": "#ca2f7d",
-        "accent_hover": "#b62b70",
-        "accent_fg": "#ffffff",
-        "accent_text": "#ba2c73",
-        "accent_subtle": "rgba(202, 47, 125, 0.10)",
-        "focus_ring": "#ca2f7d"
-      },
-      "high-contrast": {
-        "accent": "#db94b8",
-        "accent_hover": "#db94b8",
-        "accent_fg": "#000000",
-        "accent_text": "#db94b8",
-        "accent_subtle": "rgba(202, 47, 125, 0.28)",
-        "focus_ring": "#ffffff"
-      }
+    "espresso": {
+      "base": "#EBE0D0",
+      "mod": "#4A3428",
+      "accent": "#D79A55",
+      "extra": "#5E7C74",
+      "desk": "#6B5445"
     },
-    "graphite": {
-      "dark": {
-        "accent": "#6a717c",
-        "accent_hover": "#5e656e",
-        "accent_fg": "#ffffff",
-        "accent_text": "#93989f",
-        "accent_subtle": "rgba(106, 113, 124, 0.20)",
-        "focus_ring": "#93989f"
-      },
-      "light": {
-        "accent": "#6a717c",
-        "accent_hover": "#5e656e",
-        "accent_fg": "#ffffff",
-        "accent_text": "#606771",
-        "accent_subtle": "rgba(106, 113, 124, 0.10)",
-        "focus_ring": "#6a717c"
-      },
-      "high-contrast": {
-        "accent": "#aeb2b7",
-        "accent_hover": "#aeb2b7",
-        "accent_fg": "#000000",
-        "accent_text": "#aeb2b7",
-        "accent_subtle": "rgba(106, 113, 124, 0.28)",
-        "focus_ring": "#ffffff"
-      }
+    "polar": {
+      "base": "#F3F5F7",
+      "mod": "#5A6875",
+      "accent": "#1F6FB2",
+      "extra": "#E8796C",
+      "desk": "#B9C8D4"
+    },
+    "grape": {
+      "base": "#E9E3F5",
+      "mod": "#3D2F5E",
+      "accent": "#F2A154",
+      "extra": "#7652C4",
+      "desk": "#54457C"
+    },
+    "sunset": {
+      "base": "#FBE3CB",
+      "mod": "#5A3A5E",
+      "accent": "#F08A52",
+      "extra": "#E3B23C",
+      "desk": "#7A4668"
+    },
+    "mono": {
+      "base": "#EFEFEC",
+      "mod": "#2E2E2E",
+      "accent": "#FFD400",
+      "extra": "#8E8E8E",
+      "desk": "#C4C4C0"
+    },
+    "arcade": {
+      "base": "#34363E",
+      "mod": "#1F2025",
+      "accent": "#7FD1AE",
+      "extra": "#F283AA",
+      "desk": "#2B2D35"
+    },
+    "phosphor": {
+      "base": "#2B3A32",
+      "mod": "#18211C",
+      "accent": "#6BE38C",
+      "extra": "#E3C14A",
+      "desk": "#1F2B25"
+    },
+    "lava": {
+      "base": "#3B3231",
+      "mod": "#221C1C",
+      "accent": "#FF8A5C",
+      "extra": "#F2C14E",
+      "desk": "#4A2C2A"
     }
   }
 }

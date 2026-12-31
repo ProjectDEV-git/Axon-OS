@@ -12,7 +12,7 @@ os.makedirs(THEME_DIR, exist_ok=True)
 os.makedirs(ICONS_DIR, exist_ok=True)
 
 
-# 1. Generate selection box (24x24 px, rounded corners, electric blue border)
+# 1. Generate selection box (24x24 px, rounded corners, accent border)
 def draw_rounded_rect(draw, x0, y0, x1, y1, r, fill, outline, width=1):
     # draw corners
     draw.ellipse([x0, y0, x0 + 2 * r, y0 + 2 * r], fill=fill, outline=outline, width=width)
@@ -36,8 +36,8 @@ canvas = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
 draw = ImageDraw.Draw(canvas)
 
 # Fill: dark grey (38, 38, 38, 255)
-# Border: electric blue (59, 130, 246, 255)
-draw_rounded_rect(draw, 0, 0, 23, 23, 5, (40, 40, 40, 255), (43, 111, 222, 255), width=1)
+# Border: the Classic accent, #C9452A
+draw_rounded_rect(draw, 0, 0, 23, 23, 5, (56, 58, 64, 255), (201, 69, 42, 255), width=1)
 
 # Slice selection box into 9-slice images (8x8 px each)
 slices = {
@@ -111,11 +111,11 @@ img_power.save(os.path.join(ICONS_DIR, "power.png"))
 print("Menu icons generated.")
 
 # 3. Write theme.txt file
-theme_txt_content = """# Axon OS Zorin-Style GRUB Theme
+theme_txt_content = """# Axon OS GRUB theme
 title-text: ""
 # No desktop-image or terminal-box: GRUB resolves an empty value to the theme
 # directory itself and fails with "bitmap file ... is of unsupported format".
-desktop-color: "#161616"
+desktop-color: "#24262D"
 terminal-font: "Sans 12"
 
 + boot_menu {
@@ -125,7 +125,7 @@ terminal-font: "Sans 12"
   height = 50%
   item_font = "DejaVu Sans Regular 14"
   selected_item_font = "DejaVu Sans Bold 14"
-  item_color = "#b4b4b4"
+  item_color = "#C0BFBD"
   selected_item_color = "#ffffff"
   item_height = 44
   item_padding = 8
@@ -141,7 +141,7 @@ terminal-font: "Sans 12"
   top = 90%
   width = 60%
   align = "center"
-  color = "#9a9a9a"
+  color = "#A7A7A6"
   font = "DejaVu Sans Regular 11"
   text = "[Enter] Boot   [E] Edit   [C] Command Line"
 }

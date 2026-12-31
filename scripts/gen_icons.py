@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Generate the Axon app icons from one specification.
 
-Every icon shares one grid (128 units), one tile (a superellipse with
-continuous corners, 104 units wide, drawn at the same keyline), one stroke
-weight and a single symbol. Each also gets a filled 16-unit symbolic
-version, which GTK recolours to the text colour.
+Every icon is a flat two-tone keycap on a 128-unit grid with one filled
+symbol printed on it. The key colours come from the Classic keycap set in
+theme/tokens/axon-tokens.json. The same symbol, alone on a 16-unit grid, is
+the symbolic version, which GTK and the taskbar recolour.
 
 Outputs:
   theme/axon-icons/scalable/apps/<name>.svg
@@ -23,46 +23,21 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import gen_tokens
+
 THEME = ROOT / "theme" / "axon-icons"
 COLOUR_DIR = THEME / "scalable" / "apps"
 SYMBOLIC_DIR = THEME / "symbolic" / "apps"
 
-# Tile keyline on the 128 grid; the space below is left for the shadow.
-TILE_X, TILE_Y, TILE = 12.0, 8.0, 104.0
-CX, CY = 64.0, 60.0
-STROKE = 7
 SYMBOLIC_FILL = "#2e3436"
-
-BLUE = "#1d64d8"
-BLUE_LIGHT = "#7db3ff"
-WHITE = "#ffffff"
 
 
 def _n(v: float) -> str:
     """Compact number: at most two decimals, no trailing zeros."""
     s = f"{v:.2f}".rstrip("0").rstrip(".")
     return "0" if s == "-0" else s
-
-
-def _pts(points: list[tuple[float, float]]) -> str:
-    return " ".join(f"{_n(x)},{_n(y)}" for x, y in points)
-
-
-def superellipse(x: float, y: float, size: float, n: float = 5.0, steps: int = 96) -> str:
-    """Closed path of a superellipse: continuous corners, no visible tangent break."""
-    a = size / 2
-    cx, cy = x + a, y + a
-    pts = []
-    for i in range(steps):
-        t = 2 * math.pi * i / steps
-        c, s = math.cos(t), math.sin(t)
-        pts.append(
-            (
-                cx + a * math.copysign(abs(c) ** (2 / n), c),
-                cy + a * math.copysign(abs(s) ** (2 / n), s),
-            )
-        )
-    return "M" + " L".join(f"{_n(px)},{_n(py)}" for px, py in pts) + " Z"
 
 
 def hexagon(cx: float, cy: float, r: float) -> list[tuple[float, float]]:
@@ -154,23 +129,6 @@ def arrowhead(cx: float, cy: float, r: float, a: float, size: float) -> list[tup
     ]
 
 
-def gear(cx: float, cy: float, r_out: float, r_in: float, teeth: int) -> list[tuple[float, float]]:
-    pts = []
-    step = 360 / teeth
-    for k in range(teeth):
-        a = k * step
-        for da, r in (
-            (-step * 0.32, r_in),
-            (-step * 0.18, r_out),
-            (step * 0.18, r_out),
-            (step * 0.32, r_in),
-        ):
-            pts.append(
-                (cx + r * math.cos(math.radians(a + da)), cy + r * math.sin(math.radians(a + da)))
-            )
-    return pts
-
-
 def circle_path(cx: float, cy: float, r: float, reverse: bool = False) -> str:
     sweep = 0 if reverse else 1
     return (
@@ -178,121 +136,6 @@ def circle_path(cx: float, cy: float, r: float, reverse: bool = False) -> str:
         f"A{_n(r)},{_n(r)} 0 1 {sweep} {_n(cx - r)},{_n(cy)} Z"
     )
 
-
-def bubble(x: float, y: float, w: float, h: float, r: float, tail: float) -> str:
-    """Speech bubble path with a tail at the lower left."""
-    t0 = x + r + tail * 0.9
-    return (
-        f"M{_n(x + r)},{_n(y)} H{_n(x + w - r)} A{_n(r)},{_n(r)} 0 0 1 {_n(x + w)},{_n(y + r)} "
-        f"V{_n(y + h - r)} A{_n(r)},{_n(r)} 0 0 1 {_n(x + w - r)},{_n(y + h)} H{_n(t0)} "
-        f"L{_n(x + r)},{_n(y + h + tail)} V{_n(y + h)} "
-        f"A{_n(r)},{_n(r)} 0 0 1 {_n(x)},{_n(y + h - r)} V{_n(y + r)} "
-        f"A{_n(r)},{_n(r)} 0 0 1 {_n(x + r)},{_n(y)} Z"
-    )
-
-
-# ── Colour icons ────────────────────────────────────────────────────────────
-
-
-def _stroke(colour: str, width: float = STROKE) -> str:
-    return (
-        f'fill="none" stroke="{colour}" stroke-width="{_n(width)}" '
-        'stroke-linecap="round" stroke-linejoin="round"'
-    )
-
-
-def glyph_mark(colour_line: str, colour_dot: str) -> str:
-    return (
-        f'<path d="{poly_path(hexagon(CX, CY, 30))}" {_stroke(colour_line)}/>'
-        f'<circle cx="{_n(CX)}" cy="{_n(CY)}" r="8.5" fill="{colour_dot}"/>'
-    )
-
-
-GLYPHS = {
-    "axon-os": glyph_mark(BLUE_LIGHT, WHITE),
-    "axon-welcome": glyph_mark(BLUE, BLUE),
-    "axon-ai-panel": (
-        f'<path d="{bubble(34, 33, 60, 46, 14, 12)}" {_stroke(WHITE)}/>'
-        f'<path d="{poly_path(hexagon(64, 56, 9))}" fill="{WHITE}"/>'
-    ),
-    "axon-intent-bar": (
-        f'<rect x="26" y="43" width="76" height="34" rx="17" {_stroke(WHITE, 6)}/>'
-        f'<circle cx="45" cy="58.5" r="6.5" {_stroke(WHITE, 5)}/>'
-        f'<line x1="50" y1="63.5" x2="54" y2="67.5" {_stroke(WHITE, 5)}/>'
-        f'<line x1="66" y1="52" x2="66" y2="68" {_stroke(BLUE_LIGHT, 5)}/>'
-    ),
-    "axon-files": (
-        '<path d="M30,40 A6,6 0 0 1 36,34 H52 L60,42 H92 A6,6 0 0 1 98,48 V80 '
-        'A6,6 0 0 1 92,86 H36 A6,6 0 0 1 30,80 Z" fill="#ffffff" fill-opacity=".62"/>'
-        '<rect x="30" y="50" width="68" height="36" rx="6" fill="#ffffff"/>'
-    ),
-    "axon-terminal": (
-        f'<polyline points="{_pts([(40, 44), (56, 60), (40, 76)])}" {_stroke(WHITE, 8)}/>'
-        f'<line x1="63" y1="78" x2="87" y2="78" {_stroke("#9a9a9a", 8)}/>'
-    ),
-    "axon-settings": (
-        f'<path d="{poly_path(gear(CX, CY, 31, 23.5, 8))} {circle_path(CX, CY, 9.5, True)}" '
-        'fill="#3a3d42" fill-rule="evenodd"/>'
-    ),
-    "axon-installer": (
-        f'<path d="M34,64 V76 A8,8 0 0 0 42,84 H86 A8,8 0 0 0 94,76 V64" {_stroke(WHITE)}/>'
-        f'<line x1="64" y1="32" x2="64" y2="64" {_stroke(BLUE_LIGHT)}/>'
-        f'<polyline points="{_pts([(52, 53), (64, 65), (76, 53)])}" {_stroke(BLUE_LIGHT)}/>'
-    ),
-    "axon-updater": (
-        f'<path d="M{_n(CX + 24 * math.cos(math.radians(200)))},{_n(CY + 24 * math.sin(math.radians(200)))} '
-        f'A24,24 0 0 1 {_n(CX + 24 * math.cos(math.radians(325)))},{_n(CY + 24 * math.sin(math.radians(325)))}" '
-        f"{_stroke(WHITE)}/>"
-        f'<path d="M{_n(CX + 24 * math.cos(math.radians(20)))},{_n(CY + 24 * math.sin(math.radians(20)))} '
-        f'A24,24 0 0 1 {_n(CX + 24 * math.cos(math.radians(145)))},{_n(CY + 24 * math.sin(math.radians(145)))}" '
-        f"{_stroke(WHITE)}/>"
-        f'<path d="{poly_path(arrowhead(CX, CY, 24, 330, 9))}" fill="{WHITE}" stroke="{WHITE}" '
-        'stroke-width="2" stroke-linejoin="round"/>'
-        f'<path d="{poly_path(arrowhead(CX, CY, 24, 150, 9))}" fill="{WHITE}" stroke="{WHITE}" '
-        'stroke-width="2" stroke-linejoin="round"/>'
-    ),
-    "axon-windows-app": (
-        f'<rect x="28" y="32" width="72" height="56" rx="9" {_stroke(WHITE, 6)}/>'
-        f'<line x1="31" y1="46" x2="97" y2="46" {_stroke(WHITE, 5)}/>'
-        f'<path d="M57,56 L57,78 L76,67 Z" fill="{WHITE}" stroke="{WHITE}" stroke-width="3" '
-        'stroke-linejoin="round"/>'
-    ),
-    "axon-game-center": (
-        f'<rect x="22" y="40" width="84" height="44" rx="22" {_stroke(WHITE, 6)}/>'
-        f'<rect x="38" y="57" width="20" height="6" rx="2" fill="{WHITE}"/>'
-        f'<rect x="45" y="50" width="6" height="20" rx="2" fill="{WHITE}"/>'
-        f'<circle cx="82" cy="54" r="4.5" fill="{BLUE_LIGHT}"/>'
-        f'<circle cx="92" cy="65" r="4.5" fill="{WHITE}"/>'
-    ),
-    "axon-shortcuts": (
-        f'<rect x="26" y="37" width="76" height="46" rx="10" {_stroke(WHITE, 6)}/>'
-        + "".join(
-            f'<rect x="{_n(37 + 11.5 * i)}" y="47" width="7" height="7" rx="2" fill="{WHITE}"/>'
-            for i in range(5)
-        )
-        + "".join(
-            f'<rect x="{_n(42.75 + 11.5 * i)}" y="57.5" width="7" height="7" rx="2" fill="{WHITE}"/>'
-            for i in range(4)
-        )
-        + f'<rect x="48" y="68" width="32" height="6" rx="3" fill="{BLUE_LIGHT}"/>'
-    ),
-}
-
-# (top, bottom) of each tile's vertical tone step, and whether the tile is light
-TILES = {
-    "axon-os": ("#333333", "#1c1c1c", False),
-    "axon-welcome": ("#ffffff", "#eceef1", True),
-    "axon-ai-panel": ("#3d84f0", "#1f5fd0", False),
-    "axon-intent-bar": ("#60646b", "#3f4248", False),
-    "axon-files": ("#f6c158", "#e49d1f", False),
-    "axon-terminal": ("#2c2c2c", "#121212", False),
-    "axon-settings": ("#eceef0", "#c8cbd0", True),
-    "axon-installer": ("#3a3a3a", "#222222", False),
-    "axon-updater": ("#43bf80", "#25915a", False),
-    "axon-windows-app": ("#687a8e", "#47566a", False),
-    "axon-shortcuts": ("#f2766f", "#d34d46", False),
-    "axon-game-center": ("#8d6bf2", "#5a3dcf", False),
-}
 
 TITLES = {
     "axon-os": "Axon OS",
@@ -307,108 +150,132 @@ TITLES = {
     "axon-windows-app": "Windows program",
     "axon-shortcuts": "Axon Shortcuts",
     "axon-game-center": "Game Center",
+    "axon-today": "Today",
 }
-
-
-def colour_svg(name: str) -> str:
-    top, bottom, light = TILES[name]
-    tile = superellipse(TILE_X, TILE_Y, TILE)
-    edge = (
-        '<path d="{d}" fill="none" stroke="#000000" stroke-opacity=".09" stroke-width="1"/>'
-        if light
-        else '<path d="{d}" fill="none" stroke="#ffffff" stroke-opacity=".10" stroke-width="1"/>'
-    ).format(d=tile)
-    return (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
-        f"<title>{TITLES[name]}</title>"
-        "<defs>"
-        '<linearGradient id="tone" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/>'
-        "</linearGradient>"
-        '<filter id="lift" x="-20%" y="-20%" width="140%" height="150%">'
-        '<feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-opacity=".22"/>'
-        '<feDropShadow dx="0" dy="6" stdDeviation="5" flood-opacity=".14"/>'
-        "</filter>"
-        "</defs>"
-        f'<path d="{tile}" fill="url(#tone)" filter="url(#lift)"/>'
-        f"{edge}{GLYPHS[name]}</svg>\n"
-    )
-
-
-# ── Symbolic icons (16 grid, filled shapes only so GTK can recolour them) ───
-
-
-def _sym(paths: list[str]) -> str:
-    body = "".join(f'<path d="{d}" fill="{SYMBOLIC_FILL}" fill-rule="evenodd"/>' for d in paths)
-    return (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
-        f"{body}</svg>\n"
-    )
 
 
 def _hex_ring(cx: float, cy: float, r_out: float, r_in: float) -> str:
     return poly_path(hexagon(cx, cy, r_out)) + " " + poly_path(hexagon(cx, cy, r_in)[::-1])
 
 
-SYMBOLIC = {
-    "axon-os": [_hex_ring(8, 8, 7.2, 5.0), circle_path(8, 8, 1.9)],
-    "axon-welcome": [_hex_ring(8, 8, 7.2, 5.0), circle_path(8, 8, 1.9)],
-    "axon-ai-panel": [
-        bubble(1, 1.5, 14, 10, 3, 3) + " " + rrect(2.6, 3.1, 10.8, 6.8, 1.6, reverse=True),
-        poly_path(hexagon(8, 6.5, 2.1)),
-    ],
-    "axon-intent-bar": [
-        rrect(0.5, 3.5, 15, 9, 4.5) + " " + rrect(2, 5, 12, 6, 3, reverse=True),
-        circle_path(5.3, 7.6, 1.9) + " " + circle_path(5.3, 7.6, 1.0, True),
-        poly_path(thick_polyline([(6.6, 8.9), (7.6, 9.9)], 1.1)),
-        rrect(9.6, 6, 1.4, 4, 0.5),
-    ],
-    "axon-files": [
-        "M1,4 A1.5,1.5 0 0 1 2.5,2.5 H6 L7.5,4 H13.5 A1.5,1.5 0 0 1 15,5.5 V12 "
-        "A1.5,1.5 0 0 1 13.5,13.5 H2.5 A1.5,1.5 0 0 1 1,12 Z"
-    ],
-    "axon-terminal": [
-        poly_path(thick_polyline([(2.5, 3.5), (6.5, 7.5), (2.5, 11.5)], 1.9)),
-        rrect(8, 11, 6, 1.9, 0.5),
-    ],
-    "axon-settings": [poly_path(gear(8, 8, 7.4, 5.6, 8)) + " " + circle_path(8, 8, 2.3, True)],
-    "axon-installer": [
-        "M1.5,9 H3.3 V12.2 H12.7 V9 H14.5 V12.5 A1.5,1.5 0 0 1 13,14 H3 A1.5,1.5 0 0 1 1.5,12.5 Z",
-        poly_path(thick_polyline([(8, 1.5), (8, 9.5)], 1.9)),
-        poly_path(thick_polyline([(4.8, 6.6), (8, 9.8), (11.2, 6.6)], 1.9)),
-    ],
-    "axon-updater": [
-        annular_sector(8, 8, 6.9, 5.1, 200, 318),
-        annular_sector(8, 8, 6.9, 5.1, 20, 138),
-        poly_path(arrowhead(8, 8, 6, 330, 2.9)),
-        poly_path(arrowhead(8, 8, 6, 150, 2.9)),
-    ],
-    "axon-windows-app": [
-        rrect(1, 2, 14, 12, 2) + " " + rrect(2.6, 5.4, 10.8, 7, 0.8, reverse=True),
-        "M6.5,6.8 L6.5,11.2 L10.3,9 Z",
-    ],
-    "axon-game-center": [
-        rrect(0.5, 3.5, 15, 9, 4.5) + " " + rrect(2, 5, 12, 6, 3, reverse=True),
-        rrect(3.4, 7.2, 3.6, 1.2, 0.4),
-        rrect(4.6, 6, 1.2, 3.6, 0.4),
-        circle_path(10.6, 6.9, 0.8),
-        circle_path(12.2, 8.7, 0.8),
-    ],
-    "axon-shortcuts": [
-        rrect(0.5, 3, 15, 10, 2.2) + " " + rrect(2, 4.5, 12, 7, 1.2, reverse=True),
-        *(rrect(3.2 + 2.6 * i, 5.6, 1.6, 1.6, 0.4) for i in range(4)),
-        rrect(5, 8.6, 6, 1.6, 0.6),
-    ],
+# (grid size, filled even-odd paths) for each symbol
+MARK = (16, [_hex_ring(8, 8, 7.6, 5.6), circle_path(8, 8, 2.1)])
+SYMBOLS: dict[str, tuple[int, list[str]]] = {
+    "axon-today": (
+        24,
+        [
+            "M3 4h3.5V2h3v2h5V2h3v2H21v4.5H3z M3 10.5h18V22H3z "
+            "M7.4 16.3l3.6 3.6 5.9-5.9-1.8-1.8-4.1 4.1-1.8-1.8z"
+        ],
+    ),
+    "axon-os": MARK,
+    "axon-welcome": MARK,
+    "axon-ai-panel": (24, ["M2 3h20v14H12l-5.5 5v-5H2z M6 7v2h12V7z M6 11v2h7v-2z"]),
+    "axon-intent-bar": (
+        16,
+        [
+            rrect(0.5, 3.5, 15, 9, 1.5) + " " + rrect(2, 5, 12, 6, 0.4, reverse=True),
+            circle_path(5.3, 7.6, 1.9) + " " + circle_path(5.3, 7.6, 0.9, True),
+            poly_path(thick_polyline([(6.6, 8.9), (7.6, 9.9)], 1.1)),
+            "M9.6 6h1.4v4H9.6z",
+        ],
+    ),
+    "axon-files": (24, ["M2 4h7.5l2.5 3H22v2.5H2z M2 11.5h20V20H2z"]),
+    "axon-terminal": (
+        24,
+        ["M3 6.5L5.5 4l8 8-8 8L3 17.5 8.5 12z M12.5 17H21v3.5h-8.5z"],
+    ),
+    "axon-settings": (
+        24,
+        [
+            "M2 5.5h9.5v3H2z M13 3h4v8h-4z M18.5 5.5H22v3h-3.5z "
+            "M2 15.5h3.5v3H2z M7 13h4v8H7z M12.5 15.5H22v3h-9.5z"
+        ],
+    ),
+    "axon-installer": (
+        16,
+        ["M7 1h2v5h3L8 10.4 4 6h3z M1.5 9h2v3.5h9V9h2v5.5h-13z"],
+    ),
+    "axon-updater": (
+        16,
+        [
+            annular_sector(8, 8, 6.9, 5.1, 200, 318),
+            annular_sector(8, 8, 6.9, 5.1, 20, 138),
+            poly_path(arrowhead(8, 8, 6, 330, 2.9)),
+            poly_path(arrowhead(8, 8, 6, 150, 2.9)),
+        ],
+    ),
+    "axon-windows-app": (16, ["M1 2h14v12H1z M2.6 5.4v7h10.8v-7z", "M6.5 6.6v4.6L10.5 8.9z"]),
+    "axon-game-center": (
+        24,
+        [
+            "M7 5h10c3 0 4.3 2 4.9 6l.8 5.3c.4 3.2-3 4.4-4.8 2L15.9 16H8.1l-2 2.3c-1.8 2.4-5.2 "
+            "1.2-4.8-2L2.1 11C2.7 7 4 5 7 5z M7 7.5v2H5v2h2v2h2v-2h2v-2H9v-2z "
+            "M16.7 7.4h2.2v2.2h-2.2z M14.2 10.6h2.2v2.2h-2.2z"
+        ],
+    ),
+    "axon-shortcuts": (
+        16,
+        [
+            rrect(0.5, 3, 15, 10, 1.5) + " " + rrect(2, 4.5, 12, 7, 0.4, reverse=True),
+            "M3.2 5.7h1.6v1.6H3.2z M5.8 5.7h1.6v1.6H5.8z M8.5 5.7h1.6v1.6H8.5z "
+            "M11.2 5.7h1.6v1.6h-1.6z M5 8.7h6v1.6H5z",
+        ],
+    ),
 }
 
-ICONS = tuple(TILES)
+# Key colour of each icon, matching keyGroup() in shell/axon-shell/ui-logic.js
+KEYS = {
+    "axon-os": "accent",
+    "axon-welcome": "base",
+    "axon-ai-panel": "base",
+    "axon-intent-bar": "base",
+    "axon-files": "base",
+    "axon-terminal": "mod",
+    "axon-settings": "mod",
+    "axon-installer": "mod",
+    "axon-updater": "mod",
+    "axon-windows-app": "base",
+    "axon-shortcuts": "base",
+    "axon-game-center": "extra",
+    "axon-today": "base",
+}
+
+ICONS = tuple(KEYS)
+PALETTE = gen_tokens.load_tokens()["variants"]["light"]
+
+
+def _paths(name: str, colour: str, scale: float) -> str:
+    grid, paths = SYMBOLS[name]
+    transform = "" if scale == grid else f' transform="scale({scale / grid:.4f})"'
+    return "".join(f'<path d="{d}" fill="{colour}" fill-rule="evenodd"{transform}/>' for d in paths)
+
+
+def colour_svg(name: str) -> str:
+    key = f"key_{KEYS[name]}"
+    face, ink, edge = (PALETTE[k] for k in (key, f"{key}_fg", f"{key}_edge"))
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
+        f"<title>{TITLES[name]}</title>"
+        f'<path d="{rrect(10, 8, 108, 112, 22)}" fill="{edge}"/>'
+        f'<path d="{rrect(17, 11, 94, 94, 16)}" fill="{face}"/>'
+        f'<g transform="translate(30 24)">{_paths(name, ink, 68)}</g></svg>\n'
+    )
+
+
+def symbolic_svg(name: str) -> str:
+    """Filled shapes only, so GTK can recolour them."""
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+        f"{_paths(name, SYMBOLIC_FILL, 16)}</svg>\n"
+    )
 
 
 def generate() -> dict[Path, str]:
     out: dict[Path, str] = {}
     for name in ICONS:
         out[COLOUR_DIR / f"{name}.svg"] = colour_svg(name)
-        out[SYMBOLIC_DIR / f"{name}-symbolic.svg"] = _sym(SYMBOLIC[name])
+        out[SYMBOLIC_DIR / f"{name}-symbolic.svg"] = symbolic_svg(name)
     return out
 
 

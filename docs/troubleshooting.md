@@ -271,7 +271,7 @@ tail -f ~/.ollama/logs/server.log
    ollama list
 
    # Pull missing model
-   ollama pull mistral:latest
+   ollama pull qwen3.5:4b
    ```
    If a tier names a model that isn't downloaded, Axon Brain falls back to
    the model chosen in the installer or another installed model, and logs
@@ -320,9 +320,9 @@ nvidia-smi --query-gpu=memory.used --format=csv
 **Solutions:**
 
 1. **Model doesn't fit in VRAM:**
-   - Use smaller model for speed tier: `ollama pull mistral:7b`
+   - Use smaller model for speed tier: `ollama pull qwen3.5:0.8b`
    - Or increase VRAM allocation if available
-   - Check model parameters: `ollama show mistral:latest`
+   - Check model parameters: `ollama show qwen3.5:4b`
 
 2. **CPU fallback (GPU not detected):**
    - See [GPU Not Detected](#gpu-not-detected) section

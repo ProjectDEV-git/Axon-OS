@@ -2,10 +2,13 @@
  *
  * Edit this file, not stylesheet*.css: scripts/gen_tokens.py fills the
  * {{...}} placeholders from theme/tokens/axon-tokens.json and writes the
- * dark and light stylesheets. Calm and native: neutral surfaces, one
- * translucent material for the floating taskbar (solid with Reduce
- * Transparency or High Contrast), shadows only on what floats, tighter
- * tracking on large type, and the accent only for focus, selection and AI. */
+ * dark and light stylesheets, plus one override per keycap set. The look is
+ * a mechanical keyboard: every app is a key with a visible front edge, the
+ * open app's key stays pressed, and the bar behind the keys is always dark,
+ * so anything on it uses the bar_* and key_* colours, not the window ones.
+ *
+ * St paints all four borders in one colour, so a key is one edge colour with
+ * a thicker bottom border. Never give a key's sides different colours. */
 
 /* ── Shared ─────────────────────────────────────────────────────────────── */
 
@@ -176,19 +179,19 @@
 }
 
 .axon-taskbar {
-    background-color: {{color.material}};
-    border: 1px solid {{color.border}};
-    border-top-color: {{color.material_edge}};
-    border-radius: {{radius.lg}};
-    box-shadow: {{shadow}};
+    background-color: {{color.bar}};
+    border: 0 solid {{color.bar_edge}};
+    border-top-width: 1px;
+    border-radius: 0;
     padding: 0 {{space.md}};
     spacing: 0;
 }
 
-/* Reduce Transparency / High Contrast: a solid, clearly edged surface */
-.axon-taskbar-solid {
-    background-color: {{color.surface}};
-    border: 1px solid {{color.border_strong}};
+/* Floating taskbar: the same bar, lifted off the screen edges */
+.axon-taskbar-floating {
+    border-width: 1px;
+    border-radius: {{radius.lg}};
+    box-shadow: {{shadow}};
 }
 
 .axon-taskbar-left {
@@ -206,17 +209,15 @@
 
 .axon-dock-icon {
     border-radius: {{radius.md}};
-    padding: {{space.xs}};
-    width: 40px;
+    width: 38px;
     height: 40px;
     transition-duration: {{duration.fast}};
     background-color: transparent;
-    border: 1px solid transparent;
-    margin: {{space.xs}} 0;
+    border: {{focus.width}} solid transparent;
 }
 
 .axon-dock-icon:hover {
-    background-color: {{color.hover}};
+    background-color: {{color.bar_hover}};
 }
 
 .axon-dock-icon:focus {
@@ -224,16 +225,81 @@
 }
 
 .axon-taskbar-icon-svg {
-    color: {{color.fg_secondary}};
+    color: {{color.bar_fg}};
 }
 
-/* Running-app marker: a small neutral dot (status, not decoration) */
+/* An app's key: 34px square, 5px of which is the front edge */
+.axon-key {
+    width: 32px;
+    height: 28px;
+    border-width: 1px;
+    border-bottom-width: 5px;
+    border-style: solid;
+    border-radius: 8px;
+    -st-icon-style: symbolic;
+}
+
+.axon-key-base {
+    background-color: {{color.key_base}};
+    border-color: {{color.key_base_edge}};
+    color: {{color.key_base_fg}};
+}
+
+.axon-key-mod {
+    background-color: {{color.key_mod}};
+    border-color: {{color.key_mod_edge}};
+    color: {{color.key_mod_fg}};
+}
+
+.axon-key-accent {
+    background-color: {{color.key_accent}};
+    border-color: {{color.key_accent_edge}};
+    color: {{color.key_accent_fg}};
+}
+
+.axon-key-extra {
+    background-color: {{color.key_extra}};
+    border-color: {{color.key_extra_edge}};
+    color: {{color.key_extra_fg}};
+}
+
+/* The app in use: its key is held down, so the front edge disappears */
+.axon-key-pressed {
+    margin-top: 4px;
+    border-bottom-width: 1px;
+}
+
+.axon-keys-low .axon-key {
+    height: 30px;
+    border-bottom-width: 3px;
+    border-radius: 6px;
+}
+
+.axon-keys-low .axon-key-pressed {
+    margin-top: 2px;
+    border-bottom-width: 1px;
+}
+
+.axon-keys-round .axon-key {
+    border-radius: 17px;
+}
+
+.axon-keys-block .axon-key {
+    border-radius: 3px;
+}
+
+/* Running apps have a small light under the key; the app in use a wide one */
 .axon-dock-dot {
-    background-color: {{color.fg_secondary}};
+    background-color: {{color.bar_muted}};
     border-radius: {{radius.pill}};
     width: 4px;
-    height: 4px;
-    margin: {{space.xxs}} auto 0 auto;
+    height: 3px;
+    margin-top: {{space.xxs}};
+}
+
+.axon-dock-dot-active {
+    background-color: {{color.bar_accent}};
+    width: 16px;
 }
 
 .axon-dock-separator {
@@ -246,7 +312,7 @@
 /* GNOME's own date menu and Quick Settings, adopted into the taskbar. Their
  * usual styles hang off #panel, which they are no longer inside. */
 .axon-taskbar .panel-button {
-    color: {{color.fg}};
+    color: {{color.bar_fg}};
     font-family: {{font.family}};
     font-size: {{font_size.sm}};
     font-weight: {{font_weight.medium}};
@@ -258,12 +324,12 @@
 }
 
 .axon-taskbar .panel-button:hover {
-    background-color: {{color.hover}};
+    background-color: {{color.bar_hover}};
 }
 
 .axon-taskbar .panel-button:active,
 .axon-taskbar .panel-button:checked {
-    background-color: {{color.active}};
+    background-color: {{color.bar_active}};
 }
 
 .axon-taskbar .panel-button:focus {
@@ -297,11 +363,11 @@
     margin-left: {{space.sm}};
     border-radius: {{radius.sm}};
     background-color: transparent;
-    border-left: 1px solid {{color.border}};
+    border-left: 1px solid {{color.bar_active}};
 }
 
 .axon-taskbar-showdesktop:hover {
-    background-color: {{color.hover}};
+    background-color: {{color.bar_hover}};
 }
 
 /* AI status in the taskbar: a word and a dot, never colour alone */
@@ -311,10 +377,15 @@
 }
 
 .axon-ai-indicator-icon {
-    color: {{color.accent_text}};
+    color: {{color.bar_accent}};
     font-family: {{font.family}};
     font-size: {{font_size.sm}};
     font-weight: {{font_weight.semibold}};
+}
+
+.axon-ai-indicator-mark {
+    color: {{color.bar_accent}};
+    icon-size: 14px;
 }
 
 .axon-ai-indicator-dot {
@@ -538,29 +609,30 @@
     padding: {{space.xxs}} {{space.sm}};
     border-radius: {{radius.sm}};
     border: 1px solid transparent;
-    color: {{color.fg_secondary}};
+    color: {{color.bar_fg}};
     font-family: {{font.family}};
     font-size: {{font_size.sm}};
 }
 
 .axon-space-chip:hover {
-    background-color: {{color.hover}};
+    background-color: {{color.bar_hover}};
 }
 
 .axon-space-chip:focus {
     border: {{focus.width}} solid {{color.focus_ring}};
 }
 
-/* Active: bold number on a filled pill, not colour alone */
-.axon-space-chip-active {
-    color: {{color.fg}};
+/* Active: a bold number on an accent key, not colour alone */
+.axon-space-chip-active,
+.axon-space-chip-active:hover {
+    color: {{color.key_accent_fg}};
     font-weight: {{font_weight.bold}};
-    background-color: {{color.active}};
+    background-color: {{color.key_accent}};
 }
 
 /* Empty: dimmed and no dot */
 .axon-space-chip-empty {
-    color: {{color.fg_muted}};
+    color: {{color.bar_muted}};
 }
 
 .axon-space-chip-number {
@@ -568,7 +640,7 @@
 }
 
 /* A dot under the number when the Space has windows; a wider bar in the
- * warning colour when one of them wants attention */
+ * accent colour when one of them wants attention */
 .axon-space-chip-dot {
     width: 4px;
     height: 4px;
@@ -577,16 +649,16 @@
 }
 
 .axon-space-chip-dot-windows {
-    background-color: {{color.fg_muted}};
+    background-color: {{color.bar_muted}};
 }
 
 .axon-space-chip-active .axon-space-chip-dot-windows {
-    background-color: {{color.accent_text}};
+    background-color: {{color.key_accent_fg}};
 }
 
 .axon-space-chip-dot-attention {
     width: 12px;
-    background-color: {{color.warning}};
+    background-color: {{color.bar_accent}};
 }
 
 /* ── Space indicator in the top panel ───────────────────────────────────── */

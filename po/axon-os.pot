@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: axon-os\n"
 "Report-Msgid-Bugs-To: https://github.com/ProjectDEV-git/Axon-OS/issues\n"
-"POT-Creation-Date: 2026-12-23 13:22+0000\n"
+"POT-Creation-Date: 2026-12-31 18:43+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -186,7 +186,7 @@ msgstr ""
 #: apps/axon-ai-panel/ui/panel_conversations.py
 #: apps/axon-ai-panel/ui/panel_memory.py apps/axon-confirm/main.py
 #: apps/axon-game-center/ui.py apps/axon-settings/ai_models.py
-#: apps/axon-terminal/terminal_widget.py
+#: apps/axon-terminal/terminal_widget.py apps/axon-today/ui.py
 msgid "Cancel"
 msgstr ""
 
@@ -241,7 +241,7 @@ msgstr ""
 msgid "Clear Conversation"
 msgstr ""
 
-#: apps/axon-ai-panel/ui/panel_conversations.py
+#: apps/axon-ai-panel/ui/panel_conversations.py apps/axon-today/ui.py
 msgid "Delete"
 msgstr ""
 
@@ -527,6 +527,10 @@ msgid "AI acceleration"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "Add the darling catalog item to install the experimental runtime."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "Also remove runtimes no other app uses"
 msgstr ""
 
@@ -541,7 +545,21 @@ msgid "Apps you install from Discover show up here."
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "Are We Anti-Cheat Yet"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "Are We Anti-Cheat Yet: which anti-cheats work"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid ""
+"Asks GameMode for a high GPU performance level. Off by default until "
+"benchmarks in docs/benchmarks/ show a win over stock Ubuntu."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Check"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -553,7 +571,23 @@ msgid "Choose what the overlay shows"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "Community reports"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "Compatibility"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Could not change gamemode.ini."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Curated samples from the Axon playability database."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Darling runtime"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -561,7 +595,7 @@ msgid "Discover"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
-msgid "Download Proton-GE, Wine-GE and other compatibility tools"
+msgid "Download Proton-GE (recommended) and other compatibility tools"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -582,7 +616,19 @@ msgid "Everything in the Starter Pack is installed"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "Example badges"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Fix"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "GOverlay"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "GPU performance tweaks (experimental)"
 msgstr ""
 
 #: apps/axon-game-center/ui.py services/suggestions.py
@@ -615,6 +661,10 @@ msgid "Installed from Game Center"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "Installing Proton-GE tools…"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "Installing…"
 msgstr ""
 
@@ -628,17 +678,25 @@ msgid ""
 msgstr ""
 
 #: apps/axon-game-center/ui.py
-msgid "Looking for graphics cards…"
-msgstr ""
-
-#: apps/axon-game-center/ui.py
-msgid "Managed by Axon OS"
+msgid "Look up"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
 msgid ""
-"Most Windows games run through Proton. Some games whose anti-cheat needs a "
-"Windows kernel driver do not run on Linux at all."
+"Look up a Steam game or Windows .exe. Kernel anti-cheat titles are marked "
+"Won't run — Axon never bypasses them."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Looking for graphics cards…"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Mac apps (experimental)"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Managed by Axon OS"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -652,6 +710,10 @@ msgstr ""
 
 #: apps/axon-game-center/ui.py
 msgid "No graphics card found"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "No lookup yet"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -772,6 +834,10 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
+#: apps/axon-game-center/ui.py
+msgid "Steam app id, title, or game.exe"
+msgstr ""
+
 #: apps/axon-game-center/ui.py apps/axon-settings/preferences_window.py
 msgid "Stops scanning your files until the game ends"
 msgstr ""
@@ -813,6 +879,22 @@ msgstr ""
 msgid ""
 "This kernel has no signed NVIDIA driver, so the driver would not load. Turn "
 "Secure Boot off in your computer's firmware settings first."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid ""
+"This title needs a Windows kernel anti-cheat driver. Axon does not bypass "
+"kernel anti-cheat."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid ""
+"Try Intel macOS .app bundles through Darling. Not for production; Apple "
+"Silicon-only apps are refused."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Try “Cyberpunk”, “1172470”, or “valorant.exe”."
 msgstr ""
 
 #: apps/axon-game-center/ui.py apps/axon-settings/preferences_window.py
@@ -862,6 +944,10 @@ msgid ""
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "You have your own gamemode.ini, so Axon left it alone."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "a game"
 msgstr ""
 
@@ -879,6 +965,11 @@ msgstr ""
 
 #: apps/axon-game-center/ui.py
 #, python-brace-format
+msgid "{name} won't run"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+#, python-brace-format
 msgid "{name} {done}"
 msgstr ""
 
@@ -888,7 +979,7 @@ msgid ""
 "automatically. You can also stay offline: AI setup finishes on first boot."
 msgstr ""
 
-#: apps/axon-installer/ui/wizard.py
+#: apps/axon-installer/ui/wizard.py apps/axon-terminal/main.py
 msgid "AI"
 msgstr ""
 
@@ -970,7 +1061,7 @@ msgstr ""
 msgid "Erase disk and install Axon OS"
 msgstr ""
 
-#: apps/axon-installer/ui/wizard.py
+#: apps/axon-installer/ui/wizard.py apps/axon-today/ui.py
 msgid "Finished"
 msgstr ""
 
@@ -1008,6 +1099,10 @@ msgstr ""
 
 #: apps/axon-installer/ui/wizard.py
 msgid "Keep Exploring Live"
+msgstr ""
+
+#: apps/axon-installer/ui/wizard.py
+msgid "Local AI with Ollama — recommended"
 msgstr ""
 
 #: apps/axon-installer/ui/wizard.py
@@ -1110,10 +1205,6 @@ msgstr ""
 
 #: apps/axon-installer/ui/wizard.py
 msgid "⚠ “Erase disk” permanently destroys all data on the chosen disk."
-msgstr ""
-
-#: apps/axon-installer/ui/wizard.py
-msgid "⬡  Local AI with Ollama — recommended"
 msgstr ""
 
 #: apps/axon-settings/ai_models.py apps/axon-settings/main.py
@@ -1314,10 +1405,6 @@ msgstr ""
 msgid "AI summary when switching Spaces"
 msgstr ""
 
-#: apps/axon-settings/preferences_window.py
-msgid "Accent colour"
-msgstr ""
-
 #: apps/axon-settings/preferences_window.py services/suggestions.py
 msgid "Appearance"
 msgstr ""
@@ -1335,7 +1422,7 @@ msgid "Axon picks a Space for each new window and asks when it isn't sure"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
-msgid "Blue"
+msgid "Block"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1357,11 +1444,7 @@ msgid ""
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
-msgid "Draw the taskbar on a solid surface. High Contrast does this too"
-msgstr ""
-
-#: apps/axon-settings/preferences_window.py
-msgid "Focus rings, selections and the main action"
+msgid "Floating"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1371,6 +1454,10 @@ msgstr ""
 
 #: apps/axon-settings/preferences_window.py
 msgid "Forget this rule"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Full width"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1384,11 +1471,15 @@ msgid "Gaming"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
-msgid "Graphite"
+msgid "Key shape"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
-msgid "Green"
+msgid "Keycaps"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Low"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1404,15 +1495,7 @@ msgid "None yet. Use “Always do this” on a notification."
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
-msgid "Orange"
-msgstr ""
-
-#: apps/axon-settings/preferences_window.py
 msgid "Per-app rules"
-msgstr ""
-
-#: apps/axon-settings/preferences_window.py
-msgid "Pink"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1422,7 +1505,11 @@ msgid ""
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
-msgid "Reduce transparency"
+msgid "Round"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Sculpted"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1445,7 +1532,7 @@ msgid "Stop allowing {command}"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
-msgid "Teal"
+msgid "Taskbar"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1602,8 +1689,8 @@ msgstr ""
 msgid "Toggle AI command bar (Ctrl+Shift+A)"
 msgstr ""
 
-#: apps/axon-terminal/main.py
-msgid "⬡ AI"
+#: apps/axon-terminal/terminal_widget.py
+msgid "AI Diagnosis"
 msgstr ""
 
 #: apps/axon-terminal/terminal_widget.py
@@ -1626,8 +1713,273 @@ msgstr ""
 msgid "⚠ Could not translate to a command."
 msgstr ""
 
-#: apps/axon-terminal/terminal_widget.py
-msgid "⬡ AI Diagnosis"
+#: apps/axon-today/ui.py
+msgid "Add"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Add a habit"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Add a task"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Add event…"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Add habit"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Add task"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Area"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Balance"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Delete this event?"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Delete this habit?"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Delete this task?"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Delete {title}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Done: {title}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Due"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Ends"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Ends the next day"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Event name"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Every day"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Every repeat of this event is deleted too."
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Every week"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Focus"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Focus saved: {n} min"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Focus this week: {n} min"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Goal"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Goal: {n} a week"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Habits"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Habits this week"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Health"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "How is each part of life going? 1 is poor, 10 is great."
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Late: {day}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Length"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "New event"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "New habit"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "New task"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Next day"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "No area"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "No date"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "No end date"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "No habits yet. Add one below."
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Nothing here. Add a task below."
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Once a week"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "People"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Play"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Previous day"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Rest"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Start focus"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Starts"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Stop and save"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Study"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "That did not work: {error}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "To do"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Today"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Tomorrow"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Until"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "What is it?"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Work"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Yesterday"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Your tasks could not be opened"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "days in a row: {n}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "weeks in a row: {n}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "{area}: {score} of 10"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "{n} days a week"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "{n} minutes"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "“{name}” and its history are deleted."
 msgstr ""
 
 #: apps/axon-welcome/gaming_page.py
@@ -1799,6 +2151,10 @@ msgid "Ollama is still being installed in the background..."
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
+msgid "Pick your keycaps"
+msgstr ""
+
+#: apps/axon-welcome/ui/welcome.py
 msgid "Preferences & Privacy"
 msgstr ""
 
@@ -1860,6 +2216,10 @@ msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
 msgid "Windows Programs"
+msgstr ""
+
+#: apps/axon-welcome/ui/welcome.py
+msgid "You can change them later in Axon Settings."
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
@@ -1975,6 +2335,54 @@ msgstr ""
 #: apps/intent-bar/ui/window.py
 #, python-brace-format
 msgid "{action} Press Enter to confirm, Esc to cancel."
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Arcade"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Blossom"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Classic"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Espresso"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Grape"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Harbour"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Lava"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Matcha"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Mono"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Phosphor"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Polar"
+msgstr ""
+
+#: apps/shared/keycap_picker.py
+msgid "Sunset"
 msgstr ""
 
 #: services/command_risk.py

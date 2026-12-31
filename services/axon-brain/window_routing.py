@@ -69,6 +69,7 @@ _KNOWN_APPS: tuple[tuple[str, str], ...] = (
     ("thunderbird", "Personal"),
     ("evolution", "Personal"),
     ("gnome-calendar", "Personal"),
+    ("org.axonos.today", "Personal"),
     ("obsidian", "Notes"),
     ("notion", "Notes"),
     ("gnome-text-editor", "Notes"),

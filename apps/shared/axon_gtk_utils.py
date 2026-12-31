@@ -7,6 +7,7 @@ to the apps in the source tree, the .deb and install.sh layouts.
 from __future__ import annotations
 
 import os
+import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -66,12 +67,12 @@ TOKEN_FILES = {
     "high-contrast": "axon-design-tokens-hc.css",
 }
 BASE_CSS = "axon-base.css"
-ACCENT_DIR = SHARED_DIR / "accents"
-DEFAULT_ACCENT = "blue"
+KEYCAPS_DIR = SHARED_DIR / "keycaps"
+DEFAULT_KEYCAPS = "classic"
 _tokens_provider: Gtk.CssProvider | None = None
-_accent_provider: Gtk.CssProvider | None = None
-_accent_loaded = ""
-_accent_settings: Any = None
+_keycaps_provider: Gtk.CssProvider | None = None
+_keycaps_loaded = ""
+_shell_settings: Any = None
 _tokens_variant = ""
 _loaded_app_css: set[str] = set()
 
@@ -83,38 +84,65 @@ def token_variant(dark: bool, high_contrast: bool) -> str:
     return "dark" if dark else "light"
 
 
-def accent_file(accent: str, variant: str) -> Path:
-    """The GTK accent override for *accent*; unknown names fall back to blue."""
-    path = ACCENT_DIR / f"axon-accent-{accent}-{variant}.css"
-    if not path.is_file():
-        path = ACCENT_DIR / f"axon-accent-{DEFAULT_ACCENT}-{variant}.css"
-    return path
+def keycaps_file(keycaps: str, variant: str) -> Path | None:
+    """The GTK colours of a keycap set; unknown names fall back to Classic.
+
+    High contrast has one palette for every set, so it returns None.
+    """
+    if variant == "high-contrast":
+        return None
+    path = KEYCAPS_DIR / f"{keycaps}-{variant}.css"
+    return path if path.is_file() else KEYCAPS_DIR / f"{DEFAULT_KEYCAPS}-{variant}.css"
 
 
-def _accent_setting() -> str:
-    """The accent chosen in Axon Preferences (the Shell's accent-color key)."""
-    global _accent_settings
-    if _accent_settings is None:
+def shell_settings() -> Gio.Settings | None:
+    """The Shell extension's settings, or None where they lack the keycaps key."""
+    global _shell_settings
+    if _shell_settings is None:
         try:
             sys.path.insert(0, str(SHARED_DIR.parent / "axon-settings"))
             from shell_settings import load_shell_settings
 
-            _accent_settings = load_shell_settings() or False
-            if _accent_settings:
-                _accent_settings.connect("changed::accent-color", _apply_token_variant)
-        except Exception:  # no schema: keep the default accent
-            _accent_settings = False
-    if not _accent_settings:
-        return DEFAULT_ACCENT
-    try:
-        return str(_accent_settings.get_string("accent-color"))
-    except Exception:  # an older schema without the key
-        return DEFAULT_ACCENT
+            _shell_settings = load_shell_settings() or False
+            # An older installed schema has no such key, and reading it would abort
+            if _shell_settings and not _shell_settings.props.settings_schema.has_key("keycaps"):
+                _shell_settings = False
+            if _shell_settings:
+                _shell_settings.connect("changed::keycaps", _apply_token_variant)
+        except Exception:  # no schema: keep the default set
+            _shell_settings = False
+    return _shell_settings or None
+
+
+def _keycaps_setting() -> str:
+    """The keycap set chosen in Axon Preferences (the Shell's keycaps key)."""
+    shell = shell_settings()
+    return str(shell.get_string("keycaps")) if shell else DEFAULT_KEYCAPS
+
+
+def dark_colours(keycaps: str = "") -> dict[str, str]:
+    """A keycap set's dark colours by name (the chosen set by default).
+
+    For what CSS can't style, such as the terminal, which is dark in every style.
+    """
+    path = keycaps_file(keycaps or _keycaps_setting(), "dark")
+    assert path is not None  # only high contrast has no file
+    return dict(re.findall(r"@define-color (\w+) ([^;]+);", path.read_text(encoding="utf-8")))
+
+
+def logo(*css_classes: str) -> Gtk.Image:
+    """The Axon mark. CSS sizes it with -gtk-icon-size and colours it."""
+    image = Gtk.Image(
+        icon_name="axon-os-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION
+    )
+    for css_class in css_classes:
+        image.add_css_class(css_class)
+    return image
 
 
 def _apply_token_variant(*_args: object) -> None:
-    """(Re)load the token and accent files that match the appearance right now."""
-    global _tokens_variant, _accent_loaded
+    """(Re)load the token and keycap files that match the appearance right now."""
+    global _tokens_variant, _keycaps_loaded
     if _tokens_provider is None:
         return
     manager = Adw.StyleManager.get_default()
@@ -122,22 +150,25 @@ def _apply_token_variant(*_args: object) -> None:
     if variant != _tokens_variant:
         _tokens_provider.load_from_path(str(SHARED_DIR / TOKEN_FILES[variant]))
         _tokens_variant = variant
-    if _accent_provider is not None:
-        path = accent_file(_accent_setting(), variant)
-        if str(path) != _accent_loaded:
-            _accent_provider.load_from_path(str(path))
-            _accent_loaded = str(path)
+    if _keycaps_provider is not None:
+        path = keycaps_file(_keycaps_setting(), variant)
+        if str(path or "") != _keycaps_loaded:
+            if path is None:
+                _keycaps_provider.load_from_string("")
+            else:
+                _keycaps_provider.load_from_path(str(path))
+            _keycaps_loaded = str(path or "")
 
 
 def install_axon_style(display: Gdk.Display | None = None) -> None:
-    """Install the design tokens, the accent and the shared base style once.
+    """Install the design tokens, the keycap set and the shared base style once.
 
     Every Axon window calls this (load_app_css does it for apps with their
     own stylesheet). The token variant follows the system appearance through
-    Adw.StyleManager (light, dark, high contrast) and the accent follows Axon
+    Adw.StyleManager (light, dark, high contrast) and the keycap set follows Axon
     Preferences; both are swapped live when they change.
     """
-    global _tokens_provider, _accent_provider
+    global _tokens_provider, _keycaps_provider
     display = display or Gdk.Display.get_default()
     if display is None or _tokens_provider is not None:
         return
@@ -146,9 +177,9 @@ def install_axon_style(display: Gdk.Display | None = None) -> None:
         display, _tokens_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
     )
     # Added after the tokens, so its @define-color lines win
-    _accent_provider = Gtk.CssProvider()
+    _keycaps_provider = Gtk.CssProvider()
     Gtk.StyleContext.add_provider_for_display(
-        display, _accent_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        display, _keycaps_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
     )
     _apply_token_variant()
     # Shared press feedback and type details, under each app's own CSS

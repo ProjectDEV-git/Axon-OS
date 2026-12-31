@@ -46,84 +46,117 @@ def _validate_model_name(name: str) -> bool:
     return bool(_MODEL_NAME_RE.match(name))
 
 
-# Curated model catalog with metadata
+# Curated catalog. Tags, sizes and licences checked on the Ollama registry, 2026-12-31.
 DEFAULT_CATALOG = [
     {
-        "name": "llama3.2:3b",
-        "family": "llama",
-        "size_category": "small",
-        "description": "Fast, lightweight model for quick tasks and classification",
+        "name": "qwen3.5:0.8b",
+        "family": "qwen",
+        "size_category": "tiny",
+        "description": "Fastest option, for short commands and very small machines",
         "use_case": "speed",
-        "parameters": "3B",
-        "quantization": "Q4_K_M",
-        "license": "Meta Llama",
-        "tags": ["fast", "lightweight", "classification"],
+        "parameters": "752M",
+        "quantization": "Q8_0",
+        "license": "Apache 2.0",
+        "tags": ["fast", "minimal", "classification"],
     },
     {
-        "name": "mistral:7b",
-        "family": "mistral",
-        "size_category": "medium",
-        "description": "Balanced model for general-purpose assistant tasks",
+        "name": "qwen3.5:2b",
+        "family": "qwen",
+        "size_category": "small",
+        "description": "Light everyday chat on modest hardware",
+        "use_case": "speed",
+        "parameters": "1.9B",
+        "quantization": "Q8_0",
+        "license": "Apache 2.0",
+        "tags": ["fast", "lightweight", "vision"],
+    },
+    {
+        "name": "qwen3.5:4b",
+        "family": "qwen",
+        "size_category": "small",
+        "description": "Everyday chat, summaries and desktop context",
         "use_case": "general",
-        "parameters": "7B",
+        "parameters": "4.2B",
         "quantization": "Q4_K_M",
         "license": "Apache 2.0",
-        "tags": ["balanced", "general", "assistant"],
+        "tags": ["general", "balanced", "vision"],
     },
     {
-        "name": "qwen2.5:7b",
+        "name": "qwen3.5:9b",
         "family": "qwen",
         "size_category": "medium",
-        "description": "Strong reasoning and code generation capabilities",
+        "description": "Stronger reasoning, writing and code for 8 GB graphics cards",
         "use_case": "general",
-        "parameters": "7B",
+        "parameters": "9.0B",
         "quantization": "Q4_K_M",
         "license": "Apache 2.0",
-        "tags": ["reasoning", "code", "multilingual"],
+        "tags": ["general", "reasoning", "code", "vision"],
     },
     {
-        "name": "codellama:7b",
-        "family": "codellama",
-        "size_category": "medium",
-        "description": "Specialized for code generation and explanation",
-        "use_case": "code",
-        "parameters": "7B",
-        "quantization": "Q4_K_M",
-        "license": "Meta Llama",
-        "tags": ["code", "programming", "completion"],
-    },
-    {
-        "name": "deepseek-coder:6.7b",
-        "family": "deepseek",
-        "size_category": "medium",
-        "description": "Excellent code understanding and generation",
-        "use_case": "code",
-        "parameters": "6.7B",
-        "quantization": "Q4_K_M",
-        "license": "MIT",
-        "tags": ["code", "analysis", "debugging"],
-    },
-    {
-        "name": "phi3:mini",
-        "family": "phi",
-        "size_category": "small",
-        "description": "Microsoft's efficient small model for on-device use",
-        "use_case": "speed",
-        "parameters": "3.8B",
-        "quantization": "Q4_K_M",
-        "license": "MIT",
-        "tags": ["fast", "efficient", "on-device"],
-    },
-    {
-        "name": "gemma2:9b",
+        "name": "gemma4:e4b",
         "family": "gemma",
         "size_category": "medium",
-        "description": "Google's high-performance model with strong reasoning",
+        "description": "Google model that also understands images and audio",
         "use_case": "general",
-        "parameters": "9B",
+        "parameters": "7.5B",
         "quantization": "Q4_K_M",
-        "license": "Gemma Terms",
-        "tags": ["reasoning", "general", "google"],
+        "license": "Apache 2.0",
+        "tags": ["general", "vision", "audio", "google"],
+    },
+    {
+        "name": "gemma4:12b",
+        "family": "gemma",
+        "size_category": "large",
+        "description": "Deep reasoning for 12 GB graphics cards",
+        "use_case": "general",
+        "parameters": "11.9B",
+        "quantization": "Q4_K_M",
+        "license": "Apache 2.0",
+        "tags": ["reasoning", "vision", "google"],
+    },
+    {
+        "name": "granite4.2:8b",
+        "family": "granite",
+        "size_category": "medium",
+        "description": "IBM model for documents and tool use",
+        "use_case": "general",
+        "parameters": "8.8B",
+        "quantization": "Q4_K_M",
+        "license": "Apache 2.0",
+        "tags": ["general", "tools", "ibm"],
+    },
+    {
+        "name": "ministral-3:8b",
+        "family": "mistral",
+        "size_category": "medium",
+        "description": "Mistral model with image understanding and tool use",
+        "use_case": "general",
+        "parameters": "8.9B",
+        "quantization": "Q4_K_M",
+        "license": "Apache 2.0",
+        "tags": ["general", "tools", "vision"],
+    },
+    {
+        "name": "gpt-oss:20b",
+        "family": "gpt-oss",
+        "size_category": "large",
+        "description": "OpenAI open-weight reasoning model for 16 GB graphics cards",
+        "use_case": "general",
+        "parameters": "20.9B",
+        "quantization": "MXFP4",
+        "license": "Apache 2.0",
+        "tags": ["reasoning", "tools", "openai"],
+    },
+    {
+        "name": "qwen3.8:27b",
+        "family": "qwen",
+        "size_category": "large",
+        "description": "Code and the hardest problems, for 24 GB graphics cards",
+        "use_case": "code",
+        "parameters": "27.3B",
+        "quantization": "Q4_K_M",
+        "license": "Apache 2.0",
+        "tags": ["code", "reasoning", "vision"],
     },
     {
         "name": "nomic-embed-text",
@@ -136,29 +169,20 @@ DEFAULT_CATALOG = [
         "license": "Apache 2.0",
         "tags": ["embedding", "search", "vector"],
     },
-    {
-        "name": "llama3.2:1b",
-        "family": "llama",
-        "size_category": "tiny",
-        "description": "Ultra-lightweight model for minimal resource systems",
-        "use_case": "speed",
-        "parameters": "1B",
-        "quantization": "Q4_K_M",
-        "license": "Meta Llama",
-        "tags": ["ultra-fast", "minimal", "embedded"],
-    },
-    {
-        "name": "neural-chat:7b",
-        "family": "neural-chat",
-        "size_category": "medium",
-        "description": "Intel's conversational model optimized for dialogue",
-        "use_case": "general",
-        "parameters": "7B",
-        "quantization": "Q4_K_M",
-        "license": "Apache 2.0",
-        "tags": ["conversational", "dialogue", "chat"],
-    },
 ]
+
+# Entries Axon used to write to CATALOG_FILE itself; anything else there is the user's own.
+_RETIRED_MODELS = {
+    "llama3.2:3b",
+    "llama3.2:1b",
+    "mistral:7b",
+    "qwen2.5:7b",
+    "codellama:7b",
+    "deepseek-coder:6.7b",
+    "phi3:mini",
+    "gemma2:9b",
+    "neural-chat:7b",
+}
 
 
 def _is_http_url(url):
@@ -411,24 +435,21 @@ class ModelMarketplaceService(ServiceBase):
     # ------------------------------------------------------------------
 
     def _load_catalog(self) -> list[dict]:
+        """The built-in catalog plus any models the user added to CATALOG_FILE."""
+        known = _RETIRED_MODELS | {m["name"] for m in DEFAULT_CATALOG}
+        extra = []
         if CATALOG_FILE.exists():
             try:
-                result = json.loads(CATALOG_FILE.read_text())
-                if isinstance(result, list):
-                    return result
-            except Exception as e:
-                log.warning("Catalog file unreadable, resetting to defaults: %s", e)
-        self._save_catalog(DEFAULT_CATALOG)
-        return DEFAULT_CATALOG
-
-    def _save_catalog(self, catalog: list) -> None:
-        try:
-            AXON_DIR.mkdir(parents=True, exist_ok=True)
-            tmp = CATALOG_FILE.with_suffix(".tmp")
-            tmp.write_text(json.dumps(catalog, indent=2))
-            tmp.replace(CATALOG_FILE)
-        except Exception as e:
-            log.warning("Failed to save catalog: %s", e)
+                saved = json.loads(CATALOG_FILE.read_text())
+                if isinstance(saved, list):
+                    extra = [
+                        m
+                        for m in saved
+                        if isinstance(m, dict) and m.get("name") and m["name"] not in known
+                    ]
+            except (OSError, ValueError) as e:
+                log.warning("Catalog file unreadable, using the built-in list: %s", e)
+        return DEFAULT_CATALOG + extra
 
     def _find_in_catalog(self, name: str) -> dict | None:
         for m in self._catalog:

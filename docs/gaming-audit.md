@@ -15,7 +15,7 @@ the sandbox this was written in has neither, so the commands to collect them are
 2. **Much of the "download later" list is already in the ISO** (see §6), which contradicts the
    Standing Rule as written.
 3. **Ollama is not in the ISO at all.** It is installed on first boot by a hash-pinned
-   installer (`build/config/install-ollama.sh`, pinned in `ollama-release.env`, v0.35.1). Plan
+   installer (`build/config/install-ollama.sh`, pinned in `ollama-release.env`, v0.40.26). Plan
    §8.2 ("ISO contains the Ollama binary, CPU only") describes a change, not the current state.
 4. ~~Brain is not the only Ollama client.~~ **Corrected in Phase 2:** the AI Panel and Intent
    Bar reach Ollama through Brain (`apps/intent-bar/ollama_client.py` is a Brain D-Bus proxy).

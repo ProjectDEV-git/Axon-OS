@@ -73,25 +73,6 @@ class FileRow(Gtk.ListBoxRow):
                 icon_name = "audio-x-generic-symbolic"
             elif ftype in ["mp4", "mkv", "avi", "mov", "webm"]:
                 icon_name = "video-x-generic-symbolic"
-            elif ftype in [
-                "py",
-                "js",
-                "ts",
-                "tsx",
-                "jsx",
-                "rs",
-                "c",
-                "cpp",
-                "h",
-                "sh",
-                "html",
-                "css",
-                "toml",
-                "json",
-                "yaml",
-                "yml",
-            ]:
-                icon_name = "text-x-script-symbolic"
             else:
                 icon_name = "text-x-generic-symbolic"
 

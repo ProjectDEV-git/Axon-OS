@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 from services.axon_brain.model_marketplace import (
     DEFAULT_CATALOG,
+    ModelMarketplaceService,
     _http_get,
     _http_post,
     _validate_model_name,
@@ -89,3 +90,11 @@ class TestHttpHelpers:
         with patch("urllib.request.urlopen") as mock_open:
             assert _http_post("file:///etc/passwd", {"name": "x"}) is None
         mock_open.assert_not_called()
+
+
+def test_an_old_saved_catalog_keeps_the_users_models_but_not_the_retired_ones(tmp_path):
+    saved = tmp_path / "model_catalog.json"
+    saved.write_text('[{"name": "codellama:7b"}, {"name": "my/model:1b"}, "junk"]')
+    with patch("services.axon_brain.model_marketplace.CATALOG_FILE", saved):
+        names = [m["name"] for m in ModelMarketplaceService._load_catalog(MagicMock())]
+    assert names == [*(m["name"] for m in DEFAULT_CATALOG), "my/model:1b"]

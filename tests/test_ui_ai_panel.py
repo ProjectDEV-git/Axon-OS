@@ -241,7 +241,7 @@ class CloudClient(FakeClient):
         return providers, {"general_model": "llama3.2:3b", "deep_model": "@openai/gpt-4.1"}
 
     def list_models(self) -> list[str]:
-        return ["@openai/gpt-4.1"]
+        return ["llama3.2:3b", "@openai/gpt-4.1"]
 
 
 def test_origin_label_never_claims_local_for_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
