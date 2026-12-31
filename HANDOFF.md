@@ -76,6 +76,20 @@ Not tested in a real GNOME session:
   JavaScript cannot be saved.
 - Not tested: opening a real viewer at a page, and answers from a real model.
 
+## Phase 3
+
+- **Spaces are yours**: the `spaces` key of Axon Shell holds name and colour, in Super+1 to Super+9 order. Axon Settings >
+  Preferences > Spaces renames, colours, adds and removes them, and the desktop follows at once. Spaces changed by hand in
+  `~/.axon/spaces.json` are taken over once. Windows of a removed Space move to the one before it.
+- **Window routing** uses the user's own names (`ClassifyWindowFor`), and per-app rules follow a rename.
+- **Welcome** asks "What will you use this computer for?" (`services/purposes.py`): Spaces, taskbar pins and optional apps
+  (Zotero, Anki, LibreOffice, VSCodium, GIMP, Inkscape, Blender, Kdenlive), downloaded from Flathub, never in the ISO. The
+  gaming step starts from "Nothing for now" unless games were picked.
+- **Bugs fixed**: the welcome app erased every other setting in `context.json`, and the Python Intent Bar never read the
+  Shell's Spaces.
+- **Not done**: changing the order of Spaces.
+- Not tested in a real GNOME session: the Shell side of all this (Space strip, moving windows when a Space is removed, pins).
+
 ## Checks on this PC (Fedora, Python 3.14)
 
 - UI tests run without touching the desktop:
