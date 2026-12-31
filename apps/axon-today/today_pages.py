@@ -415,7 +415,7 @@ class GoalsPage(Page):
         while child := self.bars.get_first_child():
             self.bars.remove(child)
         for name, percent in elapsed(self.today):
-            label = _("{period}: {n}% over").format(period=_(name), n=percent)
+            label = _("{period}: {n}% passed").format(period=_(name), n=percent)
             self.bars.append(box(text(label, "small", "dim-label"), meter(_(name), percent), gap=4))
         year, part = self.quarter.split("-Q")
         self.name.set_label(_("Quarter {n}, {year}").format(n=part, year=year))

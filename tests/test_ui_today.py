@@ -229,16 +229,23 @@ def test_account_events_are_shown_but_cannot_be_changed(window):
 
 def test_accounts_are_read_off_the_main_thread_and_only_when_old(window, monkeypatch):
     read = []
-    monkeypatch.setattr(ui, "account_events", lambda first, _last: read.append(first) or [])
+    done = ui.threading.Event()
+
+    def slow_read(first, _last):
+        read.append((first, ui.threading.current_thread() is ui.threading.main_thread()))
+        done.set()
+        return []
+
+    monkeypatch.setattr(ui, "account_events", slow_read)
     window._accounts.clear()
     window._reading.clear()
     for _i in range(3):
         window._fill_plan()
-    for thread in [t for t in ui.threading.enumerate() if t is not ui.threading.current_thread()]:
-        thread.join(5)
-    pump(GLib)
+    assert done.wait(5)
+    while date.today() not in window._accounts:
+        pump(GLib)
     window._fill_plan()
-    assert read == [date.today()]
+    assert read == [(date.today(), False)]
 
 
 def test_the_next_exam_shows_on_the_today_page(window, store):
