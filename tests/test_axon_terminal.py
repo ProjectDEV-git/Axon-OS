@@ -68,7 +68,8 @@ class _OfflineAI:
 
 
 @pytest.mark.integration
-def test_shell_runs_and_failed_exit_is_recorded(monkeypatch):
+def test_shell_runs_and_failed_exit_is_recorded(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
     if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
         pytest.skip("no display (run under xvfb-run)")
     tw_mod = _terminal_widget()
