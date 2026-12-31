@@ -1017,6 +1017,41 @@ export function taskAction(query) {
     return match ? {type: 'task', op: 'add', line: match[1].trim()} : null;
 }
 
+const ON_LINUX = 'on (?:linux|axon(?: os)?|proton|this (?:computer|pc))';
+const WILL_IT_RUN = new RegExp(
+    `^(?:(?:will|would) (.+?) (?:run|work)(?: ${ON_LINUX})?` +
+    `|(?:does|do) (.+?) (?:run|work) ${ON_LINUX}` +
+    `|can (?:i|we) (?:play|run) (.+?)(?: ${ON_LINUX})?)$`, 'i');
+
+/**
+ * The game asked about in "will X run?", or null (twin of suggestions.play_action()).
+ *
+ * @param {string} query
+ * @returns {{type: string, name: string}|null}
+ */
+export function playAction(query) {
+    const match = WILL_IT_RUN.exec(String(query ?? '').trim().replace(/\?+$/, '').trim());
+    const name = match ? match[1] ?? match[2] ?? match[3] : '';
+    return ['', 'it', 'this', 'that'].includes(name.toLowerCase()) ? null : {type: 'play', name};
+}
+
+/**
+ * What to show for a reply to LookupPlayability, which is JSON with an "answer".
+ *
+ * @param {string} reply
+ * @returns {{text: string, error: boolean}}
+ */
+export function playReply(reply) {
+    try {
+        const {answer} = JSON.parse(reply);
+        if (typeof answer === 'string' && answer)
+            return {text: answer, error: false};
+    } catch {
+        return {text: _t("Couldn't look up that game."), error: true};
+    }
+    return {text: _t("Couldn't look up that game."), error: true};
+}
+
 /**
  * What to show for a reply to AddTaskLine, which is {"ok", "message"} as JSON.
  *
@@ -1082,6 +1117,9 @@ export function buildSuggestions(query, apps = [], spaces = [], limit = 3, catal
         out.push(...gameCenterRows(q, catalog.items, catalog.presets).map(([title, subtitle, action]) =>
             row('Game Center', title, subtitle, action)));
     }
+    const play = playAction(q);
+    if (play)
+        out.push(row('Game Center', _t('Will {game} run?', {game: play.name}), _t('From ProtonDB and anti-cheat reports'), play));
     const task = taskAction(q);
     if (task) {
         out.push(row('Tasks', task.op === 'add' ? _t('Add task: {line}', {line: task.line}) : _t('Show my tasks'),
@@ -1106,6 +1144,7 @@ export function describeSuggestion(s) {
     case 'settings': return _t('Open Settings → {panel}', {panel: s.title});
     case 'space': return _t('Switch to {name} Space', {name: a.name ?? ''});
     case 'game_center':
+    case 'play':
     case 'task': return s.title;
     case 'game_mode': return _t(GAME_MODE_ROWS[a.op]?.[0] ?? 'Ask Axon AI');
     case 'command': return _t('Run: {command} (asks first)', {command: a.command ?? ''});

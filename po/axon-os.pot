@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: axon-os\n"
 "Report-Msgid-Bugs-To: https://github.com/ProjectDEV-git/Axon-OS/issues\n"
-"POT-Creation-Date: 2026-12-31 23:32+0700\n"
+"POT-Creation-Date: 2026-12-31 23:37+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -584,7 +584,7 @@ msgid "Game Center"
 msgstr ""
 
 #: apps/axon-game-center/main.py
-msgid "Your gaming apps are ready."
+msgid "Your apps are ready."
 msgstr ""
 
 #: apps/axon-game-center/ui.py shell/axon-shell/ui-logic.js
@@ -664,7 +664,7 @@ msgid "Discover"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
-msgid "Download Proton-GE (recommended) and other compatibility tools"
+msgid "Download other compatibility tools"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -705,6 +705,10 @@ msgid "Game mode"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "Get Proton-GE"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "Get more versions"
 msgstr ""
 
@@ -730,7 +734,7 @@ msgid "Installed from Game Center"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
-msgid "Installing Proton-GE tools…"
+msgid "Installing Proton-GE…"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -839,6 +843,14 @@ msgid "Proton and Wine versions"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "Proton-GE"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Proton-GE is ready."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "ProtonDB: player reports for each game"
 msgstr ""
 
@@ -853,6 +865,10 @@ msgstr ""
 #: apps/axon-game-center/ui.py
 #, python-brace-format
 msgid "Recommended driver: {name}"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Recommended for most Windows games"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -891,6 +907,12 @@ msgstr ""
 
 #: apps/axon-game-center/ui.py
 msgid "Starter Pack"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid ""
+"Starts Intel macOS .app bundles with Darling, which you install yourself "
+"from darlinghq.org. Few apps with windows work."
 msgstr ""
 
 #: apps/axon-game-center/ui.py apps/axon-settings/preferences_window.py
@@ -954,12 +976,6 @@ msgstr ""
 msgid ""
 "This title needs a Windows kernel anti-cheat driver. Axon does not bypass "
 "kernel anti-cheat."
-msgstr ""
-
-#: apps/axon-game-center/ui.py
-msgid ""
-"Try Intel macOS .app bundles through Darling. Not for production; Apple "
-"Silicon-only apps are refused."
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -2810,6 +2826,10 @@ msgstr ""
 msgid "Couldn't change game mode."
 msgstr ""
 
+#: apps/intent-bar/ui/window.py shell/axon-shell/ui-logic.js
+msgid "Couldn't look up that game."
+msgstr ""
+
 #: apps/intent-bar/ui/window.py
 #, python-brace-format
 msgid "Couldn't open {name}."
@@ -3020,6 +3040,37 @@ msgstr ""
 #: services/axon-context/life_api.py
 #, python-brace-format
 msgid "“{due}” is not a day I know."
+msgstr ""
+
+#: services/axon-gaming/catalog_installer.py
+msgid ""
+"Proton-GE is not installed yet. Start Steam once, then choose Get Proton-GE "
+"in Game Center > Compatibility."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "Axon has no record of {name}. Look it up on {site}."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "Mostly. {name} runs with Proton-GE, sometimes after small changes."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "ProtonDB rating: {rating}."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "Yes. Players report that {name} runs well with Proton."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "Yes. {name} has a Linux version on Steam."
 msgstr ""
 
 #: services/axon-search/research.py
@@ -3512,6 +3563,10 @@ msgstr ""
 msgid "Free disk space"
 msgstr ""
 
+#: services/suggestions.py shell/axon-shell/ui-logic.js
+msgid "From ProtonDB and anti-cheat reports"
+msgstr ""
+
 #: services/suggestions.py
 msgid "How long the computer has been on"
 msgstr ""
@@ -3637,6 +3692,11 @@ msgstr ""
 
 #: services/suggestions.py
 msgid "Wi-Fi"
+msgstr ""
+
+#: services/suggestions.py shell/axon-shell/ui-logic.js
+#, python-brace-format
+msgid "Will {game} run?"
 msgstr ""
 
 #: services/suggestions.py

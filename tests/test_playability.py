@@ -59,3 +59,34 @@ def test_library_badges_json_shape():
     rows = db.library_badges(["570", "1172470"])
     assert rows[0]["badge"] == "Verified"
     assert rows[1]["blocks_launch"] is True
+
+
+def test_wont_run_only_with_a_named_anticheat():
+    data = json.loads(DATA.read_text(encoding="utf-8"))
+    for raw in (*data["titles"].values(), *data["by_exe_name"].values()):
+        assert (raw["tier"] == "wont_run") == (raw.get("reason") == "kernel_anticheat")
+        assert raw["tier"] != "wont_run" or raw["anticheat"]
+
+
+def test_overwatch_runs_and_counter_strike_is_native():
+    db = pb.PlayabilityDB(DATA)
+    assert db.lookup("Overwatch 2").tier == "verified"
+    assert db.lookup("cs2").native
+
+
+def test_lookup_matches_words_not_letters():
+    db = pb.PlayabilityDB(DATA)
+    assert db.lookup("rust").name == "Rust"
+    assert db.lookup("gta v").steam_app_id == "271590"
+    assert db.lookup("elden").name == "ELDEN RING"
+    assert db.lookup("in").tier == "untested"
+    assert db.lookup("python").tier == "untested"
+    assert db.lookup("???").tier == "untested"
+
+
+def test_answers_say_what_is_known():
+    db = pb.PlayabilityDB(DATA)
+    assert db.answer(db.lookup("portal 2")).startswith("Yes. Portal 2 has a Linux version")
+    assert db.answer(db.lookup("elden ring")).startswith("Mostly. ELDEN RING runs with Proton-GE")
+    assert "won't run" in db.answer(db.lookup("valorant"))
+    assert "no record of Some New Game" in db.answer(db.lookup("Some New Game"))

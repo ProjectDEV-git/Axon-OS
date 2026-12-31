@@ -127,3 +127,24 @@ def test_task_intents_run_on_enter(query, line):
 @pytest.mark.parametrize("query", ["task manager", "add task", "taskbar", "how do I add a task"])
 def test_other_words_are_not_task_intents(query):
     assert all(r.action["type"] != "task" for r in build_suggestions(query))
+
+
+@pytest.mark.parametrize(
+    ("query", "game"),
+    [
+        ("will elden ring run?", "elden ring"),
+        ("Will Rust work on Linux", "Rust"),
+        ("does gta v run on axon os?", "gta v"),
+        ("can I play valorant", "valorant"),
+    ],
+)
+def test_will_it_run_is_looked_up_on_enter(query, game):
+    rows = build_suggestions(query, APPS_LIST, SPACES_LIST)
+    assert rows[default_index(rows)].action == {"type": "play", "name": game}
+
+
+@pytest.mark.parametrize(
+    "query", ["will it run?", "does this command work", "how do I run a game", "run rust"]
+)
+def test_other_questions_go_to_the_ai(query):
+    assert all(r.action["type"] != "play" for r in build_suggestions(query))

@@ -225,14 +225,14 @@
     {
       "id": "protonplus",
       "name": "ProtonPlus",
-      "summary": "Install Proton-GE, Wine-GE and other compatibility tools",
+      "summary": "Installs the newest Proton-GE and manages other compatibility tools",
       "category": "compat",
       "source": {
         "type": "flatpak",
         "remote": "flathub",
         "ref": "com.vysp3r.ProtonPlus"
       },
-      "size_mb_estimate": 120,
+      "size_mb_estimate": 690,
       "starter_pack": true,
       "aliases": [
         "proton ge",
@@ -244,8 +244,8 @@
         "gpu": null,
         "arch": "x86_64"
       },
-      "notes": null,
-      "verified": "2026-10-27"
+      "notes": "Includes the Proton-GE download, about 0.6 GB.",
+      "verified": "2026-12-31"
     },
     {
       "id": "protonup-qt",
@@ -1066,8 +1066,8 @@
     },
     {
       "id": "darling",
-      "name": "Darling (Mac apps, experimental)",
-      "summary": "Experimental runtime to try Intel macOS .app bundles on Linux",
+      "name": "Mac app launcher (experimental)",
+      "summary": "Starts Intel macOS apps with Darling, which you install yourself from darlinghq.org",
       "category": "compat",
       "source": {
         "type": "axon-apt",
@@ -1075,7 +1075,7 @@
           "axon-darling"
         ]
       },
-      "size_mb_estimate": 450,
+      "size_mb_estimate": 1,
       "starter_pack": false,
       "aliases": [
         "mac apps",
@@ -1087,8 +1087,8 @@
         "gpu": null,
         "arch": "x86_64"
       },
-      "notes": "Experimental only. Not in the ISO. Apple Silicon-only apps are refused. See docs/mac-apps-experimental.md.",
-      "verified": null
+      "notes": "Contains only the launcher. Not in the ISO. Apple Silicon-only apps are refused. See docs/mac-apps-experimental.md.",
+      "verified": "2026-12-31"
     },
     {
       "id": "zotero",

@@ -394,3 +394,21 @@ test('removedSpace finds the one Space that went away', async () => {
     assert.equal(m.removedSpace(['A', 'B'], ['A', 'X']), -1);
     assert.equal(m.removedSpace(['A', 'B', 'C'], ['X', 'Y']), -1);
 });
+
+test('playAction finds the game in "will X run?"', async () => {
+    const m = await import('./ui-logic.mjs');
+    for (const [query, name] of [['will elden ring run?', 'elden ring'], ['Will Rust work on Linux', 'Rust'],
+        ['does gta v run on axon os?', 'gta v'], ['can I play valorant', 'valorant']]) {
+        const rows = m.buildSuggestions(query);
+        assert.deepEqual(rows[m.defaultSuggestionIndex(rows)].action, {type: 'play', name});
+    }
+    for (const query of ['will it run?', 'does this command work', 'how do I run a game', 'run rust'])
+        assert.equal(m.playAction(query), null);
+});
+
+test('playReply shows the answer or an error', async () => {
+    const m = await import('./ui-logic.mjs');
+    assert.deepEqual(m.playReply('{"answer": "Yes."}'), {text: 'Yes.', error: false});
+    for (const bad of ['', '{}', 'null', '{"answer": 3}'])
+        assert.equal(m.playReply(bad).error, true);
+});
