@@ -10,7 +10,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from context_settings import app_time_enabled, set_app_time_enabled
+from context_settings import set_switch, switch_on
 from gi.repository import Adw, Gio, Gtk, Pango
 from life_store import MOODS, move_quarter, period_start, quarter_of
 from today_widgets import (
@@ -150,6 +150,16 @@ class Page(Gtk.Box):
             lambda: self.window.ask_delete(title, body, action),
         )
 
+    def setting(self, key: str, name: str) -> Gtk.Switch:
+        """A switch for *key* in the settings of the Context service."""
+        made = Gtk.Switch(active=switch_on(key), valign=Gtk.Align.CENTER)
+        set_name(made, name)
+        made.connect(
+            "notify::active",
+            lambda *_a: self.window.attempt(lambda: set_switch(key, made.get_active())),
+        )
+        return made
+
 
 class SteadyPage(Page):
     """One task at a time, and a place to park stray thoughts."""
@@ -230,6 +240,7 @@ class StudyPage(Page):
         self.courses = rows(_("No courses yet. Add one to plan its classes and assignments."))
         self.timetable = rows(_("No classes yet. Add them from a course."))
         heading = {"across": True, "margin_top": 10}
+        self.reminders = self.setting("remind_due", _("Remind me"))
         return page_box(
             _("Study"),
             scroller(
@@ -246,6 +257,16 @@ class StudyPage(Page):
                         **heading,
                     ),
                     self.exams,
+                    box(
+                        text(
+                            _("Remind me each morning, and an hour before an exam"),
+                            hexpand=True,
+                            wrap=True,
+                        ),
+                        self.reminders,
+                        across=True,
+                        gap=10,
+                    ),
                     box(text(_("Timetable"), "heading"), **heading),
                     self.timetable,
                     gap=6,
@@ -575,14 +596,7 @@ class AppTimePage(Page):
 
     def build(self) -> Gtk.Widget:
         self._names = app_names()
-        self.enabled = Gtk.Switch(active=app_time_enabled(), valign=Gtk.Align.CENTER)
-        set_name(self.enabled, _("Count time in apps"))
-        self.enabled.connect(
-            "notify::active",
-            lambda *_a: self.window.attempt(
-                lambda: set_app_time_enabled(self.enabled.get_active())
-            ),
-        )
+        self.enabled = self.setting("track_app_time", _("Count time in apps"))
         self.apps = rows(_("Nothing counted yet. Come back after using an app for a few minutes."))
         return page_box(
             _("Time in apps"),

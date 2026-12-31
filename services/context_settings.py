@@ -82,18 +82,18 @@ def save_settings(settings: ContextSettings, path: Path | None = None) -> None:
     _merge(asdict(settings), path or CONFIG_PATH)
 
 
-def app_time_enabled(path: Path | None = None) -> bool:
-    """True unless the user turned off counting time in apps."""
+def switch_on(key: str, path: Path | None = None) -> bool:
+    """True unless the user turned off *key*, such as ``track_app_time``."""
     try:
         data = json.loads((path or CONFIG_PATH).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return True
-    return not isinstance(data, dict) or data.get("track_app_time", True) is not False
+    return not isinstance(data, dict) or data.get(key, True) is not False
 
 
-def set_app_time_enabled(enabled: bool, path: Path | None = None) -> None:
-    """Turn counting time in apps on or off, keeping every other key."""
-    _merge({"track_app_time": enabled}, path or CONFIG_PATH)
+def set_switch(key: str, on: bool, path: Path | None = None) -> None:
+    """Turn *key* on or off, keeping every other setting."""
+    _merge({key: on}, path or CONFIG_PATH)
 
 
 def _merge(values: dict[str, Any], path: Path) -> None:

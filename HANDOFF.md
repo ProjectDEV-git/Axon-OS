@@ -52,12 +52,13 @@ One phase at a time: finish it, update this file, stop and report.
 - **Packages**: `gir1.2-ecal-2.0`, `gir1.2-edataserver-1.2`, `gir1.2-ical-3.0` (small bindings, rule B).
 - **Template features left out**: thesis, finance, career and portfolio, journal beyond one line a day, weather and the
   growing tree. For ADHD Life Planner only the shop's summary could be read, so Steady is an own design.
-- **No reminders**: exams and tasks show in Today, but nothing pops up before they are due.
+- **Reminders**: one summary a day from 08:00 (tasks due, exams today and tomorrow) and a notice an hour before each
+  exam. The switch is on the Study page (`remind_due` in `context.json`).
 
 Not tested in a real GNOME session:
 
 - typing a task into the Shell Intent Bar and seeing the reply
-- counting time while apps change focus, going idle, video playback, and the limit notification
+- counting time while apps change focus, going idle, video playback, and the limit and reminder notifications
 - events from a real Google, Microsoft or Nextcloud account. Reading was tested against a private, empty Evolution Data
   Server with UTC, floating, time zone, weekly and all-day events.
 

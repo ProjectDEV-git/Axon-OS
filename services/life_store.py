@@ -102,6 +102,10 @@ CREATE TABLE IF NOT EXISTS app_time (
     minutes INTEGER NOT NULL,
     PRIMARY KEY (day, app)
 );
+CREATE TABLE IF NOT EXISTS reminded (
+    what TEXT PRIMARY KEY,
+    day TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS app_limits (
     app TEXT PRIMARY KEY,
     minutes INTEGER NOT NULL
@@ -398,6 +402,18 @@ class LifeStore:
         return [e for e in found if e["starts"] >= first] + [
             e for e in reversed(found) if e["starts"] < first
         ]
+
+    def remind_once(self, what: str, day: str | date) -> bool:
+        """True the first time *what* is asked about; notes older than a month are dropped."""
+        today = date.fromisoformat(_day(day))
+        with self._connect() as conn:
+            old = (today - timedelta(days=31)).isoformat()
+            conn.execute("DELETE FROM reminded WHERE day < ?", (old,))
+            added = conn.execute(
+                "INSERT OR IGNORE INTO reminded (what, day) VALUES (?, ?)",
+                (what, today.isoformat()),
+            )
+        return added.rowcount == 1
 
     # Goals ------------------------------------------------------------------
 

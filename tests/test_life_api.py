@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -41,6 +41,7 @@ def life(tmp_path: Path) -> life_api.LifeMixin:
     made._load_config = lambda: None
     made.active_window_app = "firefox"
     made.track_app_time = True
+    made.remind_due = False
     return made
 
 
@@ -116,12 +117,44 @@ def test_reaching_a_limit_notifies_once(life) -> None:
     assert [m for m, _args in life.session_bus.calls].count("Notify") == 1
 
 
+def test_reminders_come_once(life) -> None:
+    store = life._life
+    for title in "ABCDE":
+        store.add_task(title, due="2026-12-30")
+    store.add_task("Later", due="2027-01-09")
+    store.add_exam("Midterm", "2026-12-31T14:00", room="B12")
+    store.add_exam("Final", "2027-01-01T09:00")
+
+    def at(hour: int, minute: int = 0) -> list[tuple[str, str]]:
+        return life_api.due_reminders(store, datetime(2026, 12, 31, hour, minute))
+
+    assert at(7, 59) == []
+    summary = "Exam today: Midterm, 14:00\nExam tomorrow: Final, 09:00\nA, B, C and 2 more"
+    assert at(8) == [("Due today", summary)]
+    assert at(12, 59) == []
+    assert at(13, 5) == [("Exam soon", "Midterm, 14:00, B12")]
+    assert at(13, 6) == at(14, 1) == []
+
+
+def test_the_reminder_switch(life) -> None:
+    life.session_bus = Bus(Notify=1)
+    life.track_app_time = False
+    life._life.add_exam("Midterm", datetime.now() + timedelta(minutes=30))
+    life._count_app()
+    assert life.session_bus.calls == []
+    life.remind_due = True
+    life._count_app()
+    life._count_app()
+    titles = [args[3] for _method, args in life.session_bus.calls]
+    assert titles.count("Exam soon") == 1
+
+
 def test_the_switch_keeps_other_settings(tmp_path: Path) -> None:
     path = tmp_path / "context.json"
-    assert context_settings.app_time_enabled(path)
+    assert context_settings.switch_on("track_app_time", path)
     path.write_text('{"share_clipboard": false}')
-    context_settings.set_app_time_enabled(False, path)
-    assert not context_settings.app_time_enabled(path)
+    context_settings.set_switch("track_app_time", False, path)
+    assert not context_settings.switch_on("track_app_time", path)
     assert not context_settings.load_settings(path).share_clipboard
 
 

@@ -60,6 +60,7 @@ class ContextService(LifeMixin, ServiceBase):
         self.track_terminal_history = True
         self.track_open_files = True
         self.track_app_time = True
+        self.remind_due = True
 
         # Clipboard history with SQLite persistence
         self._clipboard_store = ClipboardStore(
@@ -93,6 +94,7 @@ class ContextService(LifeMixin, ServiceBase):
                 self.track_terminal_history = cfg.get("track_terminal_history", True)
                 self.track_open_files = cfg.get("track_open_files", True)
                 self.track_app_time = cfg.get("track_app_time", True)
+                self.remind_due = cfg.get("remind_due", True)
         except Exception as e:
             logger.warning("Failed to load context config: %s", e)
 

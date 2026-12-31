@@ -7,7 +7,7 @@ so neither needs a service of its own.
 import json
 import logging
 import sqlite3
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import dbus
@@ -22,6 +22,8 @@ logger = logging.getLogger("axon-context")
 COUNT_SECONDS = 60
 AWAY_MS = 120_000
 INHIBIT_IDLE = 8
+SUMMARY_HOUR = 8
+EXAM_NOTICE = timedelta(hours=1)
 
 
 def due_text(due: str | None, today: date) -> str:
@@ -49,6 +51,38 @@ def list_tasks(store: LifeStore, limit: int, today: date) -> str:
     return "\n".join(lines) or _("You have no open tasks.")
 
 
+def due_reminders(store: LifeStore, now: datetime) -> list[tuple[str, str]]:
+    """Notifications to show at *now* as title and text. Each is returned only once."""
+    today = now.date()
+    exams = [(datetime.fromisoformat(e["starts"]), e) for e in store.exams(today)]
+    found = []
+    for starts, exam in exams:
+        if now <= starts <= now + EXAM_NOTICE and store.remind_once(
+            f"exam {exam['id']} {exam['starts']}", today
+        ):
+            place = f", {exam['room']}" if exam["room"] else ""
+            found.append((_("Exam soon"), f"{exam['title']}, {starts:%H:%M}{place}"))
+    if now.hour < SUMMARY_HOUR:
+        return found
+    lines = [
+        _("Exam {day}: {title}, {time}").format(
+            day=_("today") if starts.date() == today else _("tomorrow"),
+            title=exam["title"],
+            time=f"{starts:%H:%M}",
+        )
+        for starts, exam in exams
+        if now <= starts and (starts.date() - today).days < 2
+    ]
+    tasks = [t["title"] for t in store.tasks() if t["due"] and t["due"] <= today.isoformat()]
+    if tasks:
+        more = len(tasks) - 3
+        names = ", ".join(tasks[:3])
+        lines.append(_("{tasks} and {n} more").format(tasks=names, n=more) if more > 0 else names)
+    if lines and store.remind_once("summary " + today.isoformat(), today):
+        found.append((_("Due today"), "\n".join(lines)))
+    return found
+
+
 def add_task(store: LifeStore, fields: dict[str, Any], today: date) -> str:
     """Add a task and return ``{"ok", "message"}`` as JSON."""
     try:
@@ -68,6 +102,7 @@ class LifeMixin(dbus.service.Object):
         session_bus: Any
         active_window_app: str
         track_app_time: bool
+        remind_due: bool
 
         def _load_config(self) -> None: ...
 
@@ -114,6 +149,12 @@ class LifeMixin(dbus.service.Object):
     def _count_app(self) -> bool:
         """Ask whether someone is at the computer; the answer counts the minute."""
         self._load_config()
+        if self.remind_due:
+            try:
+                for title, body in due_reminders(self._life_store(), datetime.now()):
+                    self._notify(title, body)
+            except (ValueError, OSError, sqlite3.Error) as error:
+                logger.debug("Could not look for reminders: %s", error)
         app = self.active_window_app
         if self.track_app_time and app not in ("", "None"):
             self._ask(
@@ -155,9 +196,10 @@ class LifeMixin(dbus.service.Object):
             logger.debug("Could not count time in %s: %s", app, error)
             return
         if reached:
-            self._notify_limit(app)
+            body = _("That was the time you set for {app} today.").format(app=app)
+            self._notify(_("Time limit reached"), body)
 
-    def _notify_limit(self, app: str) -> None:
+    def _notify(self, title: str, body: str) -> None:
         self.session_bus.call_async(
             "org.freedesktop.Notifications",
             "/org/freedesktop/Notifications",
@@ -168,12 +210,12 @@ class LifeMixin(dbus.service.Object):
                 "Axon Today",
                 0,
                 "axon-today",
-                _("Time limit reached"),
-                _("That was the time you set for {app} today.").format(app=app),
+                title,
+                GLib.markup_escape_text(body),
                 [],
                 {},
                 -1,
             ),
             lambda _id: None,
-            lambda error: logger.debug("Limit notification failed: %s", error),
+            lambda error: logger.debug("Notification failed: %s", error),
         )
