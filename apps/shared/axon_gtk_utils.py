@@ -132,9 +132,7 @@ def dark_colours(keycaps: str = "") -> dict[str, str]:
 
 def logo(*css_classes: str) -> Gtk.Image:
     """The Axon mark. CSS sizes it with -gtk-icon-size and colours it."""
-    image = Gtk.Image(
-        icon_name="axon-os-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION
-    )
+    image = Gtk.Image(icon_name="axon-os-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION)
     for css_class in css_classes:
         image.add_css_class(css_class)
     return image
@@ -286,6 +284,20 @@ def open_file(widget: Gtk.Widget, path: str) -> None:
             Gio.AppInfo.launch_default_for_uri(gfile.get_uri(), None)
     except GLib.Error:
         pass  # best effort: no app opens this type, or the file is gone
+
+
+def open_page(widget: Gtk.Widget, path: str, page: int) -> None:
+    """Open a PDF at *page* if its default viewer can do that, else just open the file."""
+    app = Gio.AppInfo.get_default_for_type("application/pdf", False)
+    viewer = Path(app.get_executable() or "").name if app else ""
+    option = {"evince": "--page-index", "papers": "--page-index", "okular": "--page"}.get(viewer)
+    if page < 1 or not path.lower().endswith(".pdf") or not option:
+        open_file(widget, path)
+        return
+    try:
+        Gio.Subprocess.new([viewer, f"{option}={page}", path], Gio.SubprocessFlags.NONE)
+    except GLib.Error:
+        open_file(widget, path)
 
 
 def allow_cpu_only(callback: Callable[[bool], None], seconds: int = 120) -> None:
