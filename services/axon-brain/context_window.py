@@ -14,7 +14,8 @@ RESERVE_TOKENS = 1024  # room for the reply
 _NOTE_CHARS = 160
 _MAX_NOTE_ITEMS = 12
 
-# Substring of the model name -> context window in tokens.
+# Substring of the model name -> context window in tokens, first match wins.
+# Ollama entries checked at ollama.com/library, 2026-12-31.
 _KNOWN = (
     ("claude", 200_000),
     ("gemini", 1_000_000),
@@ -25,9 +26,15 @@ _KNOWN = (
     ("llama3.2", 128_000),
     ("llama3.3", 128_000),
     ("qwen2.5", 32_768),
+    ("qwen3.5", 256_000),
+    ("qwen3.8", 256_000),
+    ("qwen3-coder", 256_000),
     ("qwen3", 40_960),
+    ("gpt-oss", 128_000),
+    ("ministral-3", 256_000),
     ("mistral", 32_768),
     ("phi3", 4096),
+    ("gemma4", 128_000),
     ("gemma", 8192),
 )
 

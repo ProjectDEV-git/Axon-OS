@@ -378,7 +378,7 @@ class ModelOrigin:
 
     @property
     def label(self) -> str:
-        """e.g. "Local · llama3.2:3b" or "Cloud · OpenAI · gpt-4.1"."""
+        """e.g. "Local · qwen3.5:4b" or "Cloud · OpenAI · gpt-4.1"."""
         if self.kind == UNKNOWN:
             return _("Model: unknown")
         if self.kind == LOCAL and self.provider == "Ollama":

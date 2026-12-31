@@ -501,7 +501,7 @@ def draw_terminal(img, x, y, w, h):
 
     d.text(
         (x + 14, ty_base),
-        "Axon OS 0.1.0-alpha  ·  kernel 6.8.0-axon  ·  llama3.2:3b ✓",
+        "Axon OS 0.1.0-alpha  ·  kernel 6.8.0-axon  ·  qwen3.5:4b ✓",
         font=f10,
         fill=dim_col,
     )
@@ -516,7 +516,7 @@ def draw_terminal(img, x, y, w, h):
         "axon status",
         [
             (P["aurora1"], "  ● axon-shell         active"),
-            (P["aurora1"], "  ● ollama             running  (llama3.2:3b loaded)"),
+            (P["aurora1"], "  ● ollama             running  (qwen3.5:4b loaded)"),
             (P["cyan"], "  ● axon-intent-bar    listening on Ctrl+Space"),
         ],
     )
