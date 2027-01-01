@@ -1,17 +1,104 @@
 # Handoff
 
-Branch `feat/life-research-gaming`, pushed to `kaorii-ako/Axon-OS-fork`. Never push to `main`, never force push.
-One phase at a time: finish it, update this file, stop and report.
+Copy the block below into a new agent session, opened in this repository. Everything after it is the record of
+finished work that the prompt refers to.
+
+## Prompt for the next agent
+
+````text
+You are continuing work on Axon OS, an AI-native Linux desktop (Ubuntu 24.04 and 26.04, GNOME Shell 45 to 50,
+Python and GTK 4). Read AGENTS.md first, then the rest of HANDOFF.md, PRODUCT.md and docs/design-system.md.
+
+GOAL
+Make Axon excellent for productivity, gaming, research, everyday life and customisability, for students who
+game, developers, and anyone else. It must look like a real operating system, not a website. The look is called
+Keycaps: every app is a key, a theme is a set of keycaps. It is approved, so extend it and do not replace it.
+
+WHERE THINGS ARE
+- Main project: ProjectDEV-git/Axon-OS. Fork: kaorii-ako/Axon-OS-fork (git remote "fork").
+- The account kaorii-ako can push to the fork but not to the main project, so work reaches it by pull request.
+- Pull request 33 holds phases 0 to 5 and this file. Check first whether it is merged:
+  gh pr view 33 --repo ProjectDEV-git/Axon-OS
+  If it is merged, branch from origin/main. If not, branch from fork/main, which has the same code.
+
+DO THESE IN ORDER. Finish one, test it, update HANDOFF.md, then stop and report.
+
+1. Fix these bugs. The first two were reproduced by running the code, the rest found by reading it.
+   Write a failing test for each before the fix.
+   a. The Intent Bar window does not start. data/applications/axon-intent-bar.desktop runs
+      apps/intent-bar/main.py as a script, and its relative imports raise ImportError at line 14.
+   b. In apps/axon-settings/settings_executor.py the text "false" counts as true, so "turn off night light"
+      can turn it on. Check every _set_* method that takes an on/off value, Wi-Fi and Bluetooth included.
+   c. SemanticSearch in services/axon-context/context_service.py can never return results. It opens
+      semantic-index.db, but services/axon-context/file_indexer.py writes semantic_search.db, and it asks for
+      a column vec_embedding while the real one is called embedding.
+   d. should_index in services/axon-search/indexer.py also judges the folders above the indexed folder, so
+      everything below a parent named build or target is skipped.
+   e. Validators that end in $ accept a trailing newline. Use \Z or fullmatch. Places: brain_service.py,
+      model_marketplace.py, providers.py and tools.py in services/axon-brain, gui_agent_service.py,
+      voice_service.py, services/calculator.py, services/plugin_deploy.py.
+   f. VirtualBox can hide the mouse pointer on Ubuntu 26.04. Commit 83cf10a has a fix that never landed.
+   g. kernel/axon-winabi calls do_group_exit, which an old commit says is not exported to modules, ignores
+      copy_to_user results, and allocates length + 1 without an overflow check in nt-syscalls.c.
+      Commit 42b4865 has a fix. This module is not shipped, so do it last.
+
+2. Check these older claims against today's code, and fix only what is still true. They come from commits
+   a4504cd, 9768c03 and 128c573 on the branch claude/zealous-ritchie-oaksyo, which never landed. The code was
+   split into modules since, so copy the idea and the tests, and do not merge the branch.
+   - voice stays busy after a failed recording
+   - clipboard history stops when wl-paste exits
+   - search chunks without vectors are never filled in later
+   - chat can be sent to an embedding model
+   - a stream that fails before its first word never reports that it ended
+   - a failed reply is saved as if the assistant had said it
+   - one SQLite connection leaks per request
+   - window classification can block D-Bus for 15 seconds
+   - the sandbox must answer "deny" when its question cannot be shown
+   - terminal suggestions can contain hidden control or right-to-left characters
+   - the gaming grace timer
+
+3. Test in a real GNOME session, in a virtual machine or on real hardware. Nothing in Keycaps, Today or Spaces
+   has run in one yet. Go through every "Not tested" list in HANDOFF.md, and look at all 12 keycap sets in
+   light and dark, the four key shapes and both taskbar styles. Fix what you find. If you cannot run a real
+   session, say so and do not tick it off.
+
+4. Small gaps, only after 1 to 3: changing the order of Spaces; the side taskbar, which exists only in
+   prototypes/keycaps/desktop.py; text recognition for scanned PDFs; indexing Downloads, which needs the
+   owner's decision first.
+
+RULES
+- Use what exists: services/life_store.py, services/axon-context/life_api.py, apps/shared/, theme/tokens/.
+- No inline code comments in new code.
+- No hex colours, rgba( or @import in app CSS. Use the tokens. Text contrast is at least 4.5:1.
+- Generated files come from scripts/gen_tokens.py, scripts/gen_icons.py and
+  theme/wallpapers/generate_keycaps.py. Edit the source and run the script.
+- After changing text in the interface, git add new files and run sh scripts/update-pot.sh.
+- Check that a GSettings key exists before reading it. A missing key ends the app.
+- Nothing the assistant proposes runs until the person clicks or presses Enter. Planner data never goes to a
+  cloud model.
+- Follow the ISO policy in AGENTS.md. Models and optional apps are downloads, never in the ISO.
+- Never force push. Do not commit secrets or personal details.
+- Report honestly: what you ran, what failed, and what you could not test.
+
+CHECKS BEFORE EVERY PUSH
+- ruff check apps/ services/ tests/ installer/
+- the mypy and pytest commands in AGENTS.md; on Fedora use the command in HANDOFF.md under "Checks on this PC"
+- python3 scripts/gen_tokens.py --check and sh scripts/update-pot.sh --check
+- then wait for CI on the pull request and fix what it reports
+
+Start by reading the files above, checking pull request 33, and telling me in a few lines what you will do
+first. Then begin with 1a.
+````
 
 ## Phases
 
 - [x] 0: fix `main`
 - [x] 1: finish Today, including the tracker
 - [x] 2: Research
-- [ ] 3: make it theirs (welcome question, editable Spaces)
-- [ ] 4: finish gaming
-- [ ] 5: refresh outdated models
-- [ ] 6: ARTEX
+- [x] 3: make it theirs (welcome question, editable Spaces)
+- [x] 4: finish gaming
+- [x] 5: refresh outdated models
+- [ ] 6: ARTEX (not started, and not part of the prompt above)
 
 ## Decisions by the owner (2026-12-31)
 
