@@ -287,6 +287,13 @@ test('the side taskbar fills the left edge and opens its menus to the right', as
     assert.deepEqual(taskbarPopupPosition({...key, y: 1036}, popup, monitor, 8, false), {x: 0, y: 928});
 });
 
+test('side taskbar clock puts the time under the date', async () => {
+    const {sideClockText} = await import('./ui-logic.mjs');
+    assert.equal(sideClockText('Jan 1\u2002\u20076:53 PM'), 'Jan 1\n6:53 PM');
+    assert.equal(sideClockText('Fri Jan 1\u200218:53'), 'Fri Jan 1\n18:53');
+    assert.equal(sideClockText('18:53'), '18:53');
+});
+
 test('calculator answers arithmetic and leaves other text alone', async () => {
     const {calculate, buildSuggestions, defaultSuggestionIndex, describeSuggestion} = await import('./ui-logic.mjs');
     assert.equal(calculate('12*7'), '84');

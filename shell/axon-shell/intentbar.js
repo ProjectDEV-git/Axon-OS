@@ -232,7 +232,10 @@ export default class IntentBar {
             overlay_scrollbars: true,
             x_expand: true,
         });
-        this._responseScroll.set_child(responseBox);
+        if (this._responseScroll.add_actor)
+            this._responseScroll.add_actor(responseBox);
+        else
+            this._responseScroll.set_child(responseBox);
         this._responseScroll.hide();
 
         // Shown before the user types: examples, recent queries, shortcuts
