@@ -11,6 +11,7 @@ keyword search so the Intent Bar always gets an answer.
 
 import json
 import logging
+import shutil
 import sqlite3
 import sys
 import threading
@@ -24,6 +25,7 @@ import dbus.service
 _parent = str(Path(__file__).resolve().parent.parent)
 if _parent not in sys.path:
     sys.path.insert(0, _parent)
+import context_settings
 from _log_helper import resolve_logger as configure_app_logger
 from constants import AXON_DIR, EMBED_MODEL, RESCAN_INTERVAL, SEMANTIC_INDEX_DB
 from i18n import _
@@ -57,6 +59,18 @@ except ImportError:
     HAVE_SQLITE_VEC = False
 
 
+def index_roots() -> tuple[str, ...]:
+    """Return the home folders to index; Downloads only if the user turned it on.
+
+    shortcut: folders are watched from service start, so a Downloads folder turned on
+    later is followed by the periodic rescan until then; reschedule the observer if
+    that is too slow.
+    """
+    if context_settings.switch_on("index_downloads", default=False):
+        return (*indexer.DEFAULT_ROOTS, "Downloads")
+    return indexer.DEFAULT_ROOTS
+
+
 def open_db():
     """Open (and migrate) the index database. One connection per thread."""
     AXON_DIR.mkdir(parents=True, exist_ok=True)
@@ -82,6 +96,12 @@ def open_db():
         db.execute("ALTER TABLE chunks ADD COLUMN page INTEGER NOT NULL DEFAULT 0")
         db.execute("UPDATE chunks SET mtime = 0 WHERE path LIKE '%.html'")
     db.execute("CREATE TABLE IF NOT EXISTS textless (path TEXT PRIMARY KEY, mtime REAL NOT NULL)")
+    if (
+        shutil.which("tesseract")
+        and not db.execute("SELECT 1 FROM meta WHERE key = 'scans_read'").fetchone()
+    ):
+        db.execute("DELETE FROM textless")
+        db.execute("INSERT INTO meta VALUES ('scans_read', '1')")
     db.create_function("kind_of", 1, indexer.kind_of, deterministic=True)
     db.execute("CREATE INDEX IF NOT EXISTS idx_chunks_path ON chunks(path)")
     db.execute(
@@ -245,7 +265,7 @@ class SearchService(ServiceBase):
                     for p in paths_to_check:
                         p_path = Path(p)
                         if p_path.suffix.lower() in indexer.INDEX_EXTENSIONS:
-                            if not any(indexer.skip_dir(part) for part in p_path.parts[:-1]):
+                            if not indexer.in_excluded_dir(p_path):
                                 should_trigger = True
                                 break
 
@@ -266,7 +286,7 @@ class SearchService(ServiceBase):
             handler = IndexHandler(self)
 
             watch_count = 0
-            for rel in indexer.DEFAULT_ROOTS:
+            for rel in index_roots():
                 path = Path.home() / rel
                 if path.is_dir():
                     self.observer.schedule(handler, str(path), recursive=True)
@@ -298,7 +318,7 @@ class SearchService(ServiceBase):
                 if cycle % 100 == 0 and known:
                     known.clear()
                 cycle += 1
-                for path in indexer.iter_candidate_files(Path.home()):
+                for path in indexer.iter_candidate_files(Path.home(), index_roots()):
                     try:
                         mtime = Path(path).stat().st_mtime
                     except OSError:
@@ -335,7 +355,7 @@ class SearchService(ServiceBase):
                     " UNION ALL SELECT path, mtime FROM textless"
                 ).fetchall()
             }
-            for path in indexer.iter_candidate_files(Path.home()):
+            for path in indexer.iter_candidate_files(Path.home(), index_roots()):
                 if not self._running.is_set():
                     # Paused mid-scan: keep what is indexed so far and stop. The
                     # scan starts over (cheaply, by mtime) after Resume.
@@ -356,11 +376,12 @@ class SearchService(ServiceBase):
                     continue
                 self._reindex_file(db, path, mtime, pages)
                 files += 1
-            # Drop rows for files that no longer exist.
+            # Drop rows for files that no longer exist or are no longer wanted.
+            downloads = None if "Downloads" in index_roots() else Path.home() / "Downloads"
             for (path,) in db.execute(
                 "SELECT path FROM chunks UNION SELECT path FROM textless"
             ).fetchall():
-                if not Path(path).exists():
+                if not Path(path).exists() or (downloads and Path(path).is_relative_to(downloads)):
                     self._delete_file(db, path)
             db.commit()
             self._add_missing_vectors(db)

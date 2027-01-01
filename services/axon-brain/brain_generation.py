@@ -101,7 +101,7 @@ class GenerationMixin(dbus.service.Object):
         if model and not self._validate_model_name(str(model)):
             return json.dumps({"error": f"invalid model name: {model!r}"})
         if not model:
-            model, _reason = self.router.select_model(str(prompt), str(context))
+            model = self._route_model(str(prompt), str(context))
         model = self._local_name(str(model))
         model = self._game_mode_model(model)
 
@@ -112,6 +112,13 @@ class GenerationMixin(dbus.service.Object):
         if stream:
             return self._start_stream(self._do_generate_stream, prompt, system_prompt, model)
         return self._do_generate_sync(prompt, system_prompt, model)
+
+    def _route_model(self, prompt: str, context: str, needs_tools: bool = False) -> str:
+        """Pick the model for a reply; an embedding model cannot write one."""
+        model, reason = self.router.select_model(prompt, context, needs_tools=needs_tools)
+        if reason == "embedding-task":
+            model = self.router.get_model_for_chat(len(prompt))
+        return str(model)
 
     def _start_stream(self, target, *args):
         """Run ``target(tx_id, *args)`` in a worker; returns the new transaction id.
@@ -185,7 +192,7 @@ class GenerationMixin(dbus.service.Object):
         self.store.add_message(conversation_id, "user", message)
 
         if not model:
-            model, _reason = self.router.select_model(str(message), str(context))
+            model = self._route_model(str(message), str(context))
         model = self._local_name(str(model))
         model = self._game_mode_model(model)
 
@@ -212,7 +219,7 @@ class GenerationMixin(dbus.service.Object):
             return json.dumps({"error": f"invalid model name: {model!r}"})
         self.store.add_message(conversation_id, "user", message)
         if not model:
-            model, _reason = self.router.select_model(str(message), str(context), needs_tools=True)
+            model = self._route_model(str(message), str(context), needs_tools=True)
         model = self._game_mode_model(self._local_name(str(model)))
         return self._start_stream(self._do_agent, conversation_id, context, model)
 
@@ -242,6 +249,7 @@ class GenerationMixin(dbus.service.Object):
         prompt: str,
         temperature: float | None = None,
         timeout: float = 60.0,
+        max_retries: int = 5,
     ) -> str:
         """Return one non-streamed completion from any model. Raises on failure."""
         model = self._local_name(model)
@@ -262,7 +270,9 @@ class GenerationMixin(dbus.service.Object):
         }
         if system:
             payload["system"] = system
-        with self._http_post(f"{OLLAMA_BASE_URL}/api/generate", payload, timeout=timeout) as resp:
+        with self._http_post(
+            f"{OLLAMA_BASE_URL}/api/generate", payload, timeout=timeout, max_retries=max_retries
+        ) as resp:
             data = json.loads(resp.read().decode())
             return _sanitize_output(data.get("response", ""))
 

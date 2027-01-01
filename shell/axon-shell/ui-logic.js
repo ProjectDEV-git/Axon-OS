@@ -343,6 +343,20 @@ export function removedSpace(before, after) {
     return before.slice(index + 1).every((name, i) => name === after[index + i]) ? index : -1;
 }
 
+/**
+ * Old index of every Space when the same names come back in another order, else null.
+ *
+ * @param {string[]} before
+ * @param {string[]} after
+ * @returns {number[]|null}
+ */
+export function reorderedSpaces(before, after) {
+    const order = after.map(name => before.indexOf(name));
+    if (after.length !== before.length || order.includes(-1) || order.every((from, to) => from === to))
+        return null;
+    return order;
+}
+
 /** "Firefox moved to Web" */
 export function movedMessage(appName, spaceName) {
     return _t('{app} moved to {space}', {app: appName || _t('Window'), space: spaceName});
@@ -645,19 +659,44 @@ export function tooltipDelay(now, lastHidden) {
 
 /**
  * Geometry of the taskbar. The chrome actor stays on the monitor's
- * bottom edge (GNOME only reserves struts for chrome touching an edge), and
- * the visible bar sits inside it, *inset* px from the sides and bottom (0: flush).
+ * bottom edge, or its left edge when *side* is set (GNOME only reserves struts
+ * for chrome touching an edge), and the visible bar sits inside it, *inset* px
+ * from the edges it touches (0: flush).
  *
  * @param {{x: number, y: number, width: number, height: number}} monitor
  * @param {number} barHeight
  * @param {number} inset
+ * @param {boolean} side
  * @returns {{x: number, y: number, width: number, height: number, inset: number}}
  */
-export function taskbarGeometry(monitor, barHeight, inset) {
+export function taskbarGeometry(monitor, barHeight, inset, side = false) {
+    if (side)
+        return {x: monitor.x, y: monitor.y, width: barHeight, height: monitor.height, inset: 0};
     // Very small screens keep the bar flush, so no width is lost
     const gap = monitor.width < 800 ? 0 : inset;
     const height = barHeight + gap;
     return {x: monitor.x, y: monitor.y + monitor.height - height, width: monitor.width, height, inset: gap};
+}
+
+/**
+ * Where a tooltip or menu of a taskbar key goes: above the key, or to the right
+ * of it when the taskbar is on the left side, always inside the monitor.
+ *
+ * @param {{x: number, y: number, width: number, height: number}} key
+ * @param {{width: number, height: number}} popup
+ * @param {{x: number, y: number, width: number, height: number}} monitor
+ * @param {number} gap
+ * @param {boolean} side
+ * @returns {{x: number, y: number}}
+ */
+export function taskbarPopupPosition(key, popup, monitor, gap, side) {
+    const x = side ? key.x + key.width + gap : key.x + (key.width - popup.width) / 2;
+    const y = side ? key.y + (key.height - popup.height) / 2 : key.y - popup.height - gap;
+    const clamp = (value, start, room) => Math.round(Math.max(start, Math.min(value, start + room)));
+    return {
+        x: clamp(x, monitor.x, monitor.width - popup.width),
+        y: clamp(y, monitor.y, monitor.height - popup.height),
+    };
 }
 
 // ── Keycaps (the Axon look) ─────────────────────────────────────────────────

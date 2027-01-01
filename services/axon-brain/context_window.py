@@ -15,7 +15,7 @@ _NOTE_CHARS = 160
 _MAX_NOTE_ITEMS = 12
 
 # Substring of the model name -> context window in tokens, first match wins.
-# Ollama entries checked at ollama.com/library, 2026-12-31.
+# Ollama entries checked at ollama.com/library, 2027-01-01.
 _KNOWN = (
     ("claude", 200_000),
     ("gemini", 1_000_000),
@@ -26,6 +26,7 @@ _KNOWN = (
     ("llama3.2", 128_000),
     ("llama3.3", 128_000),
     ("qwen2.5", 32_768),
+    ("qwen4", 1_000_000),
     ("qwen3.5", 256_000),
     ("qwen3.8", 256_000),
     ("qwen3-coder", 256_000),

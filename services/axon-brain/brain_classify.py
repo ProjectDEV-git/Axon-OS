@@ -76,6 +76,7 @@ class ClassifyMixin(dbus.service.Object):
                 f"App: {_sanitize_context(wm_class)}\nWindow Title: {_sanitize_context(title)}",
                 temperature=0.1,
                 timeout=5.0,
+                max_retries=1,
             )
         except Exception as e:
             logger.debug("Window classification failed: %s", e)
@@ -102,7 +103,9 @@ class ClassifyMixin(dbus.service.Object):
             "Respond with ONLY the exact space name (one word, capitalised, e.g., 'Code' or 'Web'). No other text or markdown."
         )
         try:
-            raw = self._complete(model, system_prompt, prompt, temperature=0.1, timeout=5.0)
+            raw = self._complete(
+                model, system_prompt, prompt, temperature=0.1, timeout=5.0, max_retries=1
+            )
             result = raw.strip().replace('"', "").replace("'", "")
             valid_spaces = [
                 "Code",
@@ -143,7 +146,9 @@ class ClassifyMixin(dbus.service.Object):
             "Respond ONLY with valid JSON if action, otherwise plain text. Keep it brief."
         )
         try:
-            result = self._complete(model, system_prompt, text, temperature=0.1, timeout=10.0)
+            result = self._complete(
+                model, system_prompt, text, temperature=0.1, timeout=10.0, max_retries=1
+            )
         except Exception as e:
             logger.debug("ClassifyIntent failed: %s", e)
             return '{"action": "error", "message": "AI classification unavailable"}'

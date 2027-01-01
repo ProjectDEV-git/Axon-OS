@@ -203,6 +203,13 @@ class TestSetDisplay:
             result = executor._set_display("night_light", True)
         assert result["success"] is True
 
+    def test_night_light_text_false_turns_it_off(self):
+        executor = self._make_executor()
+        with patch("subprocess.run") as mock_run:
+            mock_run.return_value = MagicMock(returncode=0)
+            executor._set_display("night_light", "false")
+        assert mock_run.call_args.args[0][-1] == "false"
+
     def test_color_temperature_out_of_range(self):
         executor = self._make_executor()
         result = executor._set_display("color_temperature", 500)

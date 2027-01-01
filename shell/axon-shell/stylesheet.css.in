@@ -194,6 +194,44 @@
     box-shadow: {{shadow}};
 }
 
+.axon-taskbar-side {
+    border-width: 0;
+    border-right-width: 1px;
+    padding: {{space.md}} 0;
+}
+
+.axon-taskbar-side .axon-space-strip {
+    margin-left: 0;
+}
+
+.axon-taskbar-side .axon-taskbar-right {
+    padding-right: 0;
+}
+
+.axon-taskbar-side .panel-button {
+    padding: {{space.sm}} 0;
+    margin: 0;
+    -natural-hpadding: 0;
+    -minimum-hpadding: 0;
+}
+
+.axon-taskbar-side .clock {
+    width: 63px;
+    height: 3.9em;
+    padding: 0;
+    text-align: center;
+    margin: 0;
+}
+
+.axon-taskbar-side .axon-taskbar-showdesktop {
+    width: 32px;
+    height: 8px;
+    margin-left: 0;
+    margin-top: {{space.sm}};
+    border-left-width: 0;
+    border-top: 1px solid {{color.bar_active}};
+}
+
 .axon-taskbar-left {
     spacing: {{space.md}};
 }

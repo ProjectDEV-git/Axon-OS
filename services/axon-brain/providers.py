@@ -4,7 +4,7 @@ Any model is addressed by a *model reference*:
 
 * a bare name (``qwen3.5:4b``) is a local Ollama model, as before;
 * ``@<provider>/<model>`` picks a model from a configured provider, e.g.
-  ``@openai/gpt-6-luna``, ``@anthropic/claude-sonnet-5-6``, ``@gemini/gemini-3.8-flash``
+  ``@openai/gpt-6-luna``, ``@anthropic/claude-sonnet-5-6``, ``@gemini/gemini-helium``
   or ``@work/gpt-6-luna`` for a company gateway.
 
 Provider settings live in ``~/.local/share/axon/providers.json`` (no secrets);
@@ -35,8 +35,8 @@ KINDS = ("ollama", "openai", "anthropic", "gemini")
 OLLAMA_ID = "ollama"
 ANTHROPIC_VERSION = "2023-06-01"
 ANTHROPIC_MAX_TOKENS = 16000  # thinking counts towards this limit
-_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
-_REF_RE = re.compile(r"^@([a-z0-9][a-z0-9-]{0,31})/(.+)$")
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}\Z")
+_REF_RE = re.compile(r"^@([a-z0-9][a-z0-9-]{0,31})/(.+)\Z")
 _MODEL_CACHE_TTL = 60.0
 # env_key is preset-only: a custom provider must not be able to read another service's key
 _FIELDS = {"id", "kind", "label", "base_url", "auth_header", "models", "oauth", "enabled"}

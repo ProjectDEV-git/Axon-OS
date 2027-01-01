@@ -16,6 +16,7 @@ import {
     pinnedStartApps,
     recentFiles,
 } from './ui-logic.js';
+import {appKey} from './keycaps.js';
 
 // Animation length; 0 when the user turned animations off (reduced motion)
 const motion = ms => motionDuration(ms, St.Settings.get().enable_animations);
@@ -374,7 +375,7 @@ class StartMenuPopup extends St.BoxLayout {
             });
 
             const box = new St.BoxLayout({ vertical: true, x_align: Clutter.ActorAlign.CENTER });
-            const icon = app.create_icon_texture(32);
+            const icon = appKey(app);
             const label = new St.Label({
                 text: app.get_name(),
                 style_class: 'axon-startmenu-app-label',
@@ -592,7 +593,7 @@ class StartMenuPopup extends St.BoxLayout {
                 });
 
                 const box = new St.BoxLayout({ vertical: true, x_align: Clutter.ActorAlign.CENTER });
-                const icon = app.create_icon_texture(32);
+                const icon = appKey(app);
                 const label = new St.Label({
                     text: app.get_name(),
                     style_class: 'axon-startmenu-app-label',

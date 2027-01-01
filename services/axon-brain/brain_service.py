@@ -351,7 +351,7 @@ class BrainService(
         logger.warning("Model %s is not installed; using %s instead", model, match)
         return match
 
-    _MODEL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$")
+    _MODEL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]*\Z")
 
     _MAX_MODEL_NAME_LEN = MAX_MODEL_NAME_LEN
 
@@ -366,6 +366,8 @@ class BrainService(
         if not isinstance(name, str) or not name:
             return False
         if len(name) > BrainService._MAX_MODEL_NAME_LEN or ".." in name:
+            return False
+        if any(c.isspace() or not c.isprintable() for c in name):
             return False
         try:
             _provider, model = parse_model_ref(name)

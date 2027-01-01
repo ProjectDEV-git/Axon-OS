@@ -8,8 +8,15 @@ import dbus
 logger = logging.getLogger(__name__)
 
 # Validation patterns for AI-generated values
-_SAFE_STRING_RE = re.compile(r"^[a-zA-Z0-9_\-\.]+$")
-_SAFE_NUMBER_RE = re.compile(r"^-?\d+\.?\d*$")
+_SAFE_STRING_RE = re.compile(r"^[a-zA-Z0-9_\-\.]+\Z")
+_SAFE_NUMBER_RE = re.compile(r"^-?\d+\.?\d*\Z")
+
+
+def _is_on(value: object) -> bool:
+    """Return whether an on/off value means on, including values sent as text."""
+    if isinstance(value, str):
+        return value.strip().lower() in {"true", "on", "1", "yes", "enable", "enabled"}
+    return bool(value)
 
 
 class SettingsExecutor:
@@ -211,7 +218,7 @@ class SettingsExecutor:
                 return {"success": False, "message": f"Failed to modify audio settings: {ae}"}
 
     def _set_wifi(self, value: bool) -> dict:
-        state = "on" if value else "off"
+        state = "on" if _is_on(value) else "off"
         try:
             subprocess.run(["nmcli", "radio", "wifi", state], check=True)
             return {"success": True, "message": f"Wi-Fi connection turned {state}."}
@@ -245,7 +252,7 @@ class SettingsExecutor:
     def _set_display(self, setting: str, value) -> dict:
         try:
             if setting == "night_light":
-                state = "true" if value else "false"
+                state = "true" if _is_on(value) else "false"
                 subprocess.run(
                     [
                         "gsettings",
@@ -256,7 +263,7 @@ class SettingsExecutor:
                     ],
                     check=True,
                 )
-                label = "enabled" if value else "disabled"
+                label = "enabled" if _is_on(value) else "disabled"
                 return {"success": True, "message": f"Night light {label}."}
 
             elif setting == "color_temperature":
@@ -308,14 +315,14 @@ class SettingsExecutor:
     def _set_bluetooth(self, setting: str, value) -> dict:
         try:
             if setting == "power":
-                state = "on" if value else "off"
+                state = "on" if _is_on(value) else "off"
                 subprocess.run(["bluetoothctl", "power", state], check=True)
                 return {"success": True, "message": f"Bluetooth powered {state}."}
 
             elif setting == "discoverable":
-                state = "on" if value else "off"
+                state = "on" if _is_on(value) else "off"
                 subprocess.run(["bluetoothctl", "discoverable", state], check=True)
-                label = "enabled" if value else "disabled"
+                label = "enabled" if _is_on(value) else "disabled"
                 return {"success": True, "message": f"Bluetooth discoverability {label}."}
 
             else:
@@ -327,9 +334,9 @@ class SettingsExecutor:
             # Fallback: try rfkill for power toggling
             if setting == "power":
                 try:
-                    action = "unblock" if value else "block"
+                    action = "unblock" if _is_on(value) else "block"
                     subprocess.run(["rfkill", action, "bluetooth"], check=True)
-                    state = "on" if value else "off"
+                    state = "on" if _is_on(value) else "off"
                     return {"success": True, "message": f"Bluetooth powered {state} (via rfkill)."}
                 except subprocess.SubprocessError:
                     pass
@@ -381,7 +388,7 @@ class SettingsExecutor:
     def _set_input(self, setting: str, value) -> dict:
         try:
             if setting == "natural_scroll":
-                state = "true" if value else "false"
+                state = "true" if _is_on(value) else "false"
                 subprocess.run(
                     [
                         "gsettings",
@@ -392,11 +399,11 @@ class SettingsExecutor:
                     ],
                     check=True,
                 )
-                label = "enabled" if value else "disabled"
+                label = "enabled" if _is_on(value) else "disabled"
                 return {"success": True, "message": f"Natural scrolling {label}."}
 
             elif setting == "tap_to_click":
-                state = "true" if value else "false"
+                state = "true" if _is_on(value) else "false"
                 subprocess.run(
                     [
                         "gsettings",
@@ -407,7 +414,7 @@ class SettingsExecutor:
                     ],
                     check=True,
                 )
-                label = "enabled" if value else "disabled"
+                label = "enabled" if _is_on(value) else "disabled"
                 return {"success": True, "message": f"Tap-to-click {label}."}
 
             elif setting == "mouse_speed":
@@ -440,12 +447,12 @@ class SettingsExecutor:
     def _set_lockscreen(self, setting: str, value) -> dict:
         try:
             if setting == "auto_lock":
-                state = "true" if value else "false"
+                state = "true" if _is_on(value) else "false"
                 subprocess.run(
                     ["gsettings", "set", "org.gnome.desktop.screensaver", "lock-enabled", state],
                     check=True,
                 )
-                label = "enabled" if value else "disabled"
+                label = "enabled" if _is_on(value) else "disabled"
                 return {"success": True, "message": f"Auto-lock {label}."}
 
             elif setting == "lock_delay":
@@ -479,12 +486,12 @@ class SettingsExecutor:
         try:
             if setting == "dnd":
                 # DND = hide banners, so invert: dnd=true means show-banners=false
-                state = "false" if value else "true"
+                state = "false" if _is_on(value) else "true"
                 subprocess.run(
                     ["gsettings", "set", "org.gnome.desktop.notifications", "show-banners", state],
                     check=True,
                 )
-                label = "enabled" if value else "disabled"
+                label = "enabled" if _is_on(value) else "disabled"
                 return {"success": True, "message": f"Do Not Disturb {label}."}
 
             else:

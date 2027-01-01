@@ -110,6 +110,10 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40) !important;
 }
 
+.axon-taskbar-side .axon-taskbar-showdesktop {
+    border-top: 1px solid rgba(241, 239, 234, 0.18) !important;
+}
+
 .axon-dock-icon:hover {
     background-color: rgba(241, 239, 234, 0.10) !important;
 }

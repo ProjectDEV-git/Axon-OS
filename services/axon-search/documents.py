@@ -6,8 +6,10 @@ has no fixed pages. Everything is read on this computer.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
+import time
 import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
@@ -16,6 +18,7 @@ from xml.etree import ElementTree
 Pages = list[tuple[int, str]]
 
 PDF_TIMEOUT = 60
+SCAN_TIMEOUT = 300
 MAX_XML_BYTES = 40 * 1024 * 1024
 _SKIP_TAGS = frozenset(
     {"script", "style", "noscript", "template", "svg", "nav", "header", "footer", "aside", "form"}
@@ -27,7 +30,7 @@ _HEADINGS = {f"h{n}": "#" * n for n in range(1, 7)}
 
 
 def read_pdf(path: str | Path) -> Pages | None:
-    """Pages of a PDF that have text; None when it cannot be read."""
+    """Pages of a PDF that have text, recognised if it is a scan; None when it cannot be read."""
     try:
         result = subprocess.run(  # nosec B603 B607
             ["pdftotext", "-q", "-enc", "UTF-8", str(Path(path).absolute()), "-"],
@@ -42,7 +45,54 @@ def read_pdf(path: str | Path) -> Pages | None:
     if result.returncode != 0:
         return None
     pages = result.stdout.decode("utf-8", "replace").split("\f")
-    return [(n, page) for n, page in enumerate(pages, start=1) if page.strip()]
+    found = [(n, page) for n, page in enumerate(pages, start=1) if page.strip()]
+    return found or _recognise(path, len(pages) - 1)
+
+
+def _recognise(path: str | Path, count: int) -> Pages:
+    """Text read from the page images of a scan; empty without tesseract.
+
+    shortcut: English only, and a long scan stops at the pages read within SCAN_TIMEOUT; pass
+    ``-l`` with the installed languages or resume per page when people need more.
+    """
+    found: Pages = []
+    deadline = time.monotonic() + SCAN_TIMEOUT
+    source = str(Path(path).absolute())
+    for n in range(1, count + 1):
+        try:
+            image = subprocess.run(  # nosec B603 B607
+                [
+                    "pdftoppm",
+                    "-q",
+                    "-gray",
+                    "-scale-to",
+                    "3500",
+                    "-f",
+                    str(n),
+                    "-l",
+                    str(n),
+                    source,
+                ],
+                capture_output=True,
+                timeout=max(1, deadline - time.monotonic()),
+                check=True,
+            )
+            text = subprocess.run(  # nosec B603 B607
+                ["tesseract", "stdin", "stdout"],
+                input=image.stdout,
+                capture_output=True,
+                timeout=max(1, deadline - time.monotonic()),
+                check=True,
+                env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+            )
+        except subprocess.CalledProcessError:
+            continue
+        except (OSError, subprocess.TimeoutExpired):
+            break
+        page = text.stdout.decode("utf-8", "replace")
+        if page.strip():
+            found.append((n, page))
+    return found
 
 
 def _xml(archive: zipfile.ZipFile, name: str) -> ElementTree.Element:

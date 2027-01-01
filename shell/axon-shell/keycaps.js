@@ -5,10 +5,25 @@
 // rules that use a colour) and swaps it when the set, the colour scheme or
 // High Contrast changes.
 
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 
-import {keycapStylesheet} from './ui-logic.js';
+import {keyGroup, keycapStylesheet} from './ui-logic.js';
+
+const ICON_SIZE = 22;   // px, the symbol printed on an app's key
+
+// An app drawn as a key. The stylesheet asks for the symbolic icon; apps without
+// one keep their own colours on the key
+export function appKey(app) {
+    const categories = app.get_app_info()?.get_categories();
+    return new St.Bin({
+        style_class: `axon-key axon-key-${keyGroup(categories)}`,
+        x_align: Clutter.ActorAlign.CENTER,
+        y_align: Clutter.ActorAlign.CENTER,
+        child: app.create_icon_texture(ICON_SIZE),
+    });
+}
 
 export default class KeycapManager {
     constructor(extension) {
