@@ -10,10 +10,13 @@ the real hyphenated directories, letting the import system load submodules from
 them. It is import-only — no service is instantiated here.
 """
 
+import atexit
 import contextlib
 import importlib
 import os
+import shutil
 import sys
+import tempfile
 import types
 from pathlib import Path
 
@@ -25,6 +28,13 @@ for _name in ("dbus.mainloop.glib", "dbus.service"):
 
 # Tests never write the developer's real GSettings (accent colour, Shell keys)
 os.environ["GSETTINGS_BACKEND"] = "memory"
+
+# Nor the developer's real chats, planner and settings
+_home = tempfile.mkdtemp(prefix="axon-tests-")
+atexit.register(shutil.rmtree, _home, ignore_errors=True)
+os.environ["HOME"] = _home
+for _kind in ("DATA", "CONFIG", "CACHE", "STATE"):
+    os.environ.pop(f"XDG_{_kind}_HOME", None)
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:

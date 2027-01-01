@@ -17,17 +17,15 @@ Keycaps: every app is a key, a theme is a set of keycaps. It is approved, so ext
 WHERE THINGS ARE
 - Main project: ProjectDEV-git/Axon-OS. Fork: kaorii-ako/Axon-OS-fork (git remote "fork").
 - The account kaorii-ako can push to the fork but not to the main project, so work reaches it by pull request.
-- Pull request 33 (phases 0 to 5) is merged. The branch fix/handoff-work-list holds phase 6. Check first
-  whether it is merged too: gh pr list --repo ProjectDEV-git/Axon-OS --state all
+- Pull requests 33 (phases 0 to 5) and 34 (phase 6) are merged. The branch fix/gnome-45-and-test-home holds
+  phase 7. Check first whether it is merged too: gh pr list --repo ProjectDEV-git/Axon-OS --state all
   If it is, branch from origin/main. If not, continue on that branch.
 
 DO THESE IN ORDER. Finish one, test it, update HANDOFF.md, then stop and report.
 
-1. Test what a headless Shell cannot show, in a virtual machine or on real hardware. Every item is in a
-   "Not tested" list in HANDOFF.md: real accounts, notifications, pins, a task typed into the Shell Intent
-   Bar, answers from a real model, games. If you cannot run one, say so and do not tick it off.
-
-2. Run the Shell on GNOME 45 to 49. Only 50.6 was tested.
+1. Test what needs real hardware or real accounts. Every item is in a "Not tested" list in HANDOFF.md: games,
+   the NVIDIA edition, a Google, Microsoft or Nextcloud account, idle time and video playback in the tracker.
+   If you cannot run one, say so and do not tick it off.
 
 RULES
 - Use what exists: services/life_store.py, services/axon-context/life_api.py, apps/shared/, theme/tokens/.
@@ -108,8 +106,7 @@ what you will do first.
 
 Not tested in a real GNOME session:
 
-- typing a task into the Shell Intent Bar and seeing the reply
-- counting time while apps change focus, going idle, video playback, and the limit and reminder notifications
+- counting time while apps change focus, going idle, video playback, and the limit notification
 - events from a real Google, Microsoft or Nextcloud account. Reading was tested against a private, empty Evolution Data
   Server with UTC, floating, time zone, weekly and all-day events.
 
@@ -125,7 +122,10 @@ Not tested in a real GNOME session:
 - **Bug fixed**: Ollama tags ending in `-cloud` run on ollama.com but were labelled "Local".
 - **Limits**: scanned PDFs are read with tesseract, in English only. Downloads is indexed only when turned on in Settings. Pages that need a login or
   JavaScript cannot be saved.
-- Not tested: opening a real viewer at a page, and answers from a real model.
+- Answers were checked with a real local model (`qwen3.5:9b`): two questions, both right, with the right PDF pages. Keyword
+  search only, without the vector index.
+- Opening at a page was checked against the source of Evince and Papers, which count from 1 like Axon. No real viewer was
+  opened.
 
 ## Phase 3
 
@@ -139,7 +139,8 @@ Not tested in a real GNOME session:
 - **Bugs fixed**: the welcome app erased every other setting in `context.json`, and the Python Intent Bar never read the
   Shell's Spaces.
 - The order of Spaces can be changed in Settings since Phase 6.
-- The Space strip, the order, and moving windows when a Space is removed work in a headless GNOME Shell 50.6. Not tested: pins.
+- The Space strip, the order, and moving windows when a Space is removed work in a headless GNOME Shell 50.6,
+  and so do pins.
 
 ## Phase 4
 
@@ -152,7 +153,7 @@ Not tested in a real GNOME session:
 - **Docs**: `docs/mac-apps-experimental.md`, `docs/benchmarks/GATE.md`. There are no benchmark results, so no numbers.
 - **Bugs fixed**: `axon-darling-run` could not start any `.app` (it is a folder) and skipped the Apple Silicon check for
   them; the catalog said the package contains the 450 MB Darling runtime, but it is only the launcher.
-- Not tested: any game, the ProtonPlus command itself, a real Darling, and the Shell Intent Bar reply.
+- Not tested: any game, the ProtonPlus command itself, and a real Darling.
 
 ## Phase 5
 
@@ -166,7 +167,7 @@ Not tested in a real GNOME session:
 
 - All bugs in the old work list are fixed, with tests: the Intent Bar start, "false" read as true, context search,
   folders named `build` above the indexed folder, validators that accepted a newline, the VirtualBox pointer, and
-  `kernel/axon-winabi` (compared with commit 42b4865 by reading, not built or loaded).
+  `kernel/axon-winabi` (builds on kernel 7.2.11, not loaded).
 - The claims from a4504cd, 9768c03 and 128c573 were checked against today's code. What was still true is fixed.
 - New: order of Spaces, taskbar on the left side, text recognition for scanned PDFs, a Downloads switch (off by default).
 - Recommended models checked on 2027-01-01. The Gemini default is now `gemini-helium`. `qwen4` exists only as a 37 GB
@@ -175,7 +176,16 @@ Not tested in a real GNOME session:
 - Start menu apps are now keys, like in the taskbar.
 - Seen in a headless GNOME Shell 50.6: 12 keycap sets in light and dark, four key shapes, three taskbar styles, start
   menu, Spaces, Today starting, and turning the extension off and on.
-- Not tested: GNOME 45 to 49, real hardware, tooltips and the right-click menu on the side taskbar.
+
+## Phase 7: release testing (2027-01-01)
+
+- Checked in headless GNOME Shell 45, 46, 47, 48 and 49: the side taskbar, clock, start menu, Spaces with windows, Today, and
+  turning the extension off and on. Tooltips, the right-click menu and pins were checked on 50.6.
+- A task typed into the Shell Intent Bar reaches the planner, and its "Due today" notification arrives.
+- **Bugs fixed**: on GNOME 45 the whole desktop crashed when the extension was turned off; the Space strip touched a
+  destroyed widget when the Shell closed; a 12-hour clock broke in the wrong place on the side taskbar.
+- **Tests no longer write into the real home folder.** They created an empty `~/.local/share/axon` before.
+- Not tested: real hardware.
 
 ## Checks on this PC (Fedora, Python 3.14)
 

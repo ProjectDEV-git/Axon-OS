@@ -36,6 +36,7 @@ import {
     motionDuration,
     taskbarApps,
     taskbarGeometry,
+    sideClockText,
     taskbarPopupPosition,
     tooltipDelay,
 } from './ui-logic.js';
@@ -583,9 +584,23 @@ export default class DockManager {
             quickSettings._indicators.layout_manager.orientation = orientation;
             quickSettings._indicators.x_align = side ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.FILL;
         }
-        const clock = dateMenu?._clockDisplay?.clutter_text;
-        if (clock)
-            clock.line_wrap = side;
+        const clock = dateMenu?._clockDisplay;
+        if (clock) {
+            if (this._clockTextId)
+                clock.disconnect(this._clockTextId);
+            this._clockTextId = null;
+            clock.clutter_text.line_wrap = side;
+            clock.text = dateMenu._clock.clock;
+            if (side) {
+                const split = () => {
+                    const text = sideClockText(clock.text);
+                    if (text !== clock.text)
+                        clock.text = text;
+                };
+                split();
+                this._clockTextId = clock.connect('notify::text', split);
+            }
+        }
         for (const button of [quickSettings, dateMenu]) {
             if (button?.menu?._boxPointer)
                 button.menu._boxPointer._userArrowSide = side ? St.Side.LEFT : St.Side.TOP;

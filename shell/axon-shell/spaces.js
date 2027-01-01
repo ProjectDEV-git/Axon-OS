@@ -160,6 +160,9 @@ export class SpaceStrip {
             y_align: Clutter.ActorAlign.CENTER,
             accessible_name: _t('Spaces'),
         });
+        this.actor.connect('destroy', () => {
+            this.actor = null;
+        });
         this._connect();
         this.update();
     }

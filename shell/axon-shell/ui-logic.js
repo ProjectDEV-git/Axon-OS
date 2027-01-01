@@ -679,6 +679,17 @@ export function taskbarGeometry(monitor, barHeight, inset, side = false) {
 }
 
 /**
+ * The side taskbar's clock text: GNOME separates date and time with an en space,
+ * which becomes a line break.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+export function sideClockText(text) {
+    return text.replace(/\u2002\s*/, '\n');
+}
+
+/**
  * Where a tooltip or menu of a taskbar key goes: above the key, or to the right
  * of it when the taskbar is on the left side, always inside the monitor.
  *
