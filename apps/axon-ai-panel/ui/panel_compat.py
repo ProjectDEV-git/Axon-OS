@@ -59,7 +59,7 @@ except ImportError:
 
         BASE_URL: str = "http://localhost:11434"
 
-        def __init__(self, model: str = "llama3.2:3b") -> None:
+        def __init__(self, model: str = "qwen3.5:4b") -> None:
             self.model = model
 
         def is_available(self) -> bool:

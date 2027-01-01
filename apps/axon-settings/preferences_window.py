@@ -14,7 +14,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 # Shared GTK helpers live in apps/shared next to every app
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
@@ -32,6 +32,7 @@ for _base in (Path(__file__).resolve().parents[2], Path(__file__).resolve().pare
 import command_approvals
 import context_settings
 import gaming_settings
+import spaces
 from constants import AXON_CONFIG_DIR
 from i18n import N_, _
 from keycap_picker import KeycapPicker, keycaps_name
@@ -283,12 +284,108 @@ class PreferencesWindow(Adw.ApplicationWindow):
         self._shell.bind("osd-ai-summary", osd, "active", Gio.SettingsBindFlags.DEFAULT)
         group.add(osd)
 
+        self._spaces_row = Adw.ExpanderRow(
+            title=_("Your Spaces"), subtitle=_("Rename, colour, add or remove them")
+        )
+        group.add(self._spaces_row)
+        self._space_rows: list[Gtk.Widget] = []
+        self._shell.connect("changed::spaces", lambda *_a: self._refresh_spaces())
+        self._refresh_spaces()
+
         self._rules_row = Adw.ExpanderRow(title=_("Per-app rules"))
         group.add(self._rules_row)
         self._rule_rows: list[Gtk.Widget] = []
         self._shell.connect("changed::space-rules", lambda *_a: self._refresh_rules())
         self._refresh_rules()
         return group
+
+    def _spaces(self) -> spaces.Spaces:
+        assert self._shell is not None
+        return spaces.clean_spaces(self._shell.get_value("spaces").unpack())
+
+    def _save_spaces(self, wanted: spaces.Spaces) -> None:
+        assert self._shell is not None
+        self._shell.set_value("spaces", GLib.Variant("a(ss)", spaces.clean_spaces(wanted)))
+
+    def _refresh_spaces(self) -> None:
+        for row in self._space_rows:
+            self._spaces_row.remove(row)
+        current = self._spaces()
+        self._space_rows = [
+            self._build_space_row(i, name, color, len(current) > 1)
+            for i, (name, color) in enumerate(current)
+        ]
+        add = Adw.ActionRow(title=_("Add a Space"), activatable=True)
+        add.add_prefix(Gtk.Image.new_from_icon_name("list-add-symbolic"))
+        add.set_sensitive(len(current) < spaces.MAX_SPACES)
+        add.connect("activated", lambda _row: self._add_space())
+        self._space_rows.append(add)
+        for row in self._space_rows:
+            self._spaces_row.add_row(row)
+
+    def _build_space_row(self, index: int, name: str, color: str, removable: bool) -> Adw.EntryRow:
+        row = Adw.EntryRow(
+            title=_("Space {number}").format(number=index + 1), text=name, show_apply_button=True
+        )
+        row.connect("apply", lambda r: self._rename_space(index, r.get_text()))
+        rgba = Gdk.RGBA()
+        rgba.parse(color)
+        colour = Gtk.ColorDialogButton(
+            dialog=Gtk.ColorDialog(with_alpha=False), rgba=rgba, valign=Gtk.Align.CENTER
+        )
+        colour.set_tooltip_text(_("Colour of {space}").format(space=name))
+        colour.connect("notify::rgba", lambda b, _p: self._recolor_space(index, b.get_rgba()))
+        row.add_suffix(colour)
+        remove = Gtk.Button.new_from_icon_name("user-trash-symbolic")
+        remove.add_css_class("flat")
+        remove.set_valign(Gtk.Align.CENTER)
+        remove.set_sensitive(removable)
+        remove.set_tooltip_text(_("Remove. Its windows move to the Space before it"))
+        remove.update_property(
+            [Gtk.AccessibleProperty.LABEL], [_("Remove {space}").format(space=name)]
+        )
+        remove.connect("clicked", lambda _b: self._remove_space(index))
+        row.add_suffix(remove)
+        return row
+
+    def _follow_rename(self, old: str, new: str | None) -> None:
+        assert self._shell is not None
+        rules = spaces.follow_rename(self._rules(), old, new)
+        if rules != self._rules():
+            self._shell.set_value("space-rules", GLib.Variant("a{ss}", rules))
+
+    def _rename_space(self, index: int, name: str) -> None:
+        current = self._spaces()
+        old, color = current[index]
+        wanted = spaces.clean_spaces([*current[:index], (name, color), *current[index + 1 :]])
+        if len(wanted) != len(current):
+            self._refresh_spaces()
+            return
+        self._save_spaces(wanted)
+        self._follow_rename(old, wanted[index][0])
+
+    def _recolor_space(self, index: int, rgba: Gdk.RGBA) -> None:
+        current = self._spaces()
+        parts = (round(c * 255) for c in (rgba.red, rgba.green, rgba.blue))
+        current[index] = (current[index][0], "#{:02x}{:02x}{:02x}".format(*parts))
+        self._save_spaces(current)
+
+    def _remove_space(self, index: int) -> None:
+        current = self._spaces()
+        if len(current) < 2:
+            return
+        name, _color = current.pop(index)
+        self._save_spaces(current)
+        self._follow_rename(name, None)
+
+    def _add_space(self) -> None:
+        assert self._shell is not None
+        current = self._spaces()
+        taken = {name.lower() for name, _color in current}
+        names = (_("Space {number}").format(number=n) for n in range(len(current) + 1, 99))
+        name = next(n for n in names if n.lower() not in taken)
+        standard = self._shell.get_default_value("spaces").unpack()
+        self._save_spaces([*current, (name, spaces.free_color(current, standard))])
 
     # -- Appearance --------------------------------------------------------
 

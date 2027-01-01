@@ -199,3 +199,34 @@ def test_gaming_switches_write_settings(tmp_path: Path) -> None:
     assert not switches["use_cloud"].get_sensitive()
     assert gaming_settings.load(path)["pause_ai"] is False
     win.destroy()
+
+
+def test_spaces_can_be_renamed_added_and_removed() -> None:
+    settings = memory_settings()
+    settings.set_value("spaces", GLib.Variant("a(ss)", [("Web", "#59cbcf"), ("Chat", "#64c48c")]))
+    settings.set_value("space-rules", GLib.Variant("a{ss}", {"firefox": "Web"}))
+    win = prefs.PreferencesWindow(shell_settings=settings)
+
+    def names() -> list[str]:
+        pump(GLib)
+        return [name for name, _color in settings.get_value("spaces").unpack()]
+
+    win._rename_space(0, "Net")
+    assert names() == ["Net", "Chat"]
+    assert settings.get_value("space-rules").unpack() == {"firefox": "Net"}
+    win._rename_space(0, "chat")
+    assert names() == ["Net", "Chat"]
+    win._add_space()
+    assert names() == ["Net", "Chat", "Space 3"]
+    assert len(win._space_rows) == 4
+    win._remove_space(0)
+    assert names() == ["Chat", "Space 3"]
+    assert settings.get_value("space-rules").unpack() == {}
+    colour = Gdk.RGBA()
+    colour.parse("#102030")
+    win._recolor_space(0, colour)
+    assert settings.get_value("spaces").unpack()[0] == ("Chat", "#102030")
+    win._remove_space(0)
+    win._remove_space(0)
+    assert names() == ["Space 3"]
+    win.destroy()

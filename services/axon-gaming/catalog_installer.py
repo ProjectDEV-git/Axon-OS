@@ -10,6 +10,7 @@ Every command is an argument list built from catalog data; nothing runs in a she
 
 from __future__ import annotations
 
+import logging
 import queue
 import re
 import shutil
@@ -21,6 +22,9 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from catalog import Item
+from i18n import N_
+
+log = logging.getLogger("axon-game-center")
 
 FLATHUB_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 # Adds Ollama's GPU libraries; run as root through pkexec (polkit action org.axonos.ollama-gpu)
@@ -28,6 +32,12 @@ GPU_HELPER = "/usr/lib/axon/ollama/install-ollama-gpu.sh"
 # Catalog components this module can install, and the backend name the helper takes
 GPU_COMPONENTS = {"ollama-cuda": "cuda", "ollama-rocm": "rocm"}
 OFFLINE_MESSAGE = "Connect to the internet to install apps."
+PROTONPLUS_ID = "protonplus"
+PROTONPLUS_REF = "com.vysp3r.ProtonPlus"
+PROTON_GE_LATER = N_(
+    "Proton-GE is not installed yet. Start Steam once, then choose Get Proton-GE in "
+    "Game Center > Compatibility."
+)
 RUNTIME_NOTE = "This also downloads the shared runtime, used by many apps."
 
 # Job states
@@ -70,6 +80,15 @@ def run_command(argv: list[str], on_line: Callable[[str], None]) -> int:
             if line.strip():
                 on_line(line.strip())
     return proc.wait()
+
+
+def install_proton_ge(runner: Runner = run_command) -> bool:
+    """Let ProtonPlus put the newest Proton-GE into Steam. False if Steam has not run yet.
+
+    Command checked in ProtonPlus docs/usage.md, 2026-12-31.
+    """
+    argv = ["flatpak", "run", PROTONPLUS_REF, "install", "steam-system", "proton-ge", "latest"]
+    return runner(argv, lambda line: log.info("ProtonPlus: %s", line)) == 0
 
 
 def is_online(timeout: float = 3.0) -> bool:
@@ -331,4 +350,8 @@ class JobQueue:
             if self._runner(argv, on_line) != 0:
                 emit(Event(item.id, action, FAILED, friendly_error(output, self._online())))
                 return
+        if item.id == PROTONPLUS_ID and action == "install":
+            message = "" if install_proton_ge(self._runner) else PROTON_GE_LATER
+            emit(Event(item.id, action, DONE, message, 1.0))
+            return
         emit(Event(item.id, action, DONE, fraction=1.0))

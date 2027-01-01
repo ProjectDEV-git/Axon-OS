@@ -20,6 +20,17 @@ SPACES_FILE: Path = AXON_DIR / "spaces.json"
 _CURRENT_SPACE_FILE: Path = AXON_DIR / "current_space"
 
 _DEFAULT_COLOR: str = "#5189d6"
+_SHELL_FILE: Path = Path.home() / ".axon" / "spaces.json"
+
+
+def shell_spaces() -> tuple[list[Space], int]:
+    """The Spaces of Axon Shell in Super+1 to Super+9 order, and which one is active."""
+    try:
+        saved = json.loads(_SHELL_FILE.read_text(encoding="utf-8"))
+        found = [Space(str(s["id"]), str(s["name"]), str(s["color"])) for s in saved["spaces"]]
+        return found, int(saved["currentIndex"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return [], 0
 
 
 @dataclass
@@ -82,7 +93,10 @@ class SpacesManager:
                         self._spaces[space.id] = space
                 except (json.JSONDecodeError, KeyError) as exc:
                     import logging
-                    logging.getLogger(__name__).warning("Corrupted spaces.json, creating default: %s", exc)
+
+                    logging.getLogger(__name__).warning(
+                        "Corrupted spaces.json, creating default: %s", exc
+                    )
 
             if not self._spaces:
                 default = Space(
@@ -111,12 +125,17 @@ class SpacesManager:
     # ------------------------------------------------------------------
 
     def get_spaces(self) -> list[Space]:
-        """Return all spaces sorted by last_active (most recent first)."""
+        """Return the Spaces of Axon Shell, else this file's, most recently used first."""
+        if found := shell_spaces()[0]:
+            return found
         with self._lock:
             return sorted(self._spaces.values(), key=lambda s: s.last_active, reverse=True)
 
     def get_current_space(self) -> Space | None:
         """Return the currently active space, or None if unset."""
+        found, index = shell_spaces()
+        if 0 <= index < len(found):
+            return found[index]
         if not _CURRENT_SPACE_FILE.exists():
             with self._lock:
                 spaces = sorted(self._spaces.values(), key=lambda s: s.last_active, reverse=True)

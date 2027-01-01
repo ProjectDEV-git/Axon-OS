@@ -153,3 +153,25 @@
     outline: 2px solid @axon_focus_ring;
     outline-offset: 1px;
 }
+
+.day.word {
+    padding: 0 14px 3px;
+}
+
+.day.word:checked {
+    padding: 2px 14px 1px;
+}
+
+.meter trough,
+.meter block {
+    min-height: 6px;
+    border-radius: 3px;
+}
+
+.meter block.empty {
+    background-color: @axon_surface_raised;
+}
+
+.meter block.filled {
+    background-color: @axon_accent;
+}

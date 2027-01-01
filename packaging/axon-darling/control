@@ -4,7 +4,7 @@ Architecture: all
 Maintainer: Axon OS <axon-os@users.noreply.github.com>
 Section: games
 Priority: optional
-Depends: file
+Depends: file, python3
 Homepage: https://github.com/ProjectDEV-git/Axon-OS
 Description: Experimental Mac .app launcher for Axon OS
  Installs axon-darling-run, a wrapper that tries Darling for Intel macOS

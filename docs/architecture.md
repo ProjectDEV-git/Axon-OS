@@ -2,7 +2,7 @@
 
 ## Overview
 
-Axon OS is an AI-native desktop operating system built on Ubuntu 26.04 LTS (24.04 is still supported) with GNOME Shell. The system is designed around two centralized D-Bus services — **Axon Brain** and **Axon Context** — that provide a shared AI backbone for all desktop components. All inference runs locally through Ollama, keeping user data entirely on-device.
+Axon OS is an AI-native desktop operating system built on Ubuntu 26.04 LTS (24.04 is still supported) with GNOME Shell. The system is designed around two centralized D-Bus services — **Axon Brain** and **Axon Context** — that provide a shared AI backbone for all desktop components. Models run locally through Ollama by default; cloud models can be connected as well, and what is sent to them leaves the computer. Tasks, courses, check-ins and time in apps stay in a local file, and cloud models cannot read the task list.
 
 ## Architecture Diagram
 
@@ -102,16 +102,30 @@ The Context Engine is an ambient intelligence service that aggregates user activ
 |-------------|-----------|---------|
 | `GetActiveContext()` | `→ s` | Full JSON snapshot of current desktop state |
 | `GetContextString()` | `→ s` | Pre-formatted, prompt-ready context string |
+| `AddTask(title, due, priority, project)` | `ssis → s` | Adds a task to Today. `due` is a day in words, `YYYY-MM-DD` or empty; priority is 1 to 3. Returns JSON `{ok, message}` |
+| `AddTaskLine(line)` | `s → s` | Adds a task typed as one line, such as `essay by friday #Biology !high`. Same reply |
+| `ListTasks(limit)` | `i → s` | Open tasks as text, soonest first |
+
+It also counts the minutes spent in the focused app while someone is at the computer or a video keeps the screen on.
+Only the app's name and minutes are saved. `track_app_time` in `~/.config/axon-os/context.json`, or the switch in
+Today, turns it off.
 
 ### Axon Search (`org.axonos.Search`)
 
-Indexes text and code files in Documents, Desktop, Projects, Notes, src and scripts. Files indexed while the
+Indexes PDFs, office documents, saved web pages, notes and code in Documents, Desktop, Projects, Notes, src and
+scripts. PDF pages and slides are indexed one by one, so a source names its exact page. Files indexed while the
 embedding model was missing or paused for a game get their vectors after a later scan, or as soon as the model has
 been downloaded.
 
 | D-Bus Method | Signature | Purpose |
 |-------------|-----------|---------|
-| `Ask(question, limit)` | `si → s` | Answers from the indexed files: JSON `{answer, citations}` or `{error, citations}`. Axon Files' "Ask" uses it |
+| `Ask(question, limit)` | `si → s` | Answers from the indexed files: JSON `{answer, citations}` or `{error, citations}`. A citation has `page` and `url` when known |
+| `AskIn(question, limit, kind)` | `sis → s` | The same from one kind: `documents`, `web`, `notes` or `code`. Axon Files' "Ask" uses it |
+| `SaveWebPage(address)` | `s → s` | Saves a page's text, or a PDF, to `Documents/Research/Web` |
+| `SaveNote(title, text)` | `ss → s` | Saves a note to `Documents/Research/Notes` |
+
+`Ask` and `AskIn` use `GenerateLocal` of the Brain, which never picks a cloud model, and the Brain's `ask_files` tool is
+hidden from cloud models.
 
 ### Axon GUI Agent (`org.axonos.GuiAgent`)
 

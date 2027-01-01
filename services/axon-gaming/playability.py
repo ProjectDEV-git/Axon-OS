@@ -7,9 +7,12 @@ Tiers match ``docs/gaming-masterplan.md``. No anti-cheat bypass logic belongs he
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from i18n import _
 
 PLAYABILITY_PATHS = (
     Path("/usr/share/axon/gaming/playability.json"),
@@ -38,6 +41,7 @@ class Playability:
     notes: str | None = None
     native: bool = False
     steam_app_id: str | None = None
+    protondb: str | None = None
 
     @property
     def badge(self) -> str:
@@ -59,6 +63,7 @@ class Playability:
             "notes": self.notes,
             "native": self.native,
             "steam_app_id": self.steam_app_id,
+            "protondb": self.protondb,
             "blocks_launch": self.blocks_launch,
         }
 
@@ -99,8 +104,13 @@ def _entry(
         fix=raw.get("fix"),
         notes=raw.get("notes"),
         native=bool(raw.get("native")),
+        protondb=raw.get("protondb"),
         steam_app_id=steam_app_id,
     )
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"\w+", text.lower().replace("'", "").replace("’", ""))
 
 
 def untested(name: str = "Unknown game", *, key: str = "") -> Playability:
@@ -140,26 +150,51 @@ class PlayabilityDB:
         if lower.endswith(".exe") or "/" in lower or "\\" in lower:
             return self.by_exe_name(lower)
 
-        # Exact / contained name match against curated titles and exe entries
-        candidates: list[Playability] = []
-        for app_id, raw in self._data.get("titles", {}).items():
-            if not isinstance(raw, dict):
-                continue
-            name = str(raw.get("name") or "")
-            if lower == name.lower() or lower in name.lower():
-                candidates.append(_entry(str(app_id), raw, steam_app_id=str(app_id)))
-        for exe, raw in self._data.get("by_exe_name", {}).items():
-            if not isinstance(raw, dict):
-                continue
-            name = str(raw.get("name") or "")
-            if lower == name.lower() or lower in name.lower() or lower == exe:
-                candidates.append(_entry(str(exe), raw))
-        if not candidates:
+        # A full name or alias wins; otherwise every word asked for must start a word of the name
+        wanted = _words(q)
+        exact: list[Playability] = []
+        partial: list[Playability] = []
+        for table, steam in (("titles", True), ("by_exe_name", False)):
+            for key, raw in self._data.get(table, {}).items():
+                if not isinstance(raw, dict):
+                    continue
+                names = [_words(str(n)) for n in (raw.get("name") or "", *raw.get("aliases", []))]
+                entry = _entry(str(key), raw, steam_app_id=str(key) if steam else None)
+                if wanted in names:
+                    exact.append(entry)
+                elif len(lower) >= 3 and any(
+                    all(any(have.startswith(word) for have in name) for word in wanted)
+                    for name in names
+                ):
+                    partial.append(entry)
+        candidates = exact or partial
+        if not candidates or not wanted:
             return untested(q, key=q)
         # Prefer wont_run so we never soft-pedal a blocked title, then verified
         order = {"wont_run": 0, "verified": 1, "playable": 2, "untested": 3}
         candidates.sort(key=lambda p: (order.get(p.tier, 9), len(p.name)))
         return candidates[0]
+
+    def answer(self, play: Playability) -> str:
+        """One or two sentences for "will it run?"."""
+        if play.blocks_launch:
+            return self.launch_warning(play) or ""
+        if play.tier == "untested":
+            return _("Axon has no record of {name}. Look it up on {site}.").format(
+                name=play.name, site=self.protondb_url
+            )
+        if play.native:
+            text = _("Yes. {name} has a Linux version on Steam.")
+        elif play.tier == "verified":
+            text = _("Yes. Players report that {name} runs well with Proton.")
+        else:
+            text = _("Mostly. {name} runs with Proton-GE, sometimes after small changes.")
+        parts = [text.format(name=play.name)]
+        if play.notes and not play.native:
+            parts.append(_(play.notes))
+        if play.protondb:
+            parts.append(_("ProtonDB rating: {rating}.").format(rating=play.protondb))
+        return " ".join(parts)
 
     def library_badges(self, steam_app_ids: list[str]) -> list[dict[str, Any]]:
         return [self.by_steam_app_id(i).as_dict() for i in steam_app_ids]

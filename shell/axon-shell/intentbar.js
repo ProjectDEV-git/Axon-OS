@@ -32,6 +32,8 @@ import {
     recentForEmptyState,
     routingOrigin,
     splitError,
+    playReply,
+    taskReply,
 } from './ui-logic.js';
 
 // Animation length; 0 when the user turned animations off (reduced motion)
@@ -121,7 +123,7 @@ export default class IntentBar {
             track_hover: true,
         });
 
-        // Where requests go ("Local · llama3.2:3b" / "Cloud · OpenAI · gpt-4.1").
+        // Where requests go ("Local · qwen3.5:4b" / "Cloud · OpenAI · gpt-4.1").
         // Refreshed on every show(); never assumed local.
         this._originLabel = new St.Label({
             style_class: 'axon-origin-label',
@@ -457,6 +459,10 @@ export default class IntentBar {
             this._runGameCenter(a);
         } else if (a.type === 'game_mode') {
             this._runGameMode(a.op);
+        } else if (a.type === 'task') {
+            this._runTask(a);
+        } else if (a.type === 'play') {
+            this._lookUpGame(a.name);
         } else if (a.type === 'command') {
             this._runCommand(a.command);
         } else if (a.type === 'files') {
@@ -556,6 +562,43 @@ export default class IntentBar {
         } catch (e) {
             this._setResponse(_t("Couldn't change game mode."), {error: true});
         }
+    }
+
+    _lookUpGame(name) {
+        Gio.DBus.session.call(
+            'org.axonos.Gaming', '/org/axonos/Gaming', 'org.axonos.Gaming', 'LookupPlayability',
+            new GLib.Variant('(s)', [name]), new GLib.VariantType('(s)'),
+            Gio.DBusCallFlags.NONE, 5000, null,
+            (conn, res) => {
+                let shown = playReply('');
+                try {
+                    shown = playReply(conn.call_finish(res).deepUnpack()[0]);
+                } catch (e) {
+                    logError(e, 'AxonShell: game lookup failed');
+                }
+                this._setResponse(shown.text, {error: shown.error});
+                announce(shown.text);
+            });
+    }
+
+    _runTask(a) {
+        const adding = a.op === 'add';
+        Gio.DBus.session.call(
+            'org.axonos.Context', '/org/axonos/Context', 'org.axonos.Context',
+            adding ? 'AddTaskLine' : 'ListTasks',
+            adding ? new GLib.Variant('(s)', [a.line]) : new GLib.Variant('(i)', [10]),
+            new GLib.VariantType('(s)'), Gio.DBusCallFlags.NONE, 5000, null,
+            (conn, res) => {
+                let shown = {text: _t("Couldn't reach your tasks."), error: true};
+                try {
+                    const [reply] = conn.call_finish(res).deepUnpack();
+                    shown = adding ? taskReply(reply) : {text: reply, error: false};
+                } catch (e) {
+                    logError(e, 'AxonShell: task request failed');
+                }
+                this._setResponse(shown.text, {error: shown.error});
+                announce(shown.text);
+            });
     }
 
     _runCommand(command) {

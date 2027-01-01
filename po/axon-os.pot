@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: axon-os\n"
 "Report-Msgid-Bugs-To: https://github.com/ProjectDEV-git/Axon-OS/issues\n"
-"POT-Creation-Date: 2026-12-31 18:43+0700\n"
+"POT-Creation-Date: 2026-12-31 23:37+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -186,7 +186,8 @@ msgstr ""
 #: apps/axon-ai-panel/ui/panel_conversations.py
 #: apps/axon-ai-panel/ui/panel_memory.py apps/axon-confirm/main.py
 #: apps/axon-game-center/ui.py apps/axon-settings/ai_models.py
-#: apps/axon-terminal/terminal_widget.py apps/axon-today/ui.py
+#: apps/axon-terminal/terminal_widget.py apps/axon-today/today_widgets.py
+#: apps/axon-today/ui.py
 msgid "Cancel"
 msgstr ""
 
@@ -391,7 +392,53 @@ msgid "Run this command?"
 msgstr ""
 
 #: apps/axon-files/ask_view.py
+msgid "Code"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Everything"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "It could not be saved."
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "New note"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Note"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Notes"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "PDFs and documents"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
 msgid "Reading your files…"
+msgstr ""
+
+#: apps/axon-files/ask_view.py apps/axon-settings/ai_models.py
+#: apps/axon-today/ui.py
+msgid "Save"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Save web page"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+#, python-brace-format
+msgid "Saved as {file}"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Saving…"
 msgstr ""
 
 #: apps/axon-files/ask_view.py
@@ -403,10 +450,32 @@ msgid "The search service isn't answering. Try again in a moment."
 msgstr ""
 
 #: apps/axon-files/ask_view.py
+msgid "Title"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
 msgid ""
-"Type a question and press Enter. Axon answers from text and code files in "
-"your Documents, Desktop, Projects, Notes, src and scripts folders. PDF and "
-"Office files aren't included."
+"Type a question and press Enter. Axon answers from PDFs, documents, notes, "
+"saved web pages and code in your Documents, Desktop, Projects, Notes, src "
+"and scripts folders, and shows the pages it used. Only a model on this "
+"computer reads them. Scanned PDFs without text can't be read."
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Web address"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Web pages"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+msgid "Where to look"
+msgstr ""
+
+#: apps/axon-files/ask_view.py
+#, python-brace-format
+msgid "{file}, page {n}"
 msgstr ""
 
 #: apps/axon-files/ui.py
@@ -515,7 +584,7 @@ msgid "Game Center"
 msgstr ""
 
 #: apps/axon-game-center/main.py
-msgid "Your gaming apps are ready."
+msgid "Your apps are ready."
 msgstr ""
 
 #: apps/axon-game-center/ui.py shell/axon-shell/ui-logic.js
@@ -595,7 +664,7 @@ msgid "Discover"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
-msgid "Download Proton-GE (recommended) and other compatibility tools"
+msgid "Download other compatibility tools"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -636,6 +705,10 @@ msgid "Game mode"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "Get Proton-GE"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "Get more versions"
 msgstr ""
 
@@ -661,7 +734,7 @@ msgid "Installed from Game Center"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
-msgid "Installing Proton-GE tools…"
+msgid "Installing Proton-GE…"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -770,6 +843,14 @@ msgid "Proton and Wine versions"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
+msgid "Proton-GE"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Proton-GE is ready."
+msgstr ""
+
+#: apps/axon-game-center/ui.py
 msgid "ProtonDB: player reports for each game"
 msgstr ""
 
@@ -784,6 +865,10 @@ msgstr ""
 #: apps/axon-game-center/ui.py
 #, python-brace-format
 msgid "Recommended driver: {name}"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid "Recommended for most Windows games"
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -822,6 +907,12 @@ msgstr ""
 
 #: apps/axon-game-center/ui.py
 msgid "Starter Pack"
+msgstr ""
+
+#: apps/axon-game-center/ui.py
+msgid ""
+"Starts Intel macOS .app bundles with Darling, which you install yourself "
+"from darlinghq.org. Few apps with windows work."
 msgstr ""
 
 #: apps/axon-game-center/ui.py apps/axon-settings/preferences_window.py
@@ -885,12 +976,6 @@ msgstr ""
 msgid ""
 "This title needs a Windows kernel anti-cheat driver. Axon does not bypass "
 "kernel anti-cheat."
-msgstr ""
-
-#: apps/axon-game-center/ui.py
-msgid ""
-"Try Intel macOS .app bundles through Darling. Not for production; Apple "
-"Silicon-only apps are refused."
 msgstr ""
 
 #: apps/axon-game-center/ui.py
@@ -1284,10 +1369,6 @@ msgid "Reload model lists"
 msgstr ""
 
 #: apps/axon-settings/ai_models.py
-msgid "Save"
-msgstr ""
-
-#: apps/axon-settings/ai_models.py
 msgid "Scopes, space-separated"
 msgstr ""
 
@@ -1405,6 +1486,10 @@ msgstr ""
 msgid "AI summary when switching Spaces"
 msgstr ""
 
+#: apps/axon-settings/preferences_window.py
+msgid "Add a Space"
+msgstr ""
+
 #: apps/axon-settings/preferences_window.py services/suggestions.py
 msgid "Appearance"
 msgstr ""
@@ -1427,6 +1512,11 @@ msgstr ""
 
 #: apps/axon-settings/preferences_window.py
 msgid "Clear All"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+#, python-brace-format
+msgid "Colour of {space}"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1478,7 +1568,7 @@ msgstr ""
 msgid "Keycaps"
 msgstr ""
 
-#: apps/axon-settings/preferences_window.py
+#: apps/axon-settings/preferences_window.py apps/axon-today/today_pages.py
 msgid "Low"
 msgstr ""
 
@@ -1505,6 +1595,19 @@ msgid ""
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
+#, python-brace-format
+msgid "Remove {space}"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Remove. Its windows move to the Space before it"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Rename, colour, add or remove them"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
 msgid "Round"
 msgstr ""
 
@@ -1518,6 +1621,11 @@ msgstr ""
 
 #: apps/axon-settings/preferences_window.py
 msgid "Sends window titles to the selected model; off shows the window list"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+#, python-brace-format
+msgid "Space {number}"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py apps/axon-welcome/ui/welcome.py
@@ -1538,6 +1646,10 @@ msgstr ""
 #: apps/axon-settings/preferences_window.py
 msgid ""
 "These settings need the Axon Shell extension, which isn't installed here."
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Your Spaces"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1713,8 +1825,429 @@ msgstr ""
 msgid "⚠ Could not translate to a command."
 msgstr ""
 
-#: apps/axon-today/ui.py
+#: apps/axon-today/today_pages.py
+msgid "A line about today"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
 msgid "Add"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add a goal"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add assignment…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add class…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add course…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add exam…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Add goal"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "After this, {n} more for today"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "All counted time is deleted. Your limits stay."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Average sleep: {n} h"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Clear history…"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Clear time in apps?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Count time in apps"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Course"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Course name"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Courses"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Daily limit for {app}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Days left: {n}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Delete this course?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Delete this exam?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Delete this goal?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
+#, python-brace-format
+msgid "Delete {title}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Done"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Enjoy it, or add a task below."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Exam name"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Exams"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Focus for {n} minutes"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
+msgid "Goals"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Good"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Great"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Hours slept last night"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "How was today?"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Just this one"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Last {n} days"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Limit reached · {note}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Limit: {time}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Month"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Most often: {mood}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "New course"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "New exam"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Next quarter"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No assignments"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No classes yet. Add them from a course."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No course"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No courses yet. Add one to plan its classes and assignments."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No exams yet."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No goals for this quarter yet."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No limit"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "No mood logged"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Not logged"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Not now"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Note saved"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Nothing counted yet. Come back after using an app for a few minutes."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Nothing here yet."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Nothing to do"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Okay"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "One thing at a time"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Only the app's name and minutes are saved, and only on this computer."
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Previous quarter"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Progress of {title} in percent"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Quarter"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Quarter {n}, {year}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Remind me"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Remind me each morning, and an hour before an exam"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Room"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Rough"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Save for later"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Save note"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Saved for later"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Sleep"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Something else on your mind? Park it here"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
+msgid "Starts"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/today_widgets.py
+#: apps/axon-today/ui.py
+msgid "Study"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Teacher"
+msgstr ""
+
+#: apps/axon-today/today_pages.py apps/axon-today/ui.py
+msgid "Time in apps"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Timetable"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "Today: {today} · Last 7 days: {week}"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Week"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+msgid "Year"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "{done} of {total} assignments done"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "{n:g} h sleep"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "{period}: {n}% passed"
+msgstr ""
+
+#: apps/axon-today/today_pages.py
+#, python-brace-format
+msgid "“{name}” and its classes are deleted. Its assignments and exams stay."
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Area"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Health"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "High priority"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Low priority"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "No area"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Normal priority"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "People"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Play"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Priority"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Rest"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py apps/axon-today/ui.py
+msgid "Today"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Tomorrow"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Work"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+msgid "Yesterday"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+#, python-brace-format
+msgid "{h} h"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+#, python-brace-format
+msgid "{h} h {m} min"
+msgstr ""
+
+#: apps/axon-today/today_widgets.py
+#, python-brace-format
+msgid "{m} min"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1738,11 +2271,25 @@ msgid "Add task"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "Area"
+#, python-brace-format
+msgid "All day: {events}"
 msgstr ""
 
 #: apps/axon-today/ui.py
 msgid "Balance"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Best month: {month}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Check-in"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "Course or project"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1759,11 +2306,6 @@ msgstr ""
 
 #: apps/axon-today/ui.py
 #, python-brace-format
-msgid "Delete {title}"
-msgstr ""
-
-#: apps/axon-today/ui.py
-#, python-brace-format
 msgid "Done: {title}"
 msgstr ""
 
@@ -1772,15 +2314,20 @@ msgid "Due"
 msgstr ""
 
 #: apps/axon-today/ui.py
+msgid "Edit task"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "Edit {title}"
+msgstr ""
+
+#: apps/axon-today/ui.py
 msgid "Ends"
 msgstr ""
 
 #: apps/axon-today/ui.py
 msgid "Ends the next day"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Event name"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1814,20 +2361,12 @@ msgid "Goal"
 msgstr ""
 
 #: apps/axon-today/ui.py
-#, python-brace-format
-msgid "Goal: {n} a week"
-msgstr ""
-
-#: apps/axon-today/ui.py
 msgid "Habits"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "Habits this week"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Health"
+#, python-brace-format
+msgid "Habits ticked: {n}"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1844,15 +2383,15 @@ msgid "Length"
 msgstr ""
 
 #: apps/axon-today/ui.py
+msgid "New assignment"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "New class"
+msgstr ""
+
+#: apps/axon-today/ui.py
 msgid "New event"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "New habit"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "New task"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1860,7 +2399,8 @@ msgid "Next day"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "No area"
+#, python-brace-format
+msgid "Next exam: {title}, {when}"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1880,15 +2420,15 @@ msgid "Nothing here. Add a task below."
 msgstr ""
 
 #: apps/axon-today/ui.py
+msgid "Once a month"
+msgstr ""
+
+#: apps/axon-today/ui.py
 msgid "Once a week"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "People"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Play"
+msgid "Once a year"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1896,7 +2436,7 @@ msgid "Previous day"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "Rest"
+msgid "Show"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1904,15 +2444,11 @@ msgid "Start focus"
 msgstr ""
 
 #: apps/axon-today/ui.py
-msgid "Starts"
+msgid "Steady"
 msgstr ""
 
 #: apps/axon-today/ui.py
 msgid "Stop and save"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Study"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1921,15 +2457,19 @@ msgid "That did not work: {error}"
 msgstr ""
 
 #: apps/axon-today/ui.py
+msgid "This month"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "This week"
+msgstr ""
+
+#: apps/axon-today/ui.py
+msgid "This year"
+msgstr ""
+
+#: apps/axon-today/ui.py
 msgid "To do"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Today"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Tomorrow"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1938,14 +2478,6 @@ msgstr ""
 
 #: apps/axon-today/ui.py
 msgid "What is it?"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Work"
-msgstr ""
-
-#: apps/axon-today/ui.py
-msgid "Yesterday"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1959,7 +2491,17 @@ msgstr ""
 
 #: apps/axon-today/ui.py
 #, python-brace-format
+msgid "months in a row: {n}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
 msgid "weeks in a row: {n}"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "years in a row: {n}"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -1969,7 +2511,22 @@ msgstr ""
 
 #: apps/axon-today/ui.py
 #, python-brace-format
+msgid "{done} of {expected} days"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "{n} days a month"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
 msgid "{n} days a week"
+msgstr ""
+
+#: apps/axon-today/ui.py
+#, python-brace-format
+msgid "{n} days a year"
 msgstr ""
 
 #: apps/axon-today/ui.py
@@ -2038,7 +2595,8 @@ msgstr ""
 msgid "Run local AI on your {vendor} graphics card ({size} download)"
 msgstr ""
 
-#: apps/axon-welcome/gaming_page.py apps/axon-welcome/ui/welcome.py
+#: apps/axon-welcome/gaming_page.py apps/axon-welcome/purpose_page.py
+#: apps/axon-welcome/ui/welcome.py
 msgid "Skip"
 msgstr ""
 
@@ -2050,8 +2608,27 @@ msgstr ""
 msgid "You can install these later from Game Center."
 msgstr ""
 
-#: apps/axon-welcome/gaming_page.py apps/axon-welcome/ui/welcome.py
+#: apps/axon-welcome/gaming_page.py apps/axon-welcome/purpose_page.py
+#: apps/axon-welcome/ui/welcome.py
 msgid "← Back"
+msgstr ""
+
+#: apps/axon-welcome/purpose_page.py
+msgid "Apps to install"
+msgstr ""
+
+#: apps/axon-welcome/purpose_page.py apps/axon-welcome/ui/welcome.py
+msgid "Continue →"
+msgstr ""
+
+#: apps/axon-welcome/purpose_page.py
+msgid ""
+"Pick any that fit. This sets up your Spaces, taskbar and apps, and you can "
+"change all of it later."
+msgstr ""
+
+#: apps/axon-welcome/purpose_page.py
+msgid "What will you use this computer for?"
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
@@ -2086,10 +2663,6 @@ msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
 msgid "Connecting to Axon Brain..."
-msgstr ""
-
-#: apps/axon-welcome/ui/welcome.py
-msgid "Continue →"
 msgstr ""
 
 #: apps/axon-welcome/ui/welcome.py
@@ -2253,6 +2826,10 @@ msgstr ""
 msgid "Couldn't change game mode."
 msgstr ""
 
+#: apps/intent-bar/ui/window.py shell/axon-shell/ui-logic.js
+msgid "Couldn't look up that game."
+msgstr ""
+
 #: apps/intent-bar/ui/window.py
 #, python-brace-format
 msgid "Couldn't open {name}."
@@ -2260,6 +2837,10 @@ msgstr ""
 
 #: apps/intent-bar/ui/window.py
 msgid "Couldn't reach the AI service."
+msgstr ""
+
+#: apps/intent-bar/ui/window.py shell/axon-shell/intentbar.js
+msgid "Couldn't reach your tasks."
 msgstr ""
 
 #: apps/intent-bar/ui/window.py
@@ -2385,6 +2966,154 @@ msgstr ""
 msgid "Sunset"
 msgstr ""
 
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "Added “{title}”, {due}."
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "Due today"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "Exam soon"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "Exam {day}: {title}, {time}"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "That was the time you set for {app} today."
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "Time limit reached"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "You have no open tasks."
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "due today"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "due tomorrow"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "due {day}"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "late, was due {day}"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "no date"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "today"
+msgstr ""
+
+#: services/axon-context/life_api.py
+msgid "tomorrow"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "{tasks} and {n} more"
+msgstr ""
+
+#: services/axon-context/life_api.py
+#, python-brace-format
+msgid "“{due}” is not a day I know."
+msgstr ""
+
+#: services/axon-gaming/catalog_installer.py
+msgid ""
+"Proton-GE is not installed yet. Start Steam once, then choose Get Proton-GE "
+"in Game Center > Compatibility."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "Axon has no record of {name}. Look it up on {site}."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "Mostly. {name} runs with Proton-GE, sometimes after small changes."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "ProtonDB rating: {rating}."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "Yes. Players report that {name} runs well with Proton."
+msgstr ""
+
+#: services/axon-gaming/playability.py
+#, python-brace-format
+msgid "Yes. {name} has a Linux version on Steam."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "Only web pages, text and PDFs can be saved."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "That is not a web address."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "The note is empty."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "The note is too long."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "The page could not be reached."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "The page is too large."
+msgstr ""
+
+#: services/axon-search/research.py
+#, python-brace-format
+msgid "The site answered with an error ({code})."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "There are too many files with that name."
+msgstr ""
+
+#: services/axon-search/research.py
+msgid "There is no text on that page to save."
+msgstr ""
+
+#: services/axon-search/search_service.py
+msgid "The file could not be saved."
+msgstr ""
+
 #: services/command_risk.py
 msgid "(nothing named)"
 msgstr ""
@@ -2482,6 +3211,54 @@ msgstr ""
 
 #: services/context_settings.py
 msgid "Terminal history"
+msgstr ""
+
+#: services/purposes.py
+msgid "An editor, a terminal and docs side by side"
+msgstr ""
+
+#: services/purposes.py
+msgid "Browsing, video and staying in touch"
+msgstr ""
+
+#: services/purposes.py
+msgid "Coding"
+msgstr ""
+
+#: services/purposes.py
+msgid "Courses, notes and research"
+msgstr ""
+
+#: services/purposes.py
+msgid "Documents, mail and meetings"
+msgstr ""
+
+#: services/purposes.py
+msgid "Everyday things"
+msgstr ""
+
+#: services/purposes.py
+msgid "Making things"
+msgstr ""
+
+#: services/purposes.py
+msgid "Pictures, video and 3D"
+msgstr ""
+
+#: services/purposes.py
+msgid "Playing games"
+msgstr ""
+
+#: services/purposes.py
+msgid "Studying"
+msgstr ""
+
+#: services/purposes.py
+msgid "The next steps set up launchers and drivers"
+msgstr ""
+
+#: services/purposes.py
+msgid "Work and office"
 msgstr ""
 
 #: services/release_upgrade.py
@@ -2723,6 +3500,11 @@ msgstr ""
 msgid "Accessibility"
 msgstr ""
 
+#: services/suggestions.py shell/axon-shell/ui-logic.js
+#, python-brace-format
+msgid "Add task: {line}"
+msgstr ""
+
 #: services/suggestions.py shell/axon-shell/dock.js
 #: shell/axon-shell/ui-logic.js
 msgid "Application"
@@ -2779,6 +3561,10 @@ msgstr ""
 
 #: services/suggestions.py
 msgid "Free disk space"
+msgstr ""
+
+#: services/suggestions.py shell/axon-shell/ui-logic.js
+msgid "From ProtonDB and anti-cheat reports"
 msgstr ""
 
 #: services/suggestions.py
@@ -2850,6 +3636,10 @@ msgid "Run: {command} (asks first)"
 msgstr ""
 
 #: services/suggestions.py shell/axon-shell/ui-logic.js
+msgid "Saved in Today"
+msgstr ""
+
+#: services/suggestions.py shell/axon-shell/ui-logic.js
 #, python-brace-format
 msgid "Search files for “{query}”"
 msgstr ""
@@ -2867,6 +3657,10 @@ msgstr ""
 msgid "Semantic search in your files"
 msgstr ""
 
+#: services/suggestions.py shell/axon-shell/ui-logic.js
+msgid "Show my tasks"
+msgstr ""
+
 #: services/suggestions.py
 msgid "Sound"
 msgstr ""
@@ -2878,6 +3672,10 @@ msgstr ""
 
 #: services/suggestions.py
 msgid "System and kernel version"
+msgstr ""
+
+#: services/suggestions.py
+msgid "Tasks"
 msgstr ""
 
 #: services/suggestions.py
@@ -2894,6 +3692,11 @@ msgstr ""
 
 #: services/suggestions.py
 msgid "Wi-Fi"
+msgstr ""
+
+#: services/suggestions.py shell/axon-shell/ui-logic.js
+#, python-brace-format
+msgid "Will {game} run?"
 msgstr ""
 
 #: services/suggestions.py
@@ -3314,6 +4117,10 @@ msgstr ""
 
 #: shell/axon-shell/ui-logic.js
 msgid "default model"
+msgstr ""
+
+#: shell/axon-shell/ui-logic.js
+msgid "Couldn't save the task."
 msgstr ""
 
 #: shell/axon-shell/ui-logic.js

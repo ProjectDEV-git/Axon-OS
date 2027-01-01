@@ -18,8 +18,8 @@ numbers from [benchmarks/](benchmarks/).
 
 | Tier | Badge | Meaning |
 |------|--------|---------|
-| `verified` | Verified | Runs well with the recommended Proton-GE (or native Linux) path on Axon |
-| `playable` | Playable | Runs with tweaks; Game Center **Fix** installs Proton-GE / sets the runner |
+| `verified` | Verified | Native Linux version on Steam, or rated platinum on ProtonDB. Not tested by Axon itself |
+| `playable` | Playable | Rated gold or silver on ProtonDB; Game Center **Fix** installs Proton-GE |
 | `untested` | Untested | No curated entry yet; try ProtonDB / Are We Anti-Cheat Yet links |
 | `wont_run` | Won't run | Known blocker (almost always **kernel anti-cheat**). No bypass work. Ever. |
 
@@ -77,10 +77,10 @@ Proton, or core AI.
 ## Phase checklist
 
 - [x] Phase 0 — this document + tier definitions
-- [ ] Phase 1 — playability service, badges, Fix, AC dialog, Proton-GE welcome default
+- [x] Phase 1 — playability service, badges, Fix, AC dialog, Proton-GE welcome default
 - [ ] Phase 2 — publish benches; gate tweaks; 26.04 Gamescope/ntsync verification notes
-- [ ] Phase 3 — Darling experimental catalog + wrapper + spike doc
-- [ ] Phase 4 — welcome / tokens / Intent Bar playability phrases
+- [x] Phase 3 — Darling experimental catalog + wrapper + spike doc
+- [x] Phase 4 — welcome / tokens / Intent Bar playability phrases
 - [ ] Phase 5 — Pro sign-up surface (needs a real endpoint first; the local-only stub was removed)
 
 ## Explicit non-goals

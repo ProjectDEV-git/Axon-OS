@@ -133,7 +133,8 @@ class GamingService(ServiceBase):
     @dbus.service.method(IFACE, in_signature="s", out_signature="s")
     def LookupPlayability(self, query):
         """JSON playability for a Steam app id, exe name, or title fragment."""
-        return json.dumps(self._playability.lookup(str(query)).as_dict())
+        play = self._playability.lookup(str(query)[:200])
+        return json.dumps({**play.as_dict(), "answer": self._playability.answer(play)})
 
     @dbus.service.method(IFACE, in_signature="as", out_signature="s")
     def LibraryPlayability(self, app_ids):

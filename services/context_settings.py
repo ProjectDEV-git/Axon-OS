@@ -79,14 +79,32 @@ def load_settings(path: Path | None = None) -> ContextSettings:
 
 def save_settings(settings: ContextSettings, path: Path | None = None) -> None:
     """Write the share settings, keeping other keys (e.g. ``track_*``)."""
-    path = path or CONFIG_PATH
+    merge(asdict(settings), path or CONFIG_PATH)
+
+
+def switch_on(key: str, path: Path | None = None) -> bool:
+    """True unless the user turned off *key*, such as ``track_app_time``."""
+    try:
+        data = json.loads((path or CONFIG_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    return not isinstance(data, dict) or data.get(key, True) is not False
+
+
+def set_switch(key: str, on: bool, path: Path | None = None) -> None:
+    """Turn *key* on or off, keeping every other setting."""
+    merge({key: on}, path or CONFIG_PATH)
+
+
+def merge(values: dict[str, Any], path: Path) -> None:
+    """Write *values*, keeping every other setting in the file."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             data = {}
     except (OSError, ValueError):
         data = {}
-    data.update(asdict(settings))
+    data.update(values)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     os.fchmod(fd, 0o600)  # also tighten a file that already existed

@@ -309,6 +309,40 @@ export function classificationDecision(space, confidence, spaceNames, currentSpa
     return {kind: confidence >= threshold ? 'move' : 'ask', space: match};
 }
 
+const PLAIN_SPACE_COLOR = '#5189d6';
+
+/**
+ * Usable [name, colour] pairs: named, unique ignoring case, and at most nine
+ * (twin of clean_spaces() in services/spaces.py).
+ *
+ * @param {Array<[string, string]>} pairs
+ * @returns {Array<[string, string]>}
+ */
+export function cleanSpaces(pairs) {
+    const found = [];
+    for (const [rawName, color] of pairs) {
+        const name = [...String(rawName).trim().split(/\s+/).join(' ')].slice(0, 24).join('').trim();
+        if (!name || found.some(([taken]) => taken.toLowerCase() === name.toLowerCase()))
+            continue;
+        found.push([name, /^#[0-9a-f]{6}$/i.test(color) ? color : PLAIN_SPACE_COLOR]);
+    }
+    return found.slice(0, 9);
+}
+
+/**
+ * Index of the one Space that was removed between two lists of names, else -1.
+ *
+ * @param {string[]} before
+ * @param {string[]} after
+ * @returns {number}
+ */
+export function removedSpace(before, after) {
+    if (after.length !== before.length - 1)
+        return -1;
+    const index = before.findIndex((name, i) => name !== after[i]);
+    return before.slice(index + 1).every((name, i) => name === after[index + i]) ? index : -1;
+}
+
 /** "Firefox moved to Web" */
 export function movedMessage(appName, spaceName) {
     return _t('{app} moved to {space}', {app: appName || _t('Window'), space: spaceName});
@@ -471,6 +505,11 @@ export function hostKind(baseUrl) {
     return 'cloud';
 }
 
+/** True for Ollama tags such as `gpt-oss:120b-cloud`, which run on ollama.com. */
+export function ollamaCloud(model) {
+    return /:(.*-)?cloud$/i.test(String(model ?? ''));
+}
+
 /**
  * Where a model runs. A `@provider/model` ref with no provider info counts
  * as cloud: never claim local without checking.
@@ -495,6 +534,8 @@ export function modelOrigin(modelId, providers = null) {
         kind = hostKind(cfg.base_url);
     else
         kind = providerId === 'ollama' ? 'local' : 'cloud';
+    if (providerId === 'ollama' && ollamaCloud(model))
+        kind = 'cloud';
     model = model || _t('default model');
     let label;
     if (kind === 'local' && provider === 'Ollama')
@@ -802,7 +843,7 @@ export function gameModeNames(games) {
 // ── Intent Bar suggestions (twin of services/suggestions.py) ────────────────
 
 export const SUGGESTION_CATEGORIES = Object.freeze(
-    ['Calculator', 'Applications', 'Files', 'Settings', 'Spaces', 'Game mode', 'Game Center', 'Commands', 'Ask AI']);
+    ['Calculator', 'Applications', 'Files', 'Settings', 'Spaces', 'Game mode', 'Game Center', 'Tasks', 'Commands', 'Ask AI']);
 
 /** [title, GNOME Settings panel, extra search words] */
 export const SETTINGS_PANELS = Object.freeze([
@@ -956,6 +997,78 @@ function topRows(scored, limit) {
     return scored.slice(0, limit).map(([, row]) => row);
 }
 
+const ADD_TASK = /^(?:(?:add (?:a )?(?:task|todo)|new task)(?::\s*|\s+)|(?:task|todo):\s*)(\S.*)$/i;
+const LIST_TASKS = new Set([
+    'tasks', 'my tasks', 'todo', 'to do', 'to do list', 'whats due', 'what is due',
+    'whats due today', 'what is due today', 'list tasks', 'show my tasks',
+]);
+
+/**
+ * The task intent in `query`: add one, list them, or null (twin of suggestions.task_action()).
+ *
+ * @param {string} query
+ * @returns {{type: string, op: string, line?: string}|null}
+ */
+export function taskAction(query) {
+    const q = String(query ?? '').trim();
+    if (LIST_TASKS.has(normal(q.replace(/['’]/g, ''))))
+        return {type: 'task', op: 'list'};
+    const match = ADD_TASK.exec(q);
+    return match ? {type: 'task', op: 'add', line: match[1].trim()} : null;
+}
+
+const ON_LINUX = 'on (?:linux|axon(?: os)?|proton|this (?:computer|pc))';
+const WILL_IT_RUN = new RegExp(
+    `^(?:(?:will|would) (.+?) (?:run|work)(?: ${ON_LINUX})?` +
+    `|(?:does|do) (.+?) (?:run|work) ${ON_LINUX}` +
+    `|can (?:i|we) (?:play|run) (.+?)(?: ${ON_LINUX})?)$`, 'i');
+
+/**
+ * The game asked about in "will X run?", or null (twin of suggestions.play_action()).
+ *
+ * @param {string} query
+ * @returns {{type: string, name: string}|null}
+ */
+export function playAction(query) {
+    const match = WILL_IT_RUN.exec(String(query ?? '').trim().replace(/\?+$/, '').trim());
+    const name = match ? match[1] ?? match[2] ?? match[3] : '';
+    return ['', 'it', 'this', 'that'].includes(name.toLowerCase()) ? null : {type: 'play', name};
+}
+
+/**
+ * What to show for a reply to LookupPlayability, which is JSON with an "answer".
+ *
+ * @param {string} reply
+ * @returns {{text: string, error: boolean}}
+ */
+export function playReply(reply) {
+    try {
+        const {answer} = JSON.parse(reply);
+        if (typeof answer === 'string' && answer)
+            return {text: answer, error: false};
+    } catch {
+        return {text: _t("Couldn't look up that game."), error: true};
+    }
+    return {text: _t("Couldn't look up that game."), error: true};
+}
+
+/**
+ * What to show for a reply to AddTaskLine, which is {"ok", "message"} as JSON.
+ *
+ * @param {string} reply
+ * @returns {{text: string, error: boolean}}
+ */
+export function taskReply(reply) {
+    try {
+        const {ok, message} = JSON.parse(reply);
+        if (typeof message === 'string' && message)
+            return {text: message, error: ok !== true};
+    } catch {
+        return {text: _t("Couldn't save the task."), error: true};
+    }
+    return {text: _t("Couldn't save the task."), error: true};
+}
+
 /**
  * Suggestions for `query`, grouped in SUGGESTION_CATEGORIES order.
  *
@@ -1004,6 +1117,14 @@ export function buildSuggestions(query, apps = [], spaces = [], limit = 3, catal
         out.push(...gameCenterRows(q, catalog.items, catalog.presets).map(([title, subtitle, action]) =>
             row('Game Center', title, subtitle, action)));
     }
+    const play = playAction(q);
+    if (play)
+        out.push(row('Game Center', _t('Will {game} run?', {game: play.name}), _t('From ProtonDB and anti-cheat reports'), play));
+    const task = taskAction(q);
+    if (task) {
+        out.push(row('Tasks', task.op === 'add' ? _t('Add task: {line}', {line: task.line}) : _t('Show my tasks'),
+            _t('Saved in Today'), task));
+    }
     out.push(...topRows(SUGGESTED_COMMANDS
         .map(([command, description, words]) =>
             [matchScore(q, command, description, _t(description), words),
@@ -1022,14 +1143,16 @@ export function describeSuggestion(s) {
     case 'files': return _t('Search your files for “{query}”', {query: a.query ?? ''});
     case 'settings': return _t('Open Settings → {panel}', {panel: s.title});
     case 'space': return _t('Switch to {name} Space', {name: a.name ?? ''});
-    case 'game_center': return s.title;
+    case 'game_center':
+    case 'play':
+    case 'task': return s.title;
     case 'game_mode': return _t(GAME_MODE_ROWS[a.op]?.[0] ?? 'Ask Axon AI');
     case 'command': return _t('Run: {command} (asks first)', {command: a.command ?? ''});
     default: return _t('Ask Axon AI');
     }
 }
 
-const STRONG_CATEGORIES = new Set(['Calculator', 'Applications', 'Settings', 'Spaces', 'Game mode', 'Game Center', 'Commands']);
+const STRONG_CATEGORIES = new Set(['Calculator', 'Applications', 'Settings', 'Spaces', 'Game mode', 'Game Center', 'Tasks', 'Commands']);
 
 /**
  * Row Enter runs when the selection wasn't moved (twin of default_index()):

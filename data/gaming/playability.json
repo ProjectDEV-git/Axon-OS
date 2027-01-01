@@ -1,72 +1,1055 @@
 {
   "version": 1,
-  "updated": "2026-11-02",
+  "updated": "2026-12-31",
   "awacy_url": "https://areweanticheatyet.com",
   "protondb_url": "https://www.protondb.com",
   "titles": {
+    "270880": {
+      "name": "American Truck Simulator",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "945360": {
+      "name": "Among Us",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1172470": {
+      "name": "Apex Legends",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Easy Anti-Cheat, Hyperion",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "silver"
+    },
+    "1808500": {
+      "name": "ARC Raiders",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "anticheat": "Easy Anti-Cheat",
+      "protondb": "platinum"
+    },
+    "2399830": {
+      "name": "ARK: Survival Ascended",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "BattlEye",
+      "protondb": "gold"
+    },
+    "346110": {
+      "name": "ARK: Survival Evolved",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "BattlEye, VAC",
+      "protondb": "gold"
+    },
+    "107410": {
+      "name": "Arma 3",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "BattlEye",
+      "protondb": "gold"
+    },
+    "1874880": {
+      "name": "Arma Reforger",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "BattlEye",
+      "protondb": "gold"
+    },
+    "1888160": {
+      "name": "ARMORED CORE VI FIRES OF RUBICON",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "Easy Anti-Cheat",
+      "protondb": "gold"
+    },
+    "3159330": {
+      "name": "Assassin’s Creed Shadows",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2379780": {
+      "name": "Balatro",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "1086940": {
+      "name": "Baldur's Gate 3",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold",
+      "aliases": [
+        "bg3"
+      ]
+    },
+    "1517290": {
+      "name": "Battlefield 2042",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "EA anticheat",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "borked"
+    },
+    "2807960": {
+      "name": "Battlefield 6",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "EA anticheat",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "borked",
+      "aliases": [
+        "bf6"
+      ]
+    },
+    "582660": {
+      "name": "Black Desert",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "XIGNCODE3",
+      "protondb": "gold"
+    },
+    "2358720": {
+      "name": "Black Myth: Wukong",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "291550": {
+      "name": "Brawlhalla",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "Easy Anti-Cheat",
+      "protondb": "gold"
+    },
+    "1938090": {
+      "name": "Call of Duty",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "RICOCHET",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "borked",
+      "aliases": [
+        "cod",
+        "modern warfare",
+        "black ops"
+      ]
+    },
+    "1962663": {
+      "name": "Call of Duty: Warzone",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "RICOCHET",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "borked"
+    },
+    "504230": {
+      "name": "Celeste",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "255710": {
+      "name": "Cities: Skylines",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "gold"
+    },
+    "949230": {
+      "name": "Cities: Skylines II",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2881650": {
+      "name": "Content Warning",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "730": {
+      "name": "Counter-Strike 2",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "gold",
+      "aliases": [
+        "cs2",
+        "csgo",
+        "counter strike"
+      ]
+    },
+    "1158310": {
+      "name": "Crusader Kings III",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "gold"
+    },
+    "1091500": {
+      "name": "Cyberpunk 2077",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": "DX12 via Proton-GE; expect first-run shader compile.",
+      "protondb": "gold"
+    },
+    "236430": {
+      "name": "DARK SOULS II",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "374320": {
+      "name": "DARK SOULS III",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "1868140": {
+      "name": "DAVE THE DIVER",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "221100": {
+      "name": "DayZ",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "BattlEye, VAC",
+      "protondb": "gold"
+    },
+    "588650": {
+      "name": "Dead Cells",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "1085660": {
+      "name": "Destiny 2",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "BattlEye",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "borked"
+    },
     "570": {
       "name": "Dota 2",
       "tier": "verified",
       "native": true,
       "fix": null,
-      "notes": "Native Linux build on Steam."
+      "notes": "Native Linux version on Steam.",
+      "protondb": "gold"
     },
-    "730": {
-      "name": "Counter-Strike 2",
+    "2054970": {
+      "name": "Dragon's Dogma 2",
       "tier": "playable",
       "fix": "proton-ge",
-      "notes": "Use Proton-GE; check ProtonDB for launch options."
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2669320": {
+      "name": "EA SPORTS FC 25",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "EA anticheat",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "borked"
+    },
+    "1665460": {
+      "name": "eFootball",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1245620": {
+      "name": "ELDEN RING",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": "Easy Anti-Cheat works on Linux.",
+      "anticheat": "Easy Anti-Cheat",
+      "protondb": "gold"
+    },
+    "1203620": {
+      "name": "Enshrouded",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1943950": {
+      "name": "Escape the Backrooms",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "1049590": {
+      "name": "Eternal Return",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "227300": {
+      "name": "Euro Truck Simulator 2",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum",
+      "aliases": [
+        "ets2"
+      ]
+    },
+    "2488620": {
+      "name": "F1 24",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "EA anticheat",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "borked"
+    },
+    "427520": {
+      "name": "Factorio",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "1097150": {
+      "name": "Fall Guys",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": "Use Proton-GE or Proton Experimental.",
+      "anticheat": "Easy Anti-Cheat",
+      "protondb": "silver"
+    },
+    "377160": {
+      "name": "Fallout 4",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "22380": {
+      "name": "Fallout: New Vegas",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1551360": {
+      "name": "Forza Horizon 5",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2943650": {
+      "name": "FragPunk",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "NEAC Protect",
+      "protondb": "gold"
+    },
+    "4000": {
+      "name": "Garry's Mod",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "gold",
+      "aliases": [
+        "gmod"
+      ]
+    },
+    "2215430": {
+      "name": "Ghost of Tsushima DIRECTOR'S CUT",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": "The story runs. Legends mode needs the PlayStation overlay, which does not work.",
+      "anticheat": "PlayStation Overlay",
+      "protondb": "gold"
+    },
+    "1593500": {
+      "name": "God of War",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "2322010": {
+      "name": "God of War Ragnarök",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "271590": {
+      "name": "Grand Theft Auto V Legacy",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": "Story mode runs. GTA Online does not: BattlEye is not switched on for Linux.",
+      "anticheat": "BattlEye",
+      "protondb": "gold",
+      "aliases": [
+        "gta 5",
+        "gta v",
+        "gtav"
+      ]
+    },
+    "2479810": {
+      "name": "Gray Zone Warfare",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "Easy Anti-Cheat, AnyBrain",
+      "protondb": "gold"
+    },
+    "1284210": {
+      "name": "Guild Wars 2",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "1145360": {
+      "name": "Hades",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "1145350": {
+      "name": "Hades II",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "1240440": {
+      "name": "Halo Infinite",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": "Use a recent Proton-GE.",
+      "anticheat": "Arbiter, Easy Anti-Cheat",
+      "protondb": "silver"
+    },
+    "976730": {
+      "name": "Halo: The Master Chief Collection",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "Easy Anti-Cheat",
+      "protondb": "gold"
+    },
+    "553850": {
+      "name": "HELLDIVERS 2",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "nProtect GameGuard",
+      "protondb": "gold"
+    },
+    "990080": {
+      "name": "Hogwarts Legacy",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "367520": {
+      "name": "Hollow Knight",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "1030300": {
+      "name": "Hollow Knight: Silksong",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "1151640": {
+      "name": "Horizon Zero Dawn Complete Edition",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2221920": {
+      "name": "Immortals Fenyx Rising",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1426210": {
+      "name": "It Takes Two",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "550": {
+      "name": "Left 4 Dead 2",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "gold",
+      "aliases": [
+        "l4d2"
+      ]
+    },
+    "1966720": {
+      "name": "Lethal Company",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "2767030": {
+      "name": "Marvel Rivals",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "NetEase Game Security",
+      "protondb": "gold"
+    },
+    "2651280": {
+      "name": "Marvel's Spider-Man 2",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1817070": {
+      "name": "Marvel’s Spider-Man Remastered",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "2246340": {
+      "name": "Monster Hunter Wilds",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "582010": {
+      "name": "Monster Hunter: World",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold",
+      "aliases": [
+        "mhw"
+      ]
+    },
+    "261550": {
+      "name": "Mount & Blade II: Bannerlord",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "BattlEye",
+      "protondb": "gold"
+    },
+    "1203220": {
+      "name": "NARAKA: BLADEPOINT",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "NEAC Protect",
+      "protondb": "gold"
+    },
+    "1919590": {
+      "name": "NBA 2K23",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "3472040": {
+      "name": "NBA 2K26",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "silver"
+    },
+    "1063730": {
+      "name": "New World: Aeternum",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "silver"
+    },
+    "1113560": {
+      "name": "NieR Replicant ver.1.22474487139",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2357570": {
+      "name": "Overwatch",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "anticheat": "Warden",
+      "protondb": "platinum",
+      "aliases": [
+        "overwatch 2"
+      ]
+    },
+    "1623730": {
+      "name": "Palworld",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "238960": {
+      "name": "Path of Exile",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1687950": {
+      "name": "Persona 5 Royal",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "739630": {
+      "name": "Phasmophobia",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "anticheat": "GuardingPearSoftware's Anti Cheat Pro",
+      "protondb": "platinum"
     },
     "620": {
       "name": "Portal 2",
       "tier": "verified",
       "native": true,
       "fix": null,
-      "notes": null
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
     },
-    "1091500": {
-      "name": "Cyberpunk 2077",
-      "tier": "playable",
-      "fix": "proton-ge",
-      "notes": "DX12 via Proton-GE; expect first-run shader compile."
+    "108600": {
+      "name": "Project Zomboid",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
     },
-    "1245620": {
-      "name": "ELDEN RING",
-      "tier": "playable",
-      "fix": "proton-ge",
-      "notes": "EAC: use the Linux-supported build when Steam offers it."
-    },
-    "1172470": {
-      "name": "Apex Legends",
+    "578080": {
+      "name": "PUBG: BATTLEGROUNDS",
       "tier": "wont_run",
       "reason": "kernel_anticheat",
-      "anticheat": "Easy Anti-Cheat (kernel)",
+      "anticheat": "Zakynthos, BattlEye, UNCHEATER",
       "fix": null,
-      "notes": "Needs a Windows kernel anti-cheat driver. Axon will not bypass it."
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "borked",
+      "aliases": [
+        "pubg"
+      ]
+    },
+    "3241660": {
+      "name": "R.E.P.O.",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "1144200": {
+      "name": "Ready or Not",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1174180": {
+      "name": "Red Dead Redemption 2",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold",
+      "aliases": [
+        "rdr2"
+      ]
+    },
+    "1282100": {
+      "name": "REMNANT II",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2050650": {
+      "name": "Resident Evil 4",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "294100": {
+      "name": "RimWorld",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "252950": {
+      "name": "Rocket League",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "anticheat": "Easy Anti-Cheat",
+      "protondb": "platinum"
+    },
+    "252490": {
+      "name": "Rust",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Easy Anti-Cheat, VAC",
+      "fix": null,
+      "notes": "Only servers that turn Easy Anti-Cheat off let Linux players in.",
+      "protondb": "silver"
+    },
+    "526870": {
+      "name": "Satisfactory",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "3164500": {
+      "name": "Schedule I",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "1172620": {
+      "name": "Sea of Thieves",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "Easy Anti-Cheat",
+      "protondb": "gold"
+    },
+    "814380": {
+      "name": "Sekiro: Shadows Die Twice",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "289070": {
+      "name": "Sid Meier’s Civilization VI",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "gold"
+    },
+    "646570": {
+      "name": "Slay the Spire",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "1326470": {
+      "name": "Sons Of The Forest",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2001120": {
+      "name": "Split Fiction",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "413150": {
+      "name": "Stardew Valley",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "1716740": {
+      "name": "Starfield",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "281990": {
+      "name": "Stellaris",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "1332010": {
+      "name": "Stray",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "1364780": {
+      "name": "Street Fighter 6",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "264710": {
+      "name": "Subnautica",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "848450": {
+      "name": "Subnautica: Below Zero",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "440": {
+      "name": "Team Fortress 2",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "gold",
+      "aliases": [
+        "tf2"
+      ]
+    },
+    "1778820": {
+      "name": "TEKKEN 8",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "105600": {
+      "name": "Terraria",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "306130": {
+      "name": "The Elder Scrolls Online",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "489830": {
+      "name": "The Elder Scrolls V: Skyrim Special Edition",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold",
+      "aliases": [
+        "skyrim"
+      ]
+    },
+    "2073850": {
+      "name": "THE FINALS",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "Easy Anti-Cheat, Denuvo Anti-Cheat, AnyBrain",
+      "protondb": "gold"
+    },
+    "242760": {
+      "name": "The Forest",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1888930": {
+      "name": "The Last of Us Part I",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2933130": {
+      "name": "The Lord of the Rings: Return to Moria",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "47890": {
+      "name": "The Sims 3",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "1222670": {
+      "name": "The Sims 4",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "292030": {
+      "name": "The Witcher 3: Wild Hunt",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum",
+      "aliases": [
+        "witcher 3"
+      ]
     },
     "359550": {
       "name": "Tom Clancy's Rainbow Six Siege",
       "tier": "wont_run",
       "reason": "kernel_anticheat",
-      "anticheat": "BattlEye (kernel)",
+      "anticheat": "FairFight, BattlEye, R6 ShieldGuard",
       "fix": null,
-      "notes": "Needs a Windows kernel anti-cheat driver. Axon will not bypass it."
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it.",
+      "protondb": "borked",
+      "aliases": [
+        "r6",
+        "rainbow 6",
+        "siege"
+      ]
     },
-    "1938090": {
-      "name": "Call of Duty",
-      "tier": "wont_run",
-      "reason": "kernel_anticheat",
-      "anticheat": "Ricochet",
-      "fix": null,
-      "notes": "Needs a Windows kernel anti-cheat driver. Axon will not bypass it."
+    "2221490": {
+      "name": "Tom Clancy’s The Division 2",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "Easy Anti-Cheat",
+      "protondb": "gold"
     },
-    "2357570": {
-      "name": "Overwatch 2",
-      "tier": "wont_run",
-      "reason": "kernel_anticheat",
-      "anticheat": "Warden",
+    "1604030": {
+      "name": "V Rising",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "anticheat": "Valve Anti-Cheat",
+      "protondb": "gold"
+    },
+    "892970": {
+      "name": "Valheim",
+      "tier": "verified",
+      "native": true,
       "fix": null,
-      "notes": "Needs a Windows kernel anti-cheat driver. Axon will not bypass it."
+      "notes": "Native Linux version on Steam.",
+      "protondb": "platinum"
+    },
+    "1794680": {
+      "name": "Vampire Survivors",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
+    },
+    "236390": {
+      "name": "War Thunder",
+      "tier": "verified",
+      "native": true,
+      "fix": null,
+      "notes": "Native Linux version on Steam.",
+      "protondb": "gold"
+    },
+    "230410": {
+      "name": "Warframe",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "2183900": {
+      "name": "Warhammer 40,000: Space Marine 2",
+      "tier": "playable",
+      "fix": "proton-ge",
+      "notes": null,
+      "protondb": "gold"
+    },
+    "638970": {
+      "name": "Yakuza 0",
+      "tier": "verified",
+      "fix": null,
+      "notes": null,
+      "protondb": "platinum"
     }
   },
   "by_exe_name": {
@@ -93,6 +1076,63 @@
       "anticheat": "Easy Anti-Cheat",
       "fix": "proton-ge",
       "notes": "Some EAC titles work with the Linux EOS build; others need a Windows kernel driver."
+    },
+    "r5apex.exe": {
+      "name": "Apex Legends",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Easy Anti-Cheat, Hyperion",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it."
+    },
+    "r5apex_dx12.exe": {
+      "name": "Apex Legends",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Easy Anti-Cheat, Hyperion",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it."
+    },
+    "rainbowsix.exe": {
+      "name": "Tom Clancy's Rainbow Six Siege",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "FairFight, BattlEye, R6 ShieldGuard",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it."
+    },
+    "tslgame.exe": {
+      "name": "PUBG: BATTLEGROUNDS",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "Zakynthos, BattlEye, UNCHEATER",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it."
+    },
+    "destiny2.exe": {
+      "name": "Destiny 2",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "BattlEye",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it."
+    },
+    "cod.exe": {
+      "name": "Call of Duty",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "RICOCHET",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it."
+    },
+    "bf6.exe": {
+      "name": "Battlefield 6",
+      "tier": "wont_run",
+      "reason": "kernel_anticheat",
+      "anticheat": "EA anticheat",
+      "fix": null,
+      "notes": "Its anti-cheat does not allow Linux. Axon will not bypass it."
     }
-  }
+  },
+  "sources": "Tiers follow ProtonDB ratings, Steam's Linux flag and the Are We Anti-Cheat Yet list on the date above. Axon has not tested these games itself."
 }

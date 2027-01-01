@@ -2,7 +2,7 @@
 
 Pure functions: callers pass in the installed apps and Space names, and
 run the chosen action themselves. Categories, in order: Applications,
-Files, Settings, Spaces, Commands, Ask AI. The Shell keeps a JavaScript
+Files, Settings, Spaces, Tasks, Commands, Ask AI. The Shell keeps a JavaScript
 twin in shell/axon-shell/ui-logic.js (same data, same ranking); a test
 checks the two lists match.
 """
@@ -26,9 +26,21 @@ SETTINGS = N_("Settings")
 SPACES = N_("Spaces")
 GAME_MODE = N_("Game mode")
 GAME_CENTER = N_("Game Center")
+TASKS = N_("Tasks")
 COMMANDS = N_("Commands")
 ASK = N_("Ask AI")
-CATEGORIES = (CALCULATOR, APPS, FILES, SETTINGS, SPACES, GAME_MODE, GAME_CENTER, COMMANDS, ASK)
+CATEGORIES = (
+    CALCULATOR,
+    APPS,
+    FILES,
+    SETTINGS,
+    SPACES,
+    GAME_MODE,
+    GAME_CENTER,
+    TASKS,
+    COMMANDS,
+    ASK,
+)
 
 # (title, GNOME Settings panel, extra search words)
 SETTINGS_PANELS: list[tuple[str, str, str]] = [
@@ -126,6 +138,52 @@ def game_mode_ops(query: str) -> list[str]:
     if words & {"on", "start", "enable"}:
         return ["on"]
     return ["status", "on", "off"]
+
+
+_ADD_TASK = re.compile(
+    r"^(?:(?:add (?:a )?(?:task|todo)|new task)(?::\s*|\s+)|(?:task|todo):\s*)(\S.*)$",
+    re.IGNORECASE,
+)
+_LIST_TASKS = frozenset(
+    {
+        "tasks",
+        "my tasks",
+        "todo",
+        "to do",
+        "to do list",
+        "whats due",
+        "what is due",
+        "whats due today",
+        "what is due today",
+        "list tasks",
+        "show my tasks",
+    }
+)
+
+
+_ON_LINUX = r"on (?:linux|axon(?: os)?|proton|this (?:computer|pc))"
+_WILL_IT_RUN = re.compile(
+    rf"(?:will|would) (.+?) (?:run|work)(?: {_ON_LINUX})?"
+    rf"|(?:does|do) (.+?) (?:run|work) {_ON_LINUX}"
+    rf"|can (?:i|we) (?:play|run) (.+?)(?: {_ON_LINUX})?",
+    re.IGNORECASE,
+)
+
+
+def play_action(query: str) -> dict[str, Any] | None:
+    """The game asked about in "will X run?", or None. Twin of playAction()."""
+    match = _WILL_IT_RUN.fullmatch(query.strip().rstrip("?").strip())
+    name = next((g for g in match.groups() if g), "") if match else ""
+    return None if name.lower() in ("", "it", "this", "that") else {"type": "play", "name": name}
+
+
+def task_action(query: str) -> dict[str, Any] | None:
+    """The task intent in *query*: add one, list them, or None. Twin of taskAction()."""
+    q = query.strip()
+    if _norm(re.sub("['’]", "", q)) in _LIST_TASKS:
+        return {"type": "task", "op": "list"}
+    match = _ADD_TASK.match(q)
+    return {"type": "task", "op": "add", "line": match[1].strip()} if match else None
 
 
 def _norm(text: str) -> str:
@@ -358,6 +416,27 @@ def build_suggestions(
             Suggestion(GAME_CENTER, title, subtitle, action)
             for title, subtitle, action in game_center_rows(q, *catalog)
         ]
+    play = play_action(q)
+    if play is not None:
+        out.append(
+            Suggestion(
+                GAME_CENTER,
+                _("Will {game} run?").format(game=play["name"]),
+                _("From ProtonDB and anti-cheat reports"),
+                play,
+            )
+        )
+    task = task_action(q)
+    if task is not None:
+        adding = task["op"] == "add"
+        out.append(
+            Suggestion(
+                TASKS,
+                _("Add task: {line}").format(line=task["line"]) if adding else _("Show my tasks"),
+                _("Saved in Today"),
+                task,
+            )
+        )
     out += _top(
         [
             (
@@ -389,7 +468,7 @@ def describe(suggestion: Suggestion) -> str:
         return _("Open Settings → {panel}").format(panel=suggestion.title)
     if kind == "space":
         return _("Switch to {name} Space").format(name=action.get("name", ""))
-    if kind == "game_center":
+    if kind in ("game_center", "task", "play"):
         return suggestion.title
     if kind == "game_mode":
         return _(GAME_MODE_ROWS.get(str(action.get("op")), ("", ""))[0])
@@ -398,7 +477,7 @@ def describe(suggestion: Suggestion) -> str:
     return _("Ask Axon AI")
 
 
-_STRONG = frozenset({CALCULATOR, APPS, SETTINGS, SPACES, GAME_MODE, GAME_CENTER, COMMANDS})
+_STRONG = frozenset({CALCULATOR, APPS, SETTINGS, SPACES, GAME_MODE, GAME_CENTER, TASKS, COMMANDS})
 
 
 def default_index(rows: list[Suggestion]) -> int:

@@ -85,27 +85,27 @@ class TestRetrieveAndAsk:
     def test_ask_with_citations(self):
         svc = _make_service()
         brain = MagicMock()
-        brain.Generate.return_value = "On the fridge [1]."
+        brain.GenerateLocal.return_value = "On the fridge [1]."
         chunks = [{"path": "/a.md", "text": "wifi password on the fridge"}]
         with (
-            patch.object(svc, "Retrieve", return_value=json.dumps(chunks)),
+            patch.object(svc, "_retrieve", return_value=json.dumps(chunks)),
             patch.object(svc, "_brain", return_value=brain),
         ):
             out = json.loads(svc.Ask("where is the wifi password", 4))
         assert out["answer"] == "On the fridge [1]."
         assert out["citations"][0]["path"] == "/a.md"
-        assert '<source id="1"' in brain.Generate.call_args[0][0]
+        assert '<source id="1"' in brain.GenerateLocal.call_args[0][0]
 
     def test_ask_no_results_and_empty(self):
         svc = _make_service()
-        with patch.object(svc, "Retrieve", return_value="[]"):
+        with patch.object(svc, "_retrieve", return_value="[]"):
             assert json.loads(svc.Ask("anything", 4))["citations"] == []
         assert "error" in json.loads(svc.Ask("   ", 4))
 
     def test_ask_without_brain(self):
         svc = _make_service()
         with (
-            patch.object(svc, "Retrieve", return_value=json.dumps([{"path": "/a", "text": "t"}])),
+            patch.object(svc, "_retrieve", return_value=json.dumps([{"path": "/a", "text": "t"}])),
             patch.object(svc, "_brain", return_value=None),
         ):
             out = json.loads(svc.Ask("q", 4))
@@ -117,9 +117,9 @@ class TestRetrieveAndAsk:
     def test_a_brain_error_is_not_an_answer(self, reply):
         svc = _make_service()
         brain = MagicMock()
-        brain.Generate.return_value = reply
+        brain.GenerateLocal.return_value = reply
         with (
-            patch.object(svc, "Retrieve", return_value=json.dumps([{"path": "/a", "text": "t"}])),
+            patch.object(svc, "_retrieve", return_value=json.dumps([{"path": "/a", "text": "t"}])),
             patch.object(svc, "_brain", return_value=brain),
         ):
             out = json.loads(svc.Ask("q", 4))

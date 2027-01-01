@@ -18,6 +18,7 @@ import dbus
 import dbus.mainloop.glib
 import dbus.service
 from _log_helper import resolve_logger as configure_app_logger
+from brain_ollama import _PULL_READ_TIMEOUT, _ollama_error_message
 from gi.repository import GLib
 
 _this = str(Path(__file__).resolve().parent)
@@ -29,6 +30,7 @@ from service_utils import rate_limited
 
 log = configure_app_logger("axon-marketplace", level=__import__("logging").INFO)
 
+import urllib.error
 import urllib.request
 
 CATALOG_FILE = AXON_DIR / "model_catalog.json"
@@ -204,13 +206,18 @@ def _http_get(url, timeout=5.0):
         return None
 
 
-def _http_post(url, payload, timeout=10.0):
+def _open_post(url, payload, timeout):
+    """POST JSON and return the open response. Raises on failure."""
     if not _is_http_url(url):
-        return None
+        raise ValueError("only http and https addresses are allowed")
     data = json.dumps(payload).encode()
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec B310 - http(s) only
+
+
+def _http_post(url, payload, timeout=10.0):
     try:
-        return urllib.request.urlopen(req, timeout=timeout)  # nosec B310 - http(s) only
+        return _open_post(url, payload, timeout)
     except Exception as exc:
         log.debug("HTTP POST %s failed: %s", url, exc)
         return None
@@ -288,7 +295,8 @@ class ModelMarketplaceService(ServiceBase):
         if not _validate_model_name(model_name):
             return False
         with self._lock:
-            if model_name in self._downloads:
+            current = self._downloads.get(model_name)
+            if current and not current["status"].startswith("error"):
                 return False
             self._downloads[model_name] = {
                 "status": "downloading",
@@ -394,41 +402,39 @@ class ModelMarketplaceService(ServiceBase):
     # Background workers
     # ------------------------------------------------------------------
 
+    def _set_download(self, model_name, status, progress):
+        with self._lock:
+            if model_name in self._downloads:
+                self._downloads[model_name].update(status=status, progress=progress)
+
     def _do_pull(self, model_name):
+        """Download a model; a failure ends with the status ``error: <reason>``."""
         try:
-            resp = _http_post(f"{OLLAMA_BASE_URL}/api/pull", {"name": model_name})
-            try:
-                if resp:
-                    for raw_line in resp:
-                        line = raw_line.decode().strip()
-                        if not line:
-                            continue
-                        data = json.loads(line)
-                        status = data.get("status", "")
-                        completed = data.get("completed", 0)
-                        total = data.get("total", 0)
-                        progress = int(completed / total * 100) if total > 0 else -1
-                        GLib.idle_add(self.PullProgress, model_name, status, progress)
-                        with self._lock:
-                            if model_name in self._downloads:
-                                self._downloads[model_name]["status"] = status
-                                self._downloads[model_name]["progress"] = progress
-                    with self._lock:
-                        if model_name in self._downloads:
-                            self._downloads[model_name]["status"] = "completed"
-                            self._downloads[model_name]["progress"] = 100
-                else:
-                    with self._lock:
-                        if model_name in self._downloads:
-                            self._downloads[model_name]["status"] = "error"
-            finally:
-                if resp is not None:
-                    resp.close()
+            status = ""
+            with _open_post(
+                f"{OLLAMA_BASE_URL}/api/pull", {"name": model_name}, _PULL_READ_TIMEOUT
+            ) as resp:
+                for raw_line in resp:
+                    line = raw_line.decode().strip()
+                    if not line:
+                        continue
+                    data = json.loads(line)
+                    if data.get("error"):
+                        raise RuntimeError(str(data["error"]))
+                    status = data.get("status", "")
+                    completed, total = data.get("completed", 0), data.get("total", 0)
+                    progress = int(completed / total * 100) if total > 0 else -1
+                    GLib.idle_add(self.PullProgress, model_name, status, progress)
+                    self._set_download(model_name, status, progress)
+            if status != "success":
+                raise RuntimeError("the download stopped before it finished")
+            self._set_download(model_name, "completed", 100)
         except Exception as e:
-            with self._lock:
-                if model_name in self._downloads:
-                    self._downloads[model_name]["status"] = f"error: {e}"
-            log.error("Pull failed for %s: %s", model_name, e)
+            network = isinstance(e, (urllib.error.URLError, OSError))
+            reason = f"error: {_ollama_error_message(e) if network else e}"
+            log.warning("Could not download %s: %s", model_name, reason)
+            self._set_download(model_name, reason, -1)
+            GLib.idle_add(self.PullProgress, model_name, reason, -1)
 
     # ------------------------------------------------------------------
     # Helpers

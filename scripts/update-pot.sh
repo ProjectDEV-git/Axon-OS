@@ -36,7 +36,7 @@ strip_date() { grep -v '^"POT-Creation-Date:' "$1"; }
 
 if [ "${1:-}" = "--check" ]; then
     strip_date "$POT" > "$TMP/old" 2>/dev/null || { echo "po/axon-os.pot is missing" >&2; exit 1; }
-    if strip_date "$TMP/axon-os.pot" | cmp -s - "$TMP/old"; then
+    if strip_date "$TMP/axon-os.pot" | diff "$TMP/old" - >&2; then
         echo "po/axon-os.pot is up to date"
     else
         echo "po/axon-os.pot is out of date; run scripts/update-pot.sh" >&2

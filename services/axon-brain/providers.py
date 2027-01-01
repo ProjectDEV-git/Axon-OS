@@ -265,6 +265,7 @@ class AnthropicClient(ChatClient):
         return [str(m["id"]) for m in data.get("data", []) if "id" in m]
 
     def chat(self, model, messages, stream=True, temperature=None, timeout=60.0):
+        """Chat with Claude. *temperature* is dropped: current models answer 400 to it."""
         system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
         turns = [m for m in messages if m["role"] in ("user", "assistant")]
         body: dict[str, Any] = {
@@ -275,8 +276,6 @@ class AnthropicClient(ChatClient):
         }
         if system:
             body["system"] = system
-        if temperature is not None:
-            body["temperature"] = temperature
         url = f"{self.cfg.base_url}/messages"
         with request("POST", url, json_body=body, headers=self.headers, timeout=timeout) as r:
             if not stream:

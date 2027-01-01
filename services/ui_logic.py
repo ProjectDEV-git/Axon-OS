@@ -378,7 +378,7 @@ class ModelOrigin:
 
     @property
     def label(self) -> str:
-        """e.g. "Local · llama3.2:3b" or "Cloud · OpenAI · gpt-4.1"."""
+        """e.g. "Local · qwen3.5:4b" or "Cloud · OpenAI · gpt-4.1"."""
         if self.kind == UNKNOWN:
             return _("Model: unknown")
         if self.kind == LOCAL and self.provider == "Ollama":
@@ -410,6 +410,12 @@ def host_kind(base_url: str) -> str:
     return CLOUD
 
 
+def ollama_cloud(model: str) -> bool:
+    """True for Ollama tags such as ``gpt-oss:120b-cloud``, which run on ollama.com."""
+    tag = model.lower().rpartition(":")[2]
+    return ":" in model and (tag == "cloud" or tag.endswith("-cloud"))
+
+
 def model_origin(model_id: str, providers: list[dict[str, Any]] | None = None) -> ModelOrigin:
     """Where *model_id* runs.
 
@@ -432,6 +438,8 @@ def model_origin(model_id: str, providers: list[dict[str, Any]] | None = None) -
         kind = host_kind(str(cfg["base_url"]))
     else:
         kind = LOCAL if provider_id == "ollama" else CLOUD
+    if provider_id == "ollama" and ollama_cloud(model):
+        kind = CLOUD
     return ModelOrigin(kind, label, model or "default model")
 
 

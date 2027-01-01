@@ -169,6 +169,9 @@ class TestMemory:
 class TestContextWindow:
     def test_limits(self):
         assert context_limit("claude-sonnet-x", cloud=True) == 200_000
+        assert context_limit("qwen3.5:4b") == 256_000
+        assert context_limit("qwen3:8b") == 40_960
+        assert context_limit("gemma4:12b") == 128_000
         assert context_limit("unknown") == 8192
         assert context_limit("unknown", cloud=True) == 128_000
         assert estimate_tokens("abcd" * 10) == 11

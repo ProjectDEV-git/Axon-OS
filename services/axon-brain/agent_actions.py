@@ -44,11 +44,7 @@ def _search_files(args: dict[str, Any]) -> str:
         hits = hits.get("results", [])
     if not hits:
         return "no matching files"
-    lines = []
-    for h in hits[:8]:
-        snippet = " ".join(str(h.get("snippet", h.get("text", ""))).split())[:200]
-        lines.append(f"{h.get('path', '?')}: {snippet}")
-    return "\n".join(lines)
+    return "\n".join(f"{h.get('path', '?')}: {h.get('backend', '')} match" for h in hits[:8])
 
 
 def _ask_files(args: dict[str, Any]) -> str:
@@ -58,7 +54,10 @@ def _ask_files(args: dict[str, Any]) -> str:
     chunks = json.loads(str(raw))
     if not chunks:
         return "no relevant passages in the user's files"
-    return "\n\n".join(f"[{c['path']}]\n{c['text']}" for c in chunks)
+    pages = [f"page {c['page']}\n" if c.get("page") else "" for c in chunks]
+    return "\n\n".join(
+        f"[{c['path']}]\n{page}{c['text']}" for c, page in zip(chunks, pages, strict=True)
+    )
 
 
 def _get_context(_args: dict[str, Any]) -> str:
@@ -78,6 +77,21 @@ def _desktop_action(args: dict[str, Any]) -> str:
     return str(_call(_GUI, "Execute", _arg(args, "instruction"), timeout=_DESKTOP_TIMEOUT))
 
 
+def _add_task(args: dict[str, Any]) -> str:
+    import dbus
+
+    priority = {"high": 1, "low": 3}.get(str(args.get("priority", "")).strip().lower(), 2)
+    due, project = (str(args.get(key) or "")[:100] for key in ("due", "project"))
+    raw = _call(_CONTEXT, "AddTask", _arg(args, "title"), due, dbus.Int32(priority), project)
+    return str(json.loads(str(raw))["message"])
+
+
+def _list_tasks(_args: dict[str, Any]) -> str:
+    import dbus
+
+    return str(_call(_CONTEXT, "ListTasks", dbus.Int32(30)))
+
+
 def build_registry(brain: Any) -> ToolRegistry:
     """Tools bound to a running BrainService (for memory access)."""
     reg = ToolRegistry()
@@ -92,9 +106,10 @@ def build_registry(brain: Any) -> ToolRegistry:
     reg.register(
         Tool(
             "ask_files",
-            "get passages from the user's files that answer a question; cite the file paths",
+            "get passages from the user's files that answer a question; cite the file and page",
             _ask_files,
             {"question": "what to look up"},
+            local_only=True,
         )
     )
     reg.register(
@@ -119,6 +134,28 @@ def build_registry(brain: Any) -> ToolRegistry:
             _desktop_action,
             {"instruction": "what to do, in plain words"},
             needs_approval=True,
+        )
+    )
+
+    reg.register(
+        Tool(
+            "add_task",
+            "add a task to the user's to-do list in the Today app",
+            _add_task,
+            {
+                "title": "what to do",
+                "due": "today, tomorrow, a weekday or YYYY-MM-DD; leave out if none",
+                "priority": "high, normal or low",
+                "project": "course or project name; leave out if none",
+            },
+        )
+    )
+    reg.register(
+        Tool(
+            "list_tasks",
+            "see the user's open tasks and when they are due",
+            _list_tasks,
+            local_only=True,
         )
     )
 

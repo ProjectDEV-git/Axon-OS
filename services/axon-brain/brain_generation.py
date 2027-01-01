@@ -14,6 +14,7 @@ from typing import Any
 
 import dbus
 import dbus.service
+from brain_config import MODEL_TIERS
 from brain_ollama import (
     _OLLAMA_LOAD_TIMEOUT,
     _ollama_error_message,
@@ -33,6 +34,11 @@ from service_utils import rate_limited
 
 logger = logging.getLogger("axon-brain")
 
+_NO_LOCAL_MODEL = (
+    "[Error: This needs a model on this computer, because your files are not sent to cloud "
+    "models. Download one in AI settings.]"
+)
+
 
 class GenerationMixin(dbus.service.Object):
     """D-Bus API for text generation and chat, plus the helpers that build prompts and run completions."""
@@ -47,6 +53,36 @@ class GenerationMixin(dbus.service.Object):
     def Generate(self, prompt, context, model, stream, ok=None, err=None):
         """Unified text generation interface. If streaming, returns a transaction ID."""
         return self._reply(stream, lambda: self._generate(prompt, context, model, stream), ok, err)
+
+    @dbus.service.method(
+        "org.axonos.Brain",
+        in_signature="s",
+        out_signature="s",
+        async_callbacks=("ok", "err"),
+    )
+    @rate_limited(rate=60, window_seconds=60)
+    def GenerateLocal(self, prompt, ok=None, err=None):
+        """Generate text with a model on this computer, whatever model is selected.
+
+        For the user's own files, which must not go to a cloud model.
+        """
+        return self.run_in_worker(lambda: self._generate_local(str(prompt)), ok, err)
+
+    def _generate_local(self, prompt):
+        if not self._validate_prompt(prompt):
+            return json.dumps({"error": "invalid prompt (empty or too long)"})
+        with self._config_lock:
+            tiers = [str(self.config.get(k, "")) for k in ("general_model", *MODEL_TIERS)]
+        wanted = [m for m in tiers if m and not self._leaves_computer(m)]
+        installed = [m for m in self._installed_models() or [] if not self._leaves_computer(m)]
+        model = self._resolve_local_model(self._local_name(wanted[0])) if wanted else ""
+        if self._leaves_computer(model):
+            model = ""
+        if not model:
+            model = next((m for m in installed if "embed" not in m.lower()), "")
+        if not model:
+            return _NO_LOCAL_MODEL
+        return self._do_generate_sync(prompt, "", model)
 
     def _reply(self, stream, fn, ok, err):
         """Answer a call that waits for the model from a worker thread.

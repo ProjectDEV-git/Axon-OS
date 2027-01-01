@@ -20,63 +20,63 @@
     <!-- Space 1: Super+1 -->
     <key name="switch-to-space-1" type="as">
       <default>["&lt;Super&gt;1"]</default>
-      <summary>Switch to Space 1 (Code)</summary>
+      <summary>Switch to Space 1</summary>
       <description>Keybinding to activate Space 1.</description>
     </key>
 
     <!-- Space 2: Super+2 -->
     <key name="switch-to-space-2" type="as">
       <default>["&lt;Super&gt;2"]</default>
-      <summary>Switch to Space 2 (Web)</summary>
+      <summary>Switch to Space 2</summary>
       <description>Keybinding to activate Space 2.</description>
     </key>
 
     <!-- Space 3: Super+3 -->
     <key name="switch-to-space-3" type="as">
       <default>["&lt;Super&gt;3"]</default>
-      <summary>Switch to Space 3 (Chat)</summary>
+      <summary>Switch to Space 3</summary>
       <description>Keybinding to activate Space 3.</description>
     </key>
 
     <!-- Space 4: Super+4 -->
     <key name="switch-to-space-4" type="as">
       <default>["&lt;Super&gt;4"]</default>
-      <summary>Switch to Space 4 (Files)</summary>
+      <summary>Switch to Space 4</summary>
       <description>Keybinding to activate Space 4.</description>
     </key>
 
     <!-- Space 5: Super+5 -->
     <key name="switch-to-space-5" type="as">
       <default>["&lt;Super&gt;5"]</default>
-      <summary>Switch to Space 5 (Media)</summary>
+      <summary>Switch to Space 5</summary>
       <description>Keybinding to activate Space 5.</description>
     </key>
 
     <!-- Space 6: Super+6 -->
     <key name="switch-to-space-6" type="as">
       <default>["&lt;Super&gt;6"]</default>
-      <summary>Switch to Space 6 (Work)</summary>
+      <summary>Switch to Space 6</summary>
       <description>Keybinding to activate Space 6.</description>
     </key>
 
     <!-- Space 7: Super+7 -->
     <key name="switch-to-space-7" type="as">
       <default>["&lt;Super&gt;7"]</default>
-      <summary>Switch to Space 7 (Personal)</summary>
+      <summary>Switch to Space 7</summary>
       <description>Keybinding to activate Space 7.</description>
     </key>
 
     <!-- Space 8: Super+8 -->
     <key name="switch-to-space-8" type="as">
       <default>["&lt;Super&gt;8"]</default>
-      <summary>Switch to Space 8 (Terminal)</summary>
+      <summary>Switch to Space 8</summary>
       <description>Keybinding to activate Space 8.</description>
     </key>
 
     <!-- Space 9: Super+9 -->
     <key name="switch-to-space-9" type="as">
       <default>["&lt;Super&gt;9"]</default>
-      <summary>Switch to Space 9 (Notes)</summary>
+      <summary>Switch to Space 9</summary>
       <description>Keybinding to activate Space 9.</description>
     </key>
 
@@ -99,6 +99,12 @@
       <default>true</default>
       <summary>Move new windows to their Space</summary>
       <description>When on, Axon asks the AI which Space a new window belongs in and moves it there (or asks first when unsure). Per-app rules are applied first.</description>
+    </key>
+
+    <key name="spaces" type="a(ss)">
+      <default>[('Code', '#5189d6'), ('Web', '#59cbcf'), ('Chat', '#64c48c'), ('Files', '#dfad49'), ('Media', '#da5a4e'), ('Work', '#cf5994'), ('Personal', '#8194a7'), ('Terminal', '#8cc464'), ('Notes', '#df8749')]</default>
+      <summary>Spaces</summary>
+      <description>Name and colour of each Space, in Super+1 to Super+9 order. One to nine.</description>
     </key>
 
     <key name="space-rules" type="a{ss}">

@@ -362,3 +362,53 @@ test('game mode pause message is recognised', async () => {
     assert.equal(isGameModeError('Ollama is not running'), false);
     assert.equal(isGameModeError(null), false);
 });
+
+test('task replies show the message or a plain error', async () => {
+    const {taskReply} = await import('./ui-logic.mjs');
+    assert.deepEqual(taskReply('{"ok": true, "message": "Added."}'), {text: 'Added.', error: false});
+    assert.deepEqual(taskReply('{"ok": false, "message": "No."}'), {text: 'No.', error: true});
+    for (const bad of ['', 'x', '{}', 'null', '{"ok": true}'])
+        assert.deepEqual(taskReply(bad), {text: "Couldn't save the task.", error: true}, bad);
+});
+
+test('ollama cloud tags are never local', async () => {
+    const {modelOrigin} = await import('./ui-logic.mjs');
+    const here = [{id: 'ollama', label: 'Ollama', base_url: 'http://localhost:11434'}];
+    for (const id of ['gpt-oss:120b-cloud', '@ollama/glm-5:cloud'])
+        assert.equal(modelOrigin(id, here).kind, 'cloud', id);
+    for (const id of ['qwen3:8b', 'cloud:8b', 'cloud'])
+        assert.equal(modelOrigin(id, here).kind, 'local', id);
+});
+
+test('cleanSpaces keeps named, unique Spaces and at most nine', async () => {
+    const m = await import('./ui-logic.mjs');
+    assert.deepEqual(m.cleanSpaces([[' My  room ', '#ABCDEF'], ['my room', '#111111'], ['', '#111111'], ['Art', 'red']]),
+        [['My room', '#ABCDEF'], ['Art', '#5189d6']]);
+    assert.equal(m.cleanSpaces(Array.from({length: 20}, (_v, i) => [`S${i}`, '#111111'])).length, 9);
+});
+
+test('removedSpace finds the one Space that went away', async () => {
+    const m = await import('./ui-logic.mjs');
+    assert.equal(m.removedSpace(['A', 'B', 'C'], ['A', 'C']), 1);
+    assert.equal(m.removedSpace(['A', 'B', 'C'], ['A', 'B']), 2);
+    assert.equal(m.removedSpace(['A', 'B'], ['A', 'X']), -1);
+    assert.equal(m.removedSpace(['A', 'B', 'C'], ['X', 'Y']), -1);
+});
+
+test('playAction finds the game in "will X run?"', async () => {
+    const m = await import('./ui-logic.mjs');
+    for (const [query, name] of [['will elden ring run?', 'elden ring'], ['Will Rust work on Linux', 'Rust'],
+        ['does gta v run on axon os?', 'gta v'], ['can I play valorant', 'valorant']]) {
+        const rows = m.buildSuggestions(query);
+        assert.deepEqual(rows[m.defaultSuggestionIndex(rows)].action, {type: 'play', name});
+    }
+    for (const query of ['will it run?', 'does this command work', 'how do I run a game', 'run rust'])
+        assert.equal(m.playAction(query), null);
+});
+
+test('playReply shows the answer or an error', async () => {
+    const m = await import('./ui-logic.mjs');
+    assert.deepEqual(m.playReply('{"answer": "Yes."}'), {text: 'Yes.', error: false});
+    for (const bad of ['', '{}', 'null', '{"answer": 3}'])
+        assert.equal(m.playReply(bad).error, true);
+});

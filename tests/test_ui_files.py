@@ -26,8 +26,10 @@ class FakeAsk:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, Any]] = []
+        self.kinds: list[str] = []
 
-    def __call__(self, question: str, callback: Any) -> None:
+    def __call__(self, question: str, kind: str, callback: Any) -> None:
+        self.kinds.append(kind)
         self.calls.append((question, callback))
 
     def reply(self, index: int = -1, **result: Any) -> None:
@@ -67,6 +69,33 @@ def test_answer_with_sources(view: Any, monkeypatch: pytest.MonkeyPatch) -> None
     (source,) = _sources(view)
     source.emit("clicked")
     assert opened == ["/data/Notes/rent.md"]
+
+
+def test_a_pdf_source_opens_at_its_page(view: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[tuple[str, int]] = []
+    monkeypatch.setattr(ask_mod, "open_page", lambda _w, path, page: opened.append((path, page)))
+    view.ask("q")
+    cite = {"id": 2, "path": "/data/thesis.pdf", "snippet": "x", "page": 14}
+    view._ask.reply(answer="a [2]", citations=[cite])
+    (source,) = _sources(view)
+    assert source.get_child().get_first_child().get_text() == "[2] thesis.pdf, page 14"
+    source.emit("clicked")
+    assert opened == [("/data/thesis.pdf", 14)]
+
+
+def test_choosing_a_kind_asks_again(view: Any) -> None:
+    view._kind.set_selected(1)
+    assert view._ask.calls == []
+    view.ask("q")
+    view._kind.set_selected(2)
+    assert view._ask.kinds == ["documents", "web"]
+
+
+def test_what_was_saved_is_shown(view: Any) -> None:
+    assert view._show_saved({"path": "/home/u/Documents/Research/Web/Bees.md"})
+    assert view._saved.get_text() == "Saved as Bees.md"
+    assert not view._show_saved({"error": "The page could not be reached."})
+    assert view._saved.get_text() == "The page could not be reached."
 
 
 def test_error_can_be_retried(view: Any) -> None:

@@ -9,6 +9,9 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
+from documents import Pages, html_text, read_office, read_pdf
+from research import WEB
+
 # File types worth embedding: prose, notes, code, configs.
 INDEX_EXTENSIONS = {
     ".md",
@@ -43,7 +46,15 @@ INDEX_EXTENSIONS = {
     ".sql",
     ".tex",
     ".csv",
+    ".pdf",
+    ".docx",
+    ".odt",
+    ".pptx",
 }
+OFFICE = frozenset({".docx", ".odt", ".pptx"})
+
+DOCUMENTS, WEB_PAGES, NOTES, CODE = KINDS = ("documents", "web", "notes", "code")
+_NOTE_EXTENSIONS = frozenset({".md", ".txt", ".rst", ".org"})
 
 # Directory names never descended into.
 EXCLUDE_DIRS = {
@@ -76,6 +87,11 @@ EXCLUDE_DIRS = {
 
 # Files larger than this are skipped (embedding huge blobs is wasteful).
 MAX_FILE_BYTES = 512 * 1024
+_LARGER = {
+    ".html": 5 * 1024 * 1024,
+    ".pdf": 100 * 1024 * 1024,
+    **dict.fromkeys(OFFICE, 50 * 1024 * 1024),
+}
 
 # Chunking parameters (characters).
 CHUNK_SIZE = 1200
@@ -85,17 +101,33 @@ CHUNK_OVERLAP = 200
 DEFAULT_ROOTS = ("Documents", "Desktop", "Projects", "Notes", "src", "scripts")
 
 
+def skip_dir(name: str) -> bool:
+    """True for folders that hold no files of the user's own, such as ``Page_files``."""
+    return name in EXCLUDE_DIRS or name.startswith(".") or name.endswith("_files")
+
+
+def kind_of(path: str | Path) -> str:
+    """Which of KINDS a file belongs to."""
+    p = Path(path)
+    suffix = p.suffix.lower()
+    if suffix == ".html" or p.parent.parts[-len(WEB.parts) :] == WEB.parts:
+        return WEB_PAGES
+    if suffix == ".pdf" or suffix in OFFICE:
+        return DOCUMENTS
+    return NOTES if suffix in _NOTE_EXTENSIONS else CODE
+
+
 def should_index(path: str | Path) -> bool:
     """True when *path* is a small enough text-like file we want to embed."""
     p = Path(path)
     if p.suffix.lower() not in INDEX_EXTENSIONS:
         return False
-    if any(part in EXCLUDE_DIRS or part.startswith(".") for part in p.parts[:-1]):
+    if any(skip_dir(part) for part in p.parts[:-1]):
         return False
     if p.name.startswith("."):
         return False
     try:
-        if p.stat().st_size > MAX_FILE_BYTES:
+        if p.stat().st_size > _LARGER.get(p.suffix.lower(), MAX_FILE_BYTES):
             return False
     except OSError:
         return False
@@ -145,7 +177,7 @@ def iter_candidate_files(home: str | Path, roots: tuple[str, ...] = DEFAULT_ROOT
         if not base.is_dir():
             continue
         for dirpath, dirnames, filenames in os.walk(base, followlinks=False):
-            dirnames[:] = [d for d in dirnames if d not in EXCLUDE_DIRS and not d.startswith(".")]
+            dirnames[:] = [d for d in dirnames if not skip_dir(d)]
             for fname in filenames:
                 full = os.path.join(dirpath, fname)
                 if full in seen:
@@ -153,6 +185,22 @@ def iter_candidate_files(home: str | Path, roots: tuple[str, ...] = DEFAULT_ROOT
                 if should_index(full):
                     seen.add(full)
                     yield full
+
+
+def read_pages(path: str | Path) -> Pages | None:
+    """A file's text by page, empty if it has none (a scan), None if it cannot be read."""
+    suffix = Path(path).suffix.lower()
+    if suffix == ".pdf":
+        return read_pdf(path)
+    if suffix in OFFICE:
+        return read_office(path)
+    text = read_text(path)
+    if text is None:
+        return None
+    if suffix == ".html":
+        title, body = html_text(text)
+        text = f"{title}\n\n{body}"
+    return [(0, text)] if text.strip() else []
 
 
 def read_text(path: str | Path) -> str | None:

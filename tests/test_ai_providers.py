@@ -361,9 +361,10 @@ class TestClients:
             ),
         ]
         with patch.object(providers, "request", return_value=FakeResponse(lines)) as req:
-            out = "".join(registry.chat("@anthropic/claude-sonnet-4-5", MSGS))
+            out = "".join(registry.chat("@anthropic/claude-sonnet-5-6", MSGS, temperature=0.1))
         assert out == "Hi"
         body = req.call_args.kwargs["json_body"]
+        assert "temperature" not in body
         assert body["system"] == "be brief"
         assert [m["role"] for m in body["messages"]] == ["user", "assistant", "user"]
         assert body["max_tokens"] > 0

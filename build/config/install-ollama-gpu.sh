@@ -49,7 +49,7 @@ cuda_dir() {
 }
 
 restart_ollama() {
-    if [[ -d /run/systemd/system ]]; then
+    if [[ ${EUID} -eq 0 && -d /run/systemd/system ]]; then
         systemctl try-restart ollama.service 2>/dev/null || true
     fi
 }

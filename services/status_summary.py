@@ -55,7 +55,7 @@ def _human(size: float) -> str:
 
 
 def pull_text(pull: dict[str, Any]) -> str:
-    """e.g. "llama3.2: 45% (0.9 GB of 2.0 GB)" or "llama3.2: verifying"."""
+    """e.g. "qwen3.5:4b: 45% (0.9 GB of 2.0 GB)" or "qwen3.5:4b: verifying"."""
     name = str(pull.get("model") or "model")
     done, total = int(pull.get("completed") or 0), int(pull.get("total") or 0)
     if total > 0:
@@ -92,7 +92,7 @@ def build_status(
 
     Args:
         results: ``run_diagnostics(only=["services", "ai"]).results``.
-        model_label: The local/cloud indicator text, e.g. "Local · llama3.2:3b".
+        model_label: The local/cloud indicator text, e.g. "Local · qwen3.5:4b".
         search_stats: Search ``GetStats`` JSON, if the service answered.
         pull: Latest Brain ``PullProgress`` as ``{model, completed, total, status}``.
     """
