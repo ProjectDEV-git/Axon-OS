@@ -53,6 +53,8 @@ gir1.2-edataserver-1.2
 gir1.2-ical-3.0
 # Search: text of PDFs, page by page (name checked for 24.04 and 26.04, 2026-12-31)
 poppler-utils
+# Search: text in scanned PDFs (name checked for 24.04 and 26.04, 2027-01-01)
+tesseract-ocr
 # Axon Terminal: VTE for GTK 4 (the 2.91 typelib is the GTK 3 build)
 gir1.2-vte-3.91
 

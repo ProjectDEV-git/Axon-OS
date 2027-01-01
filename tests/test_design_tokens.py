@@ -205,7 +205,13 @@ def test_classes_the_dock_builds_by_name_have_rules() -> None:
     template = (ROOT / "shell" / "axon-shell" / "stylesheet.css.in").read_text()
     shapes = [s for s in _schema_choices("key-shape") if s != "sculpted"]  # the plain .axon-key
     names = [f"axon-keys-{s}" for s in shapes] + [f"axon-key-{g}" for g in ("base", "mod", "extra")]
-    for name in (*names, "axon-key-pressed", "axon-dock-dot-active", "axon-taskbar-floating"):
+    for name in (
+        *names,
+        "axon-key-pressed",
+        "axon-dock-dot-active",
+        "axon-taskbar-floating",
+        "axon-taskbar-side",
+    ):
         assert f".{name}" in template, name
 
 
@@ -251,3 +257,10 @@ def test_terminal_colours_are_readable_on_every_set(keycaps: str) -> None:
     for slot in (*range(1, 8), *range(9, 16)):
         assert contrast(palette[slot], background) >= 4.5, f"{keycaps}: slot {slot}"
     assert contrast(palette[8], background) >= 3
+
+
+def test_shell_font_lists_have_no_quotes():
+    """GNOME Shell ignores a font list with a second quoted name."""
+    for css in (ROOT / "shell/axon-shell").glob("stylesheet*.css"):
+        families = [line for line in css.read_text().splitlines() if "font-family" in line]
+        assert families and not any('"' in line for line in families), css.name

@@ -17,54 +17,17 @@ Keycaps: every app is a key, a theme is a set of keycaps. It is approved, so ext
 WHERE THINGS ARE
 - Main project: ProjectDEV-git/Axon-OS. Fork: kaorii-ako/Axon-OS-fork (git remote "fork").
 - The account kaorii-ako can push to the fork but not to the main project, so work reaches it by pull request.
-- Pull request 33 holds phases 0 to 5 and this file. Check first whether it is merged:
-  gh pr view 33 --repo ProjectDEV-git/Axon-OS
-  If it is merged, branch from origin/main. If not, branch from fork/main, which has the same code.
+- Pull request 33 (phases 0 to 5) is merged. The branch fix/handoff-work-list holds phase 6. Check first
+  whether it is merged too: gh pr list --repo ProjectDEV-git/Axon-OS --state all
+  If it is, branch from origin/main. If not, continue on that branch.
 
 DO THESE IN ORDER. Finish one, test it, update HANDOFF.md, then stop and report.
 
-1. Fix these bugs. The first two were reproduced by running the code, the rest found by reading it.
-   Write a failing test for each before the fix.
-   a. The Intent Bar window does not start. data/applications/axon-intent-bar.desktop runs
-      apps/intent-bar/main.py as a script, and its relative imports raise ImportError at line 14.
-   b. In apps/axon-settings/settings_executor.py the text "false" counts as true, so "turn off night light"
-      can turn it on. Check every _set_* method that takes an on/off value, Wi-Fi and Bluetooth included.
-   c. SemanticSearch in services/axon-context/context_service.py can never return results. It opens
-      semantic-index.db, but services/axon-context/file_indexer.py writes semantic_search.db, and it asks for
-      a column vec_embedding while the real one is called embedding.
-   d. should_index in services/axon-search/indexer.py also judges the folders above the indexed folder, so
-      everything below a parent named build or target is skipped.
-   e. Validators that end in $ accept a trailing newline. Use \Z or fullmatch. Places: brain_service.py,
-      model_marketplace.py, providers.py and tools.py in services/axon-brain, gui_agent_service.py,
-      voice_service.py, services/calculator.py, services/plugin_deploy.py.
-   f. VirtualBox can hide the mouse pointer on Ubuntu 26.04. Commit 83cf10a has a fix that never landed.
-   g. kernel/axon-winabi calls do_group_exit, which an old commit says is not exported to modules, ignores
-      copy_to_user results, and allocates length + 1 without an overflow check in nt-syscalls.c.
-      Commit 42b4865 has a fix. This module is not shipped, so do it last.
+1. Test what a headless Shell cannot show, in a virtual machine or on real hardware. Every item is in a
+   "Not tested" list in HANDOFF.md: real accounts, notifications, pins, a task typed into the Shell Intent
+   Bar, answers from a real model, games. If you cannot run one, say so and do not tick it off.
 
-2. Check these older claims against today's code, and fix only what is still true. They come from commits
-   a4504cd, 9768c03 and 128c573 on the branch claude/zealous-ritchie-oaksyo, which never landed. The code was
-   split into modules since, so copy the idea and the tests, and do not merge the branch.
-   - voice stays busy after a failed recording
-   - clipboard history stops when wl-paste exits
-   - search chunks without vectors are never filled in later
-   - chat can be sent to an embedding model
-   - a stream that fails before its first word never reports that it ended
-   - a failed reply is saved as if the assistant had said it
-   - one SQLite connection leaks per request
-   - window classification can block D-Bus for 15 seconds
-   - the sandbox must answer "deny" when its question cannot be shown
-   - terminal suggestions can contain hidden control or right-to-left characters
-   - the gaming grace timer
-
-3. Test in a real GNOME session, in a virtual machine or on real hardware. Nothing in Keycaps, Today or Spaces
-   has run in one yet. Go through every "Not tested" list in HANDOFF.md, and look at all 12 keycap sets in
-   light and dark, the four key shapes and both taskbar styles. Fix what you find. If you cannot run a real
-   session, say so and do not tick it off.
-
-4. Small gaps, only after 1 to 3: changing the order of Spaces; the side taskbar, which exists only in
-   prototypes/keycaps/desktop.py; text recognition for scanned PDFs; indexing Downloads, which needs the
-   owner's decision first.
+2. Run the Shell on GNOME 45 to 49. Only 50.6 was tested.
 
 RULES
 - Use what exists: services/life_store.py, services/axon-context/life_api.py, apps/shared/, theme/tokens/.
@@ -86,8 +49,8 @@ CHECKS BEFORE EVERY PUSH
 - python3 scripts/gen_tokens.py --check and sh scripts/update-pot.sh --check
 - then wait for CI on the pull request and fix what it reports
 
-Start by reading the files above, checking pull request 33, and telling me in a few lines what you will do
-first. Then begin with 1a.
+Start by reading the files above, checking which pull requests are merged, and telling me in a few lines
+what you will do first.
 ````
 
 ## Phases
@@ -98,7 +61,8 @@ first. Then begin with 1a.
 - [x] 3: make it theirs (welcome question, editable Spaces)
 - [x] 4: finish gaming
 - [x] 5: refresh outdated models
-- [ ] 6: ARTEX (not started, and not part of the prompt above)
+- [x] 6: bugs and gaps (order of Spaces, side taskbar, scanned PDFs, Downloads switch)
+- [ ] ARTEX (not started, and not part of the prompt above)
 
 ## Decisions by the owner (2026-12-31)
 
@@ -159,7 +123,7 @@ Not tested in a real GNOME session:
 - **Stays here**: Ask used the selected model, so passages could go to a cloud model. It now always uses a model on this
   computer, and says so if there is none. `ask_files` is hidden from cloud models, and `search_files` gives file names only.
 - **Bug fixed**: Ollama tags ending in `-cloud` run on ollama.com but were labelled "Local".
-- **Limits**: scanned PDFs have no text to read (no OCR). Downloads is still not indexed. Pages that need a login or
+- **Limits**: scanned PDFs are read with tesseract, in English only. Downloads is indexed only when turned on in Settings. Pages that need a login or
   JavaScript cannot be saved.
 - Not tested: opening a real viewer at a page, and answers from a real model.
 
@@ -174,8 +138,8 @@ Not tested in a real GNOME session:
   gaming step starts from "Nothing for now" unless games were picked.
 - **Bugs fixed**: the welcome app erased every other setting in `context.json`, and the Python Intent Bar never read the
   Shell's Spaces.
-- **Not done**: changing the order of Spaces.
-- Not tested in a real GNOME session: the Shell side of all this (Space strip, moving windows when a Space is removed, pins).
+- The order of Spaces can be changed in Settings since Phase 6.
+- The Space strip, the order, and moving windows when a Space is removed work in a headless GNOME Shell 50.6. Not tested: pins.
 
 ## Phase 4
 
@@ -198,6 +162,21 @@ Not tested in a real GNOME session:
 - Cloud model names are read live from each provider, so none are hardcoded. Old local names stay in
   `context_window.py` because people may still have those models.
 
+## Phase 6: bugs and gaps
+
+- All bugs in the old work list are fixed, with tests: the Intent Bar start, "false" read as true, context search,
+  folders named `build` above the indexed folder, validators that accepted a newline, the VirtualBox pointer, and
+  `kernel/axon-winabi` (compared with commit 42b4865 by reading, not built or loaded).
+- The claims from a4504cd, 9768c03 and 128c573 were checked against today's code. What was still true is fixed.
+- New: order of Spaces, taskbar on the left side, text recognition for scanned PDFs, a Downloads switch (off by default).
+- Recommended models checked on 2027-01-01. The Gemini default is now `gemini-helium`. `qwen4` exists only as a 37 GB
+  model, so the local picks stay.
+- The Shell never used Inter, because it rejects font lists with more than one quoted name. Fixed in `scripts/gen_tokens.py`.
+- Start menu apps are now keys, like in the taskbar.
+- Seen in a headless GNOME Shell 50.6: 12 keycap sets in light and dark, four key shapes, three taskbar styles, start
+  menu, Spaces, Today starting, and turning the extension off and on.
+- Not tested: GNOME 45 to 49, real hardware, tooltips and the right-click menu on the side taskbar.
+
 ## Checks on this PC (Fedora, Python 3.14)
 
 - UI tests run without touching the desktop:
@@ -208,5 +187,9 @@ Not tested in a real GNOME session:
 - `test_intent_bar_fits_its_smallest_width[1.5]` fails by 1 px (481 of 480) because Inter is not installed. CI installs it.
 - mypy needs `PyGObject-stubs==2.16.0`; 2.20 reports 4 errors that are also on `main`.
 - bandit 1.8.3 crashes on Python 3.14, so the security scan only runs in CI.
-- CI runs on this branch through draft PR #33 (https://github.com/ProjectDEV-git/Axon-OS/pull/33).
+- The Shell extension runs without touching the desktop. Use a separate `HOME` and `XDG_RUNTIME_DIR`, copy
+  `shell/axon-shell` into `~/.local/share/gnome-shell/extensions/<uuid>`, compile its schemas, turn it on in a keyfile
+  (`GSETTINGS_BACKEND=keyfile`), and inside `dbus-run-session` start
+  `gnome-shell --headless --unsafe-mode --virtual-monitor 1440x900`. Drive it over D-Bus with `org.gnome.Shell.Eval`
+  and `org.gnome.Shell.Screenshot`.
 - `ruff format --check` lists 20 files that were already unformatted on `main`. CI does not check this.

@@ -658,6 +658,7 @@ gtk-theme='${GTK_THEME_NAME}'
 icon-theme='${ICON_THEME_NAME}'
 font-name='Inter 11'
 enable-animations=true
+cursor-theme='Adwaita'
 cursor-size=24
 text-scaling-factor=1.0
 
@@ -699,6 +700,11 @@ custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybin
 name='Axon Voice (push-to-talk)'
 command='/usr/local/bin/axon-voice-toggle'
 binding='<Super>v'
+
+# ubuntu-settings sets the Yaru cursor on the login screen, but the Yaru icons are not installed;
+# a missing cursor theme leaves the pointer invisible on Wayland.
+[org.gnome.desktop.interface:GNOME-Greeter]
+cursor-theme='Adwaita'
 
 EOF
     for desktop in "${AXON_DESKTOP_NAMES[@]}"; do

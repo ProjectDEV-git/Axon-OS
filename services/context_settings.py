@@ -82,13 +82,14 @@ def save_settings(settings: ContextSettings, path: Path | None = None) -> None:
     merge(asdict(settings), path or CONFIG_PATH)
 
 
-def switch_on(key: str, path: Path | None = None) -> bool:
-    """True unless the user turned off *key*, such as ``track_app_time``."""
+def switch_on(key: str, path: Path | None = None, default: bool = True) -> bool:
+    """Return the user's choice for *key*, such as ``track_app_time``, or *default*."""
     try:
         data = json.loads((path or CONFIG_PATH).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return True
-    return not isinstance(data, dict) or data.get(key, True) is not False
+        return default
+    value = data.get(key) if isinstance(data, dict) else None
+    return value if isinstance(value, bool) else default
 
 
 def set_switch(key: str, on: bool, path: Path | None = None) -> None:

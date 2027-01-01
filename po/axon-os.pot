@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: axon-os\n"
 "Report-Msgid-Bugs-To: https://github.com/ProjectDEV-git/Axon-OS/issues\n"
-"POT-Creation-Date: 2026-12-31 23:37+0700\n"
+"POT-Creation-Date: 2027-01-01 18:23+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1507,6 +1507,10 @@ msgid "Axon picks a Space for each new window and asks when it isn't sure"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
+msgid "Axon reads these files on this computer so you can search inside them."
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
 msgid "Block"
 msgstr ""
 
@@ -1531,6 +1535,10 @@ msgstr ""
 msgid ""
 "Desktop context helps answers fit what you are doing. With a cloud model it "
 "leaves this computer, and Axon asks before the first time."
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "File search"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1568,12 +1576,25 @@ msgstr ""
 msgid "Keycaps"
 msgstr ""
 
+#: apps/axon-settings/preferences_window.py
+msgid "Left side"
+msgstr ""
+
 #: apps/axon-settings/preferences_window.py apps/axon-today/today_pages.py
 msgid "Low"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
 msgid "Move new windows to their Space"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Move up"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+#, python-brace-format
+msgid "Move {space} up"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1604,7 +1625,7 @@ msgid "Remove. Its windows move to the Space before it"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
-msgid "Rename, colour, add or remove them"
+msgid "Rename, colour, reorder, add or remove them"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1613,6 +1634,10 @@ msgstr ""
 
 #: apps/axon-settings/preferences_window.py
 msgid "Sculpted"
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Search inside Downloads"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py
@@ -1646,6 +1671,10 @@ msgstr ""
 #: apps/axon-settings/preferences_window.py
 msgid ""
 "These settings need the Axon Shell extension, which isn't installed here."
+msgstr ""
+
+#: apps/axon-settings/preferences_window.py
+msgid "Turning this off removes Downloads from the search index"
 msgstr ""
 
 #: apps/axon-settings/preferences_window.py

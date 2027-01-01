@@ -27,15 +27,16 @@ import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {confirmAndRun, launchAppById} from './ai-actions.js';
 import StartMenuPopup from './startmenu.js';
+import {appKey} from './keycaps.js';
 import {SpaceStrip} from './spaces.js';
 import {
     MOTION,
     PRESS_SCALE,
     _t,
-    keyGroup,
     motionDuration,
     taskbarApps,
     taskbarGeometry,
+    taskbarPopupPosition,
     tooltipDelay,
 } from './ui-logic.js';
 
@@ -82,6 +83,7 @@ const ContextProxy = Gio.DBusProxy.makeProxyWrapper(ContextInterface);
 // ─── Constants ─────────────────────────────────────────────────────────────────
 
 const TASKBAR_HEIGHT     = 48;   // px, the visible bar
+const TASKBAR_SIDE_WIDTH = 64;
 const TASKBAR_INSET      = 8;    // px a floating taskbar stays inside the screen edges
 const ICON_SIZE          = 22;   // px, the symbol printed on an app's key
 const SYMBOLIC_SIZE      = 20;   // px, the start and search glyphs
@@ -115,15 +117,7 @@ class DockIcon extends St.Button {
         // Icon Image
         let iconWidget;
         if (this._app) {
-            // The stylesheet asks for the symbolic icon; apps without one keep
-            // their own colours on the key
-            const categories = this._app.get_app_info()?.get_categories();
-            iconWidget = new St.Bin({
-                style_class: `axon-key axon-key-${keyGroup(categories)}`,
-                x_align: Clutter.ActorAlign.CENTER,
-                y_align: Clutter.ActorAlign.CENTER,
-                child: this._app.create_icon_texture(ICON_SIZE),
-            });
+            iconWidget = appKey(this._app);
             this._key = iconWidget;
         } else if (opts.icon) {
             // Symbolic glyphs (start, search) sit at text size, not app-icon size
@@ -253,8 +247,10 @@ class DockIcon extends St.Button {
         const [iconX, iconY] = this.get_transformed_position();
         const [, natW]       = this._tooltip.get_preferred_width(-1);
         const [, natH]       = this._tooltip.get_preferred_height(-1);
-        const x = Math.round(iconX + (this.width - natW) / 2);
-        const y = Math.round(iconY - natH - 6);
+        const {x, y} = taskbarPopupPosition(
+            {x: iconX, y: iconY, width: this.width, height: this.height},
+            {width: natW, height: natH}, Main.layoutManager.primaryMonitor, 6,
+            this._dockManager?.onSide ?? false);
 
         this._tooltip.set_position(x, y);
         if (this._tooltipInstant)
@@ -372,6 +368,7 @@ export default class DockManager {
 
         // Restore native GNOME panel items into their original parents
         // (their statusArea container bins), not directly into panel boxes.
+        this._layOut(false);
         const quickSettings = this._actor ? this._actor._quickSettingsHolder : null;
         if (quickSettings && Main.panel) {
             const qsParent = quickSettings.get_parent();
@@ -442,6 +439,7 @@ export default class DockManager {
         const leftBox = new St.BoxLayout({
             style_class: 'axon-taskbar-left',
             vertical: false,
+            x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });
         bar.add_child(leftBox);
@@ -471,28 +469,33 @@ export default class DockManager {
         }
 
         // Spacer to push apps to center
-        const centerSpacerLeft = new St.Widget({ x_expand: true });
+        const centerSpacerLeft = new St.Widget({ x_expand: true, y_expand: true });
         bar.add_child(centerSpacerLeft);
 
         // 2. Center container: App icons (pinned and running)
         this._iconRow = new St.BoxLayout({
             style_class: 'axon-taskbar-center-apps',
             vertical: false,
+            x_align:  Clutter.ActorAlign.CENTER,
             y_align:  Clutter.ActorAlign.CENTER,
         });
         bar.add_child(this._iconRow);
 
         // Spacer to push tray to far right
-        const centerSpacerRight = new St.Widget({ x_expand: true });
+        const centerSpacerRight = new St.Widget({ x_expand: true, y_expand: true });
         bar.add_child(centerSpacerRight);
 
         // 3. Right container: Clock + System Indicators (stealing native items)
         const rightBox = new St.BoxLayout({
             style_class: 'axon-taskbar-right',
             vertical: false,
+            x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });
         bar.add_child(rightBox);
+        this._boxes = [bar, leftBox, this._iconRow, rightBox];
+        if (this._spaceStrip)
+            this._boxes.push(this._spaceStrip.actor);
 
         // The clock is GNOME's own date menu, adopted below: it follows the
         // 12/24-hour setting and holds the calendar and notifications.
@@ -554,11 +557,39 @@ export default class DockManager {
     _updateLook() {
         if (!this._bar) return;
         const shape = this._settings.get_string('key-shape');
-        for (const name of ['low', 'round', 'block'])
+        for (const name of ['low', 'round', 'block']) {
             setClass(this._bar, `axon-keys-${name}`, shape === name);
-        this._floating = this._settings.get_string('taskbar-style') === 'floating';
+            setClass(this._startMenuPopup, `axon-keys-${name}`, shape === name);
+        }
+        const style = this._settings.get_string('taskbar-style');
+        this._floating = style === 'floating';
         setClass(this._bar, 'axon-taskbar-floating', this._floating);
+        this._layOut(style === 'side');
         this._reposition();
+    }
+
+    // Bottom or left side, including GNOME's own clock and quick settings
+    _layOut(side) {
+        if (!this._bar) return;
+        this.onSide = side;
+        setClass(this._bar, 'axon-taskbar-side', side);
+        const orientation = side ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
+        for (const box of this._boxes)
+            box.layout_manager.orientation = orientation;
+
+        const quickSettings = this._actor._quickSettingsHolder;
+        const dateMenu = this._actor._dateMenuHolder;
+        if (quickSettings?._indicators) {
+            quickSettings._indicators.layout_manager.orientation = orientation;
+            quickSettings._indicators.x_align = side ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.FILL;
+        }
+        const clock = dateMenu?._clockDisplay?.clutter_text;
+        if (clock)
+            clock.line_wrap = side;
+        for (const button of [quickSettings, dateMenu]) {
+            if (button?.menu?._boxPointer)
+                button.menu._boxPointer._userArrowSide = side ? St.Side.LEFT : St.Side.TOP;
+        }
     }
 
     _populate() {
@@ -725,7 +756,9 @@ export default class DockManager {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor) return;
 
-        const geo = taskbarGeometry(monitor, TASKBAR_HEIGHT, this._floating ? TASKBAR_INSET : 0);
+        const geo = taskbarGeometry(
+            monitor, this.onSide ? TASKBAR_SIDE_WIDTH : TASKBAR_HEIGHT,
+            this._floating ? TASKBAR_INSET : 0, this.onSide);
         this._actor.set_position(geo.x, geo.y);
         this._actor.set_size(geo.width, geo.height);
         this._actor.set_style(`padding: 0 ${geo.inset}px ${geo.inset}px ${geo.inset}px;`);
@@ -945,8 +978,9 @@ export default class DockManager {
         const [, natW] = this._contextMenu.get_preferred_width(-1);
         const [, natH] = this._contextMenu.get_preferred_height(-1);
 
-        const x = Math.round(iconX + (icon.width - natW) / 2);
-        const y = Math.round(iconY - natH - 8);
+        const {x, y} = taskbarPopupPosition(
+            {x: iconX, y: iconY, width: icon.width, height: icon.height},
+            {width: natW, height: natH}, Main.layoutManager.primaryMonitor, 8, this.onSide);
 
         this._contextMenu.set_position(x, y);
     }

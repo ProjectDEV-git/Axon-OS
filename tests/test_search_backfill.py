@@ -129,3 +129,23 @@ def test_a_failed_download_is_tried_again_and_games_are_left_alone():
         svc._on_pull_progress(ss.EMBED_MODEL, 0, 0, "error: offline")
         svc._embed("x")
         assert brain.PullModel.call_count == 2
+
+
+def test_turning_downloads_off_removes_them_from_the_index(db, tmp_path, monkeypatch):
+    settings = tmp_path / "context.json"
+    monkeypatch.setattr(ss.context_settings, "CONFIG_PATH", settings)
+    monkeypatch.setattr(ss.Path, "home", lambda: tmp_path)
+    assert "Downloads" not in ss.index_roots()
+    for folder in ("Downloads", "Documents"):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "a.md").write_text("alpha")
+    svc = _service(Model())
+
+    def indexed():
+        svc._scan_once()
+        return {r[0].split("/")[-2] for r in db.execute("SELECT path FROM chunks")}
+
+    ss.context_settings.set_switch("index_downloads", True, settings)
+    assert indexed() == {"Downloads", "Documents"}
+    ss.context_settings.set_switch("index_downloads", False, settings)
+    assert indexed() == {"Documents"}

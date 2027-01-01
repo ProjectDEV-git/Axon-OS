@@ -234,7 +234,7 @@ class IntentBarWindow(Adw.Window):
         spacer.set_hexpand(True)
         top_row.append(spacer)
 
-        # Where requests go: "Local · qwen3.5:4b" or "Cloud · OpenAI · gpt-4.1".
+        # Where requests go: "Local · qwen3.5:4b" or "Cloud · OpenAI · gpt-6-luna".
         # Filled in by _check_available_async; never assumed local.
         self._model_badge = Gtk.Label(label=_("Model: checking…"))
         self._model_badge.add_css_class("model-badge")

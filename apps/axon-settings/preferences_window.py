@@ -46,6 +46,7 @@ KEY_SHAPES: list[tuple[str, str]] = [
 TASKBAR_STYLES: list[tuple[str, str]] = [
     ("full", N_("Full width")),
     ("floating", N_("Floating")),
+    ("side", N_("Left side")),
 ]
 
 
@@ -77,6 +78,7 @@ class PreferencesWindow(Adw.ApplicationWindow):
         self._page = Adw.PreferencesPage()
         toolbar.set_content(self._page)
         self._page.add(self._build_privacy_group())
+        self._page.add(self._build_search_group())
         self._page.add(self._build_approvals_group())
         self._page.add(self._build_gaming_group())
         self._page.add(self._build_spaces_group())
@@ -126,6 +128,46 @@ class PreferencesWindow(Adw.ApplicationWindow):
             )
         except OSError:
             pass  # read-only home: the switches still show the choice
+
+    # -- Search: which folders are indexed -----------------------------------
+
+    def _build_search_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(
+            title=_("File search"),
+            description=_("Axon reads these files on this computer so you can search inside them."),
+        )
+        self._downloads_row = Adw.SwitchRow(
+            title=_("Search inside Downloads"),
+            subtitle=_("Turning this off removes Downloads from the search index"),
+        )
+        self._downloads_row.set_active(
+            context_settings.switch_on("index_downloads", self._context_path, default=False)
+        )
+        self._downloads_row.connect("notify::active", self._on_downloads_changed)
+        group.add(self._downloads_row)
+        return group
+
+    def _on_downloads_changed(self, row: Adw.SwitchRow, *_args: object) -> None:
+        try:
+            context_settings.set_switch("index_downloads", row.get_active(), self._context_path)
+        except OSError:
+            return
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            bus.call(
+                "org.axonos.Search",
+                "/org/axonos/Search",
+                "org.axonos.Search",
+                "Reindex",
+                None,
+                None,
+                Gio.DBusCallFlags.NO_AUTO_START,
+                3000,
+                None,
+                None,
+            )
+        except GLib.Error:
+            return
 
     # -- Gaming: what Axon does while a game runs --------------------------
 
@@ -285,7 +327,7 @@ class PreferencesWindow(Adw.ApplicationWindow):
         group.add(osd)
 
         self._spaces_row = Adw.ExpanderRow(
-            title=_("Your Spaces"), subtitle=_("Rename, colour, add or remove them")
+            title=_("Your Spaces"), subtitle=_("Rename, colour, reorder, add or remove them")
         )
         group.add(self._spaces_row)
         self._space_rows: list[Gtk.Widget] = []
@@ -336,6 +378,16 @@ class PreferencesWindow(Adw.ApplicationWindow):
         colour.set_tooltip_text(_("Colour of {space}").format(space=name))
         colour.connect("notify::rgba", lambda b, _p: self._recolor_space(index, b.get_rgba()))
         row.add_suffix(colour)
+        earlier = Gtk.Button.new_from_icon_name("go-up-symbolic")
+        earlier.add_css_class("flat")
+        earlier.set_valign(Gtk.Align.CENTER)
+        earlier.set_sensitive(index > 0)
+        earlier.set_tooltip_text(_("Move up"))
+        earlier.update_property(
+            [Gtk.AccessibleProperty.LABEL], [_("Move {space} up").format(space=name)]
+        )
+        earlier.connect("clicked", lambda _b: self._move_space_up(index))
+        row.add_suffix(earlier)
         remove = Gtk.Button.new_from_icon_name("user-trash-symbolic")
         remove.add_css_class("flat")
         remove.set_valign(Gtk.Align.CENTER)
@@ -368,6 +420,11 @@ class PreferencesWindow(Adw.ApplicationWindow):
         current = self._spaces()
         parts = (round(c * 255) for c in (rgba.red, rgba.green, rgba.blue))
         current[index] = (current[index][0], "#{:02x}{:02x}{:02x}".format(*parts))
+        self._save_spaces(current)
+
+    def _move_space_up(self, index: int) -> None:
+        current = self._spaces()
+        current.insert(index - 1, current.pop(index))
         self._save_spaces(current)
 
     def _remove_space(self, index: int) -> None:

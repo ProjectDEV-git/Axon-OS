@@ -155,10 +155,11 @@
       <choices>
         <choice value="full"/>
         <choice value="floating"/>
+        <choice value="side"/>
       </choices>
       <default>"full"</default>
       <summary>Taskbar style</summary>
-      <description>Along the whole bottom edge, or floating a little inside it.</description>
+      <description>Along the whole bottom edge, floating a little inside it, or along the left side.</description>
     </key>
 
   </schema>

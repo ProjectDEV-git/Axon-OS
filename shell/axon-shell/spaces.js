@@ -19,6 +19,7 @@ import {
     movedMessage,
     parseClassification,
     removedSpace,
+    reorderedSpaces,
     ruleDecision,
     ruleKeyFor,
     spaceAnnouncement,
@@ -388,10 +389,12 @@ export default class SpacesManager {
         this._spacesChangedId = this._settings.connect('changed::spaces', () => {
             const before = this._spaces.map(s => s.name);
             this._setSpaces(this._settings.get_value('spaces').deepUnpack());
-            const removed = removedSpace(before, this._spaces.map(s => s.name));
+            const after = this._spaces.map(s => s.name);
+            const removed = removedSpace(before, after);
             if (removed >= 0)
                 this._closeWorkspace(removed);
             this._fitWorkspaces();
+            this._reorderWorkspaces(reorderedSpaces(before, after));
             this._onWorkspaceChanged();
         });
     }
@@ -432,6 +435,14 @@ export default class SpacesManager {
         if (closed.active)
             target.activate(global.get_current_time());
         wm.reorder_workspace(closed, wm.get_n_workspaces() - 1);
+    }
+
+    _reorderWorkspaces(order) {
+        const wm = global.workspace_manager;
+        order?.map(from => wm.get_workspace_by_index(from)).forEach((workspace, to) => {
+            if (workspace)
+                wm.reorder_workspace(workspace, to);
+        });
     }
 
     _fitWorkspaces() {

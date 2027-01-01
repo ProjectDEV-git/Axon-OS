@@ -122,6 +122,7 @@ sudo apt-get install -y \
     gir1.2-edataserver-1.2 \
     gir1.2-ical-3.0 \
     poppler-utils \
+    tesseract-ocr \
     python3-httpx
 # Additional packages for voice, sandbox and search features
 apt_install_best_effort \

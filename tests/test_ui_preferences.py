@@ -83,6 +83,19 @@ def test_privacy_switches_write_context_settings(tmp_path: Path) -> None:
     win.destroy()
 
 
+def test_downloads_are_searched_only_when_turned_on(tmp_path: Path) -> None:
+    import context_settings
+
+    path = tmp_path / "context.json"
+    win = prefs.PreferencesWindow(shell_settings=memory_settings(), context_path=path)
+    assert not win._downloads_row.get_active()
+    win._context_switches["share_clipboard"].set_active(False)
+    win._downloads_row.set_active(True)
+    assert context_settings.switch_on("index_downloads", path, default=False)
+    assert context_settings.load_settings(path).share_clipboard is False
+    win.destroy()
+
+
 def test_always_allowed_commands_listed_and_cleared(tmp_path: Path) -> None:
     import command_approvals
 
@@ -219,6 +232,10 @@ def test_spaces_can_be_renamed_added_and_removed() -> None:
     win._add_space()
     assert names() == ["Net", "Chat", "Space 3"]
     assert len(win._space_rows) == 4
+    win._move_space_up(2)
+    assert names() == ["Net", "Space 3", "Chat"]
+    assert settings.get_value("space-rules").unpack() == {"firefox": "Net"}
+    win._move_space_up(2)
     win._remove_space(0)
     assert names() == ["Chat", "Space 3"]
     assert settings.get_value("space-rules").unpack() == {}

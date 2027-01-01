@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import threading
 import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -15,7 +16,7 @@ import pytest
 pytest.importorskip("dbus")
 
 from services.axon_brain.brain_service import BrainService
-from services.axon_search import search_service
+from services.axon_search import documents, search_service
 from tests.test_search_service import _make_service
 
 indexer, research = search_service.indexer, search_service.research
@@ -114,6 +115,50 @@ def test_a_scan_without_text_is_read_only_once(service, home, monkeypatch) -> No
     db = search_service.open_db()
     assert db.execute("SELECT COUNT(*) FROM textless").fetchone() == (0,)
     db.close()
+
+
+def _tools(monkeypatch, missing: str = ""):
+    """Stand-ins for poppler and tesseract: a two-page scan whose second page has text."""
+
+    def run(args, **kwargs):
+        if args[0] == missing:
+            raise FileNotFoundError(args[0])
+        if args[0] == "pdftotext":
+            return subprocess.CompletedProcess(args, 0, b"\f\f")
+        if args[0] == "pdftoppm":
+            return subprocess.CompletedProcess(args, 0, args[args.index("-f") + 1].encode())
+        text = b"Honey" if kwargs["input"] == b"2" else b" \n"
+        return subprocess.CompletedProcess(args, 0, text)
+
+    monkeypatch.setattr(documents.subprocess, "run", run)
+
+
+def test_a_scanned_pdf_is_recognised_page_by_page(tmp_path, monkeypatch) -> None:
+    _tools(monkeypatch)
+    assert documents.read_pdf(tmp_path / "scan.pdf") == [(2, "Honey")]
+
+
+def test_a_scan_has_no_text_without_the_recogniser(tmp_path, monkeypatch) -> None:
+    _tools(monkeypatch, missing="tesseract")
+    assert documents.read_pdf(tmp_path / "scan.pdf") == []
+
+
+def test_scans_skipped_earlier_are_read_once_recognition_exists(service, monkeypatch) -> None:
+    def skipped(tool: str | None) -> int:
+        monkeypatch.setattr(search_service.shutil, "which", lambda _name: tool)
+        db = search_service.open_db()
+        count = db.execute("SELECT COUNT(*) FROM textless").fetchone()[0]
+        db.execute("INSERT OR REPLACE INTO textless VALUES ('/scan.pdf', 1)")
+        db.commit()
+        db.close()
+        return count
+
+    skipped(None)
+    assert [skipped(None), skipped("/usr/bin/tesseract"), skipped("/usr/bin/tesseract")] == [
+        1,
+        0,
+        1,
+    ]
 
 
 @needs_pdftotext

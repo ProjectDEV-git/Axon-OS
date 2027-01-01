@@ -275,6 +275,18 @@ test('a floating taskbar sits inside the screen edge', async () => {
     assert.equal(taskbarGeometry({x: 1920, y: 0, width: 1280, height: 1024}, 48, 8).y, 968);
 });
 
+test('the side taskbar fills the left edge and opens its menus to the right', async () => {
+    const {taskbarGeometry, taskbarPopupPosition} = await import('./ui-logic.mjs');
+    const monitor = {x: 0, y: 0, width: 1920, height: 1080};
+    assert.deepEqual(taskbarGeometry(monitor, 64, 0, true), {x: 0, y: 0, width: 64, height: 1080, inset: 0});
+    const key = {x: 12, y: 500, width: 40, height: 40};
+    const popup = {width: 200, height: 100};
+    assert.deepEqual(taskbarPopupPosition(key, popup, monitor, 8, true), {x: 60, y: 470});
+    assert.deepEqual(taskbarPopupPosition({...key, y: 1040}, popup, monitor, 8, true), {x: 60, y: 980});
+    assert.deepEqual(taskbarPopupPosition({...key, x: 900}, popup, monitor, 8, false), {x: 820, y: 392});
+    assert.deepEqual(taskbarPopupPosition({...key, y: 1036}, popup, monitor, 8, false), {x: 0, y: 928});
+});
+
 test('calculator answers arithmetic and leaves other text alone', async () => {
     const {calculate, buildSuggestions, defaultSuggestionIndex, describeSuggestion} = await import('./ui-logic.mjs');
     assert.equal(calculate('12*7'), '84');
@@ -393,6 +405,14 @@ test('removedSpace finds the one Space that went away', async () => {
     assert.equal(m.removedSpace(['A', 'B', 'C'], ['A', 'B']), 2);
     assert.equal(m.removedSpace(['A', 'B'], ['A', 'X']), -1);
     assert.equal(m.removedSpace(['A', 'B', 'C'], ['X', 'Y']), -1);
+});
+
+test('reorderedSpaces only reports the same Spaces in another order', async () => {
+    const m = await import('./ui-logic.mjs');
+    assert.deepEqual(m.reorderedSpaces(['A', 'B', 'C'], ['C', 'A', 'B']), [2, 0, 1]);
+    assert.equal(m.reorderedSpaces(['A', 'B'], ['A', 'B']), null);
+    assert.equal(m.reorderedSpaces(['A', 'B'], ['B', 'X']), null);
+    assert.equal(m.reorderedSpaces(['A', 'B'], ['B']), null);
 });
 
 test('playAction finds the game in "will X run?"', async () => {

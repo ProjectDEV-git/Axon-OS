@@ -220,6 +220,9 @@ def render_shell(template: str, tokens: dict, variant: str) -> str:
             return str(colours["shadow"])
         if group == "color" and name in colours:
             return str(colours[name])
+        if group == "font":
+            # St drops a whole font list that has a second quoted name
+            return str(tokens["font"][name]).replace('"', "")
         if name is not None and group in tokens and name in tokens[group]:
             return str(tokens[group][name])
         raise KeyError(f"unknown token {match.group(0)}")
