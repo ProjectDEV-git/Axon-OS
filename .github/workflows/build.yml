@@ -118,6 +118,7 @@ jobs:
 
       # The container runs as root in a checkout that another user owns
       - name: Let git read the checkout
+        if: matrix.container
         run: git config --system --add safe.directory "$GITHUB_WORKSPACE"
 
       # xvfb-run gives GTK a virtual display, so the app UI tests run instead
