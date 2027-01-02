@@ -140,9 +140,12 @@ def test_strip_live_artifacts_removes_root_helper(tmp_path):
     (target / "etc" / "machine-id").write_text("abc")
     with (
         patch.object(install_engine, "TARGET", str(target)),
-        patch.object(install_engine, "run_chroot"),
+        patch.object(install_engine, "run_chroot") as chroot,
     ):
         install_engine.strip_live_artifacts()
+    commands = [call.args[0] for call in chroot.call_args_list]
+    cleanup = commands.index(["/usr/lib/axon/live-cleanup.sh", "--target"])
+    assert cleanup > commands.index(["apt-get", "-y", "purge", "casper"])
     assert not (target / install_engine.ENGINE_WRAPPER.lstrip("/")).exists()
     assert not (target / install_engine.ENGINE_POLICY.lstrip("/")).exists()
     assert not app_dir.exists()

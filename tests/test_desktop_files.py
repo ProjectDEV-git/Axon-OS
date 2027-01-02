@@ -33,3 +33,11 @@ def test_boot_check_does_not_wait_for_a_target_that_waits_for_it():
     wanted_by = unit["Install"]["WantedBy"].split()
     assert "multi-user.target" in wanted_by
     assert "graphical.target" not in unit["Unit"]["After"].split()
+
+
+def test_updater_launcher_matches_its_window():
+    deb = (ROOT / "packaging" / "build-deb.sh").read_text(encoding="utf-8")
+    source = (ROOT / "system" / "axon-updater.py").read_text(encoding="utf-8")
+    launcher = deb.split("axon-update.desktop", 1)[1].split("\nEOF", 1)[0]
+    app_id = re.search(r'application_id="([^"]+)"', source)[1]
+    assert f"StartupWMClass={app_id}" in launcher

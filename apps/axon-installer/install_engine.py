@@ -555,6 +555,7 @@ def configure_identity(user: dict) -> None:
 def strip_live_artifacts() -> None:
     run_chroot(["apt-get", "-y", "purge", "casper"], check=False)
     run_chroot(["apt-get", "-y", "autoremove"], check=False)
+    run_chroot(["/usr/lib/axon/live-cleanup.sh", "--target"])
     for path in (
         "etc/casper.conf",
         "etc/xdg/autostart/axon-installer-live.desktop",

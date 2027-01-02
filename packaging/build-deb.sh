@@ -139,6 +139,7 @@ install -Dm644 "${SRC}/data/polkit/org.axonos.update.policy" \
 
 # Hash-pinned Ollama installer used by first boot and axon-ollama-setup
 install -Dm755 "${SRC}/build/config/install-ollama.sh" "${R}${AXON_LIB}/ollama/install-ollama.sh"
+install -Dm755 "${SRC}/build/config/live-cleanup.sh" "${R}${AXON_LIB}/live-cleanup.sh"
 install -Dm644 "${SRC}/build/config/download-cached.sh" "${R}${AXON_LIB}/ollama/download-cached.sh"
 install -Dm644 "${SRC}/build/config/ollama-release.env" "${R}${AXON_LIB}/ollama/ollama-release.env"
 # FPS overlay layout: MangoHud 0.6.9 only reads ~/.config/MangoHud/MangoHud.conf, so every new user
@@ -218,6 +219,7 @@ Type=Application
 Name=Axon OS Updater
 Comment=Check for and apply the latest Axon OS updates
 Exec=/usr/local/bin/axon-update
+StartupWMClass=io.github.axon_os.Updater
 Icon=axon-updater
 Terminal=false
 StartupNotify=true
@@ -305,6 +307,10 @@ if [ "\$1" = "configure" ]; then
 
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload || true
+        # Upgrades only: systems installed by 2.0.0 or older still have live-session changes.
+        if [ -n "\$2" ]; then
+            ${AXON_LIB}/live-cleanup.sh || true
+        fi
         # Upgrades only: the boot entries come from /etc/grub.d.
         if [ -n "\$2" ] && [ -e /boot/grub/grub.cfg ] && command -v update-grub >/dev/null; then
             update-grub || true
