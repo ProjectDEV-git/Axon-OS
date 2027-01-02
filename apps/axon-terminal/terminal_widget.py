@@ -359,6 +359,7 @@ class TerminalWidget(Gtk.Box):
         # Connect signals
         term.connect("child-exited", self._on_child_exited, tab)
         term.connect("contents-changed", self._on_contents_changed, tab)
+        term.connect("map", lambda terminal: terminal.grab_focus())
 
         # Focus the new tab
         self._tab_view.set_selected_page(page)

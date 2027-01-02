@@ -7,6 +7,7 @@ Comment=AI settings assistant to configure system parameters via natural languag
 Exec=python3 AXON_APPS_DIR/axon-settings/main.py
 Icon=axon-settings
 Terminal=false
+StartupWMClass=io.github.axon_os.SettingsAssistant
 StartupNotify=true
 Categories=System;Settings;Core;
 Keywords=axon;settings;assistant;control;configuration;wifi;brightness;volume;theme;ai;model;openai;anthropic;gemini;ollama;diagnostics;troubleshoot;health;spaces;privacy;preferences;
