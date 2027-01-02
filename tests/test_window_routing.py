@@ -26,6 +26,8 @@ from services.axon_brain.window_routing import (
         ("Slack", "Chat"),
         ("libreoffice-writer", "Work"),
         ("obsidian", "Notes"),
+        ("io.github.axon_os.Terminal", "Terminal"),
+        ("org.axonos.Files", "Files"),
     ],
 )
 def test_known_apps(wm_class: str, space: str) -> None:

@@ -442,7 +442,13 @@ class TerminalWidget(Gtk.Box):
         exit_code = exit_code_from_status(status)
         tab.last_exit_code = exit_code
 
-        if exit_code != 0:
+        if exit_code == 0:
+            root = self.get_root()
+            if len(self._tabs) == 1 and isinstance(root, Gtk.Window):
+                root.close()
+            else:
+                self._tab_view.close_page(tab.page)
+        else:
             # Try to extract recent terminal output for diagnosis.
             # (get_text() asserts in VTE 0.76 when PyGObject passes its
             # attributes array, returning nothing; get_text_format() is the

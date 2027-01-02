@@ -279,9 +279,15 @@ export default class AxonShellExtension extends Extension {
             this._registerKeybindings();
             this._exportDBus();
 
-            // 1. Intercept the Super / Windows Key press to toggle Start Menu
+            // 1. Intercept the Super / Windows Key press to toggle Start Menu,
+            // instead of GNOME's own handler, which opens the Overview
+            this._gnomeOverlayKeyId = GObject.signal_handler_find(global.display, {signalId: 'overlay-key'});
+            if (this._gnomeOverlayKeyId)
+                GObject.signal_handler_block(global.display, this._gnomeOverlayKeyId);
             this._overlayKeyId = global.display.connect('overlay-key', () => {
-                if (this._dockManager && this._dockManager._startMenuPopup) {
+                if (Main.overview.visible) {
+                    Main.overview.hide();
+                } else if (this._dockManager && this._dockManager._startMenuPopup) {
                     this._dockManager._startMenuPopup.toggle(true);
                 }
             });
@@ -604,6 +610,10 @@ export default class AxonShellExtension extends Extension {
             if (this._overlayKeyId) {
                 global.display.disconnect(this._overlayKeyId);
                 this._overlayKeyId = null;
+            }
+            if (this._gnomeOverlayKeyId) {
+                GObject.signal_handler_unblock(global.display, this._gnomeOverlayKeyId);
+                this._gnomeOverlayKeyId = null;
             }
 
             for (const id of this._keybindingIds) {

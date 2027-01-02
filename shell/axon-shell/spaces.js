@@ -338,10 +338,25 @@ export default class SpacesManager {
         // Listen for new windows to auto-classify and route
         this._windowCreatedId = global.display.connect('window-created', (display, window) => {
             try {
-                this._onWindowCreated(window);
+                this._whenShown(window, () => this._onWindowCreated(window));
             } catch (e) {
                 console.warn('AxonShell: window-created hook error:', e.message);
             }
+        });
+    }
+
+    // A Wayland app names its window only after creating it, so wait until
+    // the window has drawn before asking what it is.
+    _whenShown(window, callback) {
+        const actor = window?.get_compositor_private();
+        if (!actor) {
+            callback();
+            return;
+        }
+        const id = actor.connect('first-frame', () => {
+            actor.disconnect(id);
+            if (this._windowCreatedId)
+                callback();
         });
     }
 
@@ -826,7 +841,8 @@ export default class SpacesManager {
         return this._spaces.findIndex(s => s.name.toLowerCase() === wanted);
     }
 
-    // Returns false when the window is gone or the index is invalid.
+    // Returns false when the window is gone or the index is invalid. The view
+    // follows the window in use, or a newly opened app would seem to vanish.
     _moveWindowToIndex(window, idx) {
         if (idx < 0 || !window || this._goneWindows.has(window))
             return false;
@@ -836,7 +852,10 @@ export default class SpacesManager {
         const workspace = workspaceManager.get_workspace_by_index(idx);
         if (!workspace)
             return false;
+        const inUse = window.has_focus();
         window.change_workspace(workspace);
+        if (inUse)
+            workspace.activate_with_focus(window, global.get_current_time());
         return true;
     }
 

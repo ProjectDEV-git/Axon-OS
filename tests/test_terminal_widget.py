@@ -46,5 +46,8 @@ class TestChildExited:
     def test_live_tab_clean_exit_is_not_diagnosed(self):
         tab = _make_tab()
         widget = _make_widget(tab)
+        widget.get_root = lambda: None
+        widget._tab_view = MagicMock()
         _on_child_exited(widget, tab.terminal, 0, tab)
         widget._show_diagnosis_for.assert_not_called()
+        widget._tab_view.close_page.assert_called_once_with(tab.page)
