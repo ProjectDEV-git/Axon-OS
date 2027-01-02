@@ -16,10 +16,8 @@ Keycaps: every app is a key, a theme is a set of keycaps. It is approved, so ext
 
 WHERE THINGS ARE
 - Main project: ProjectDEV-git/Axon-OS. Fork: kaorii-ako/Axon-OS-fork (git remote "fork").
-- The account kaorii-ako can push to the fork but not to the main project, so work reaches it by pull request.
-- Pull requests 33 (phases 0 to 5) and 34 (phase 6) are merged. The branch fix/gnome-45-and-test-home holds
-  phase 7. Check first whether it is merged too: gh pr list --repo ProjectDEV-git/Axon-OS --state all
-  If it is, branch from origin/main. If not, continue on that branch.
+- The account kaorii-ako is an admin of the main project. Work still goes through a pull request from the fork.
+- Pull requests 33 to 38 are merged. Branch from origin/main. Ask the owner before publishing a release.
 
 DO THESE IN ORDER. Finish one, test it, update HANDOFF.md, then stop and report.
 
@@ -190,6 +188,14 @@ Not tested in a real GNOME session:
   the start menu; a new window was sorted into a Space before its app was known, and the view did not follow it;
   Axon Terminal did not take typing at once and stayed open after `exit`; the boot check never ran; the installer's Back
   and Continue buttons were cut off on small screens.
+- **Found in 2.0.0 and fixed** (pull request 38): the installer copies the running live system, so casper's live-only
+  changes reached the installed disk. The screen never locked, `update-initramfs` did nothing, so a new kernel would have
+  had no boot file, and an account named `axon` got admin rights without a password. `build/config/live-cleanup.sh` undoes
+  this in the installer and on package upgrades. Upgrading an installed 2.0.0 with it was checked in the virtual machine.
+- Updating 1.2.1 to 2.0.0 from the apt repository works. The updater window hid its own messages; fixed in the same request.
+- The NVIDIA ISO installs, signs in and has the full 595 driver set. The driver has not run, there was no NVIDIA card.
+- An ISO with the fix was installed from scratch: no live-only settings left, the boot file is rebuilt during installation,
+  the lock screen asks for the password, and all eight services run. **2.0.1 was published on 2027-01-02** with this fix.
 - Not tested: real hardware.
 
 ## Checks on this PC (Fedora, Python 3.14)
