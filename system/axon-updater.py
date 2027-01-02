@@ -314,7 +314,7 @@ class AxonUpdaterWindow(Adw.ApplicationWindow):
     def __init__(self, **kwargs: object) -> None:
         super().__init__(**kwargs)
         self.set_title(_("Axon OS Updater"))
-        self.set_default_size(520, 380)
+        self.set_default_size(520, 480)
         self.set_resizable(False)
 
         # ---- Load external CSS ----
@@ -359,6 +359,8 @@ class AxonUpdaterWindow(Adw.ApplicationWindow):
         status.set_description(_("Ready to update core OS and sandboxed apps."))
         status.add_css_class("updater-status-page")
         self._status_page = status
+        status.add_css_class("compact")
+        status.set_vexpand(True)
         content.append(status)
 
         # Phase label
@@ -421,7 +423,7 @@ class AxonUpdaterWindow(Adw.ApplicationWindow):
         if os.geteuid() != 0:
             cmd = ["/usr/bin/pkexec", *cmd]
         self._set_phase("")
-        self._set_status("Waiting for authentication…", 0.0)
+        self._set_status(_("Waiting for authentication…"), 0.0)
         error = ""
         try:
             proc = subprocess.Popen(
@@ -441,12 +443,12 @@ class AxonUpdaterWindow(Adw.ApplicationWindow):
             returncode, error = 1, "Could not start the update."
 
         if returncode in (126, 127):  # pkexec: dialog dismissed / not authorized
-            self._set_status("Update cancelled. Administrator authentication is required.", 0.0)
+            self._set_status(_("Update cancelled. Administrator authentication is required."), 0.0)
             self._set_phase("")
             GLib.idle_add(self._btn.set_sensitive, True)
             return
         if returncode != 0:
-            self._set_status("Update Failed.", 0.0)
+            self._set_status(_("Update Failed."), 0.0)
             self._set_phase("")
             self._progress_remove_add("error")
             GLib.idle_add(
@@ -459,12 +461,12 @@ class AxonUpdaterWindow(Adw.ApplicationWindow):
         # Done
         self._set_progress(1.0)
         self._set_phase("")
-        self._set_status("Update Complete! Your system is fully up to date.")
+        self._set_status(_("Update Complete! Your system is fully up to date."))
         self._progress_remove_add("complete")
         GLib.idle_add(self._pct_label.add_css_class, "complete")
 
         GLib.idle_add(self._status_page.set_icon_name, "emblem-ok-symbolic")
-        GLib.idle_add(self._status_page.set_title, "All Done")
+        GLib.idle_add(self._status_page.set_title, _("All Done"))
 
         # Swap button to "Close"
         def _swap_button():
