@@ -7,6 +7,7 @@ Comment=Persistent AI assistant panel for Axon OS — invoke with Super+A
 Exec=python3 AXON_APPS_DIR/axon-ai-panel/main.py
 Icon=axon-ai-panel
 Terminal=false
+StartupWMClass=io.github.axon_os.AIPanel
 StartupNotify=true
 Categories=Utility;AI;Productivity;
 Keywords=axon;ai;panel;assistant;chat;

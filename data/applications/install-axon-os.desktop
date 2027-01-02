@@ -7,6 +7,7 @@ Comment=Install Axon OS to your hard disk — full wipe or dual boot, with AI se
 Exec=python3 AXON_APPS_DIR/axon-installer/main.py
 Icon=axon-installer
 Terminal=false
+StartupWMClass=org.axonos.Installer
 StartupNotify=true
 Categories=System;Settings;
 Keywords=installer;install;system;axon;setup;dual boot;

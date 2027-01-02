@@ -81,7 +81,10 @@ def test_shell_runs_and_failed_exit_is_recorded(monkeypatch, tmp_path):
     monkeypatch.setattr(tw_mod, "AIHelper", _OfflineAI)
     widget = tw_mod.TerminalWidget()
     window = Gtk.Window()
-    window.set_child(widget)
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    root.append(Gtk.Button(label="New tab"))
+    root.append(widget)
+    window.set_child(root)
     window.present()
     tab = widget._get_active_tab()
     assert tab is not None
@@ -96,10 +99,29 @@ def test_shell_runs_and_failed_exit_is_recorded(monkeypatch, tmp_path):
 
     try:
         assert run_until(lambda: tab.pid > 0), "shell did not spawn"
+        assert run_until(lambda: window.get_focus() is tab.terminal), "typing misses the terminal"
+        widget.new_tab()
+        second = widget._get_active_tab()
+        assert second is not tab
+        assert run_until(lambda: window.get_focus() is second.terminal)
+        widget._tab_view.set_selected_page(tab.page)
+        assert run_until(lambda: window.get_focus() is tab.terminal)
         tab.terminal.feed_child(b"echo AXON_$((6*7))_OK; exit 3\n")
         assert run_until(lambda: tab.last_exit_code != 0), "child-exited not seen"
         assert tab.last_exit_code == 3
         assert "AXON_42_OK" in tab.stderr_capture
         assert "AXON_42_OK" in (tab.terminal.get_text_format(Vte.Format.TEXT) or "")
+        assert len(widget._tabs) == 2, "a failed shell must stay open"
+        assert run_until(lambda: second.pid > 0)
+        second.terminal.feed_child(b"exit 0\n")
+        assert run_until(lambda: len(widget._tabs) == 1), "a clean exit must close its tab"
+        widget.new_tab()
+        widget._tab_view.close_page(tab.page)
+        last = widget._get_active_tab()
+        closed = []
+        window.connect("close-request", lambda *_: closed.append(True))
+        assert run_until(lambda: last.pid > 0)
+        last.terminal.feed_child(b"exit 0\n")
+        assert run_until(lambda: closed), "the last clean exit must close the window"
     finally:
         window.destroy()

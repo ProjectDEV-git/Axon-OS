@@ -195,11 +195,16 @@ jobs:
             # Replace the previous nightly and move its tag to this commit
             gh release delete "${TAG}" --cleanup-tag --yes 2>/dev/null || true
             gh api -X DELETE "repos/${GH_REPO}/git/refs/tags/${TAG}" >/dev/null 2>&1 || true
-            gh release create "${TAG}" --target "${GITHUB_SHA}" --prerelease \
+            # The token may not tag a commit whose workflow files differ from main's,
+            # which happens when such a change is merged while the ISOs build
+            publish() {
+              gh release create "${TAG}" --target "$1" --prerelease \
               --title "Axon OS nightly ($(date -u +%Y-%m-%d), ${GITHUB_SHA::7})" \
               --notes "Automatic build of \`main\` at ${GITHUB_SHA::7}. Each new build of \`main\` replaces this pre-release.
 
           For a versioned release, run Actions → Release → Run workflow."
+            }
+            publish "${GITHUB_SHA}" || publish main
           fi
           echo "TAG=${TAG}" >> "${GITHUB_ENV}"
 

@@ -1,6 +1,6 @@
 [Unit]
 Description=Axon OS boot watchdog — mark boot successful
-After=display-manager.service gdm.service graphical.target
+After=display-manager.service gdm.service
 # NOTE: Do NOT add Wants=display-manager.service — it forces systemd to
 # pull in the display manager, which fails in live sessions where the
 # display-manager.service alias is absent.
