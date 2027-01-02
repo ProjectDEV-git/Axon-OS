@@ -191,11 +191,11 @@ class InstallerWindow(Adw.Window):
         self._stack.set_hexpand(True)
         self._stack.set_vexpand(True)
         self._stack.add_named(_scrollable(self._page_welcome()), "welcome")
-        self._stack.add_named(_scrollable(self._page_network()), "network")
-        self._stack.add_named(_scrollable(self._page_identity()), "identity")
-        self._stack.add_named(_scrollable(self._page_disk()), "disk")
-        self._stack.add_named(_scrollable(self._page_ai()), "ai")
-        self._stack.add_named(_scrollable(self._page_summary()), "summary")
+        self._stack.add_named(self._page_network(), "network")
+        self._stack.add_named(self._page_identity(), "identity")
+        self._stack.add_named(self._page_disk(), "disk")
+        self._stack.add_named(self._page_ai(), "ai")
+        self._stack.add_named(self._page_summary(), "summary")
         self._stack.add_named(_scrollable(self._page_install()), "install")
         self._stack.add_named(_scrollable(self._page_done()), "done")
         root.append(self._stack)
@@ -314,7 +314,7 @@ class InstallerWindow(Adw.Window):
 
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         page.set_margin_top(44)
-        page.set_margin_bottom(28)
+        page.set_margin_bottom(14)
         page.set_margin_start(36)
         page.set_margin_end(36)
         page.append(_label(title, "page-title"))
@@ -323,13 +323,16 @@ class InstallerWindow(Adw.Window):
         page.append(sub)
 
         clamp.set_child(page)
-        outer.append(clamp)
+        outer.append(_scrollable(clamp))
         return outer, page
 
     def _nav_row(self, back_to=None, next_to=None, next_label=None, next_danger=False):
         nav = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         nav.set_halign(Gtk.Align.END)
         nav.set_margin_top(14)
+        nav.set_margin_bottom(28)
+        nav.set_margin_start(36)
+        nav.set_margin_end(36)
         if back_to:
             back = Gtk.Button(label=_("Back"))
             _cls(back, "nav-btn-back")
@@ -341,7 +344,10 @@ class InstallerWindow(Adw.Window):
             _cls(next_btn, "nav-btn-danger" if next_danger else "nav-btn-next")
             next_btn.connect("clicked", lambda _b: self._go(next_to))
             nav.append(next_btn)
-        return nav, next_btn
+        clamp = Adw.Clamp()
+        clamp.set_maximum_size(620)
+        clamp.set_child(nav)
+        return clamp, next_btn
 
     # ------------------------------------------------------------------
     # PAGE — Welcome
@@ -433,12 +439,8 @@ class InstallerWindow(Adw.Window):
         refresh.connect("clicked", lambda _b: self._refresh_wifi())
         page.append(refresh)
 
-        spacer = Gtk.Box()
-        spacer.set_vexpand(True)
-        page.append(spacer)
-
         nav, _next = self._nav_row(back_to="welcome", next_to="identity")
-        page.append(nav)
+        outer.append(nav)
         return outer
 
     def _poll_connectivity(self) -> bool:
@@ -614,13 +616,9 @@ class InstallerWindow(Adw.Window):
         self._identity_hint.set_margin_top(8)
         page.append(self._identity_hint)
 
-        spacer = Gtk.Box()
-        spacer.set_vexpand(True)
-        page.append(spacer)
-
         nav, self._identity_next = self._nav_row(back_to="network", next_to="disk")
         self._identity_next.set_sensitive(False)
-        page.append(nav)
+        outer.append(nav)
         self._username_touched = False
         return outer
 
@@ -717,13 +715,9 @@ class InstallerWindow(Adw.Window):
         warn.set_margin_top(8)
         page.append(warn)
 
-        spacer = Gtk.Box()
-        spacer.set_vexpand(True)
-        page.append(spacer)
-
         nav, self._disk_next = self._nav_row(back_to="identity", next_to="ai")
         self._disk_next.set_sensitive(False)
-        page.append(nav)
+        outer.append(nav)
         return outer
 
     def _refresh_disks(self) -> None:
@@ -891,12 +885,8 @@ class InstallerWindow(Adw.Window):
         note.set_margin_top(8)
         page.append(note)
 
-        spacer = Gtk.Box()
-        spacer.set_vexpand(True)
-        page.append(spacer)
-
         nav, _next = self._nav_row(back_to="disk", next_to="summary")
-        page.append(nav)
+        outer.append(nav)
         return outer
 
     def _collect_ai_state(self) -> None:
@@ -921,14 +911,10 @@ class InstallerWindow(Adw.Window):
         self._summary_rows = []
         page.append(self._summary_group)
 
-        spacer = Gtk.Box()
-        spacer.set_vexpand(True)
-        page.append(spacer)
-
         nav, _next = self._nav_row(
             back_to="ai", next_to="install", next_label=_("Install"), next_danger=True
         )
-        page.append(nav)
+        outer.append(nav)
         return outer
 
     def _build_summary_rows(self) -> None:

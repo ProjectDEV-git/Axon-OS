@@ -188,7 +188,8 @@ Not tested in a real GNOME session:
 - An ISO from `main` was installed in a virtual machine (UEFI, 1280x800): it boots, installs, signs in, and all Axon services run.
 - **Bugs found there and fixed**: open Axon apps got a second, generic taskbar icon; Super opened GNOME's overview behind
   the start menu; a new window was sorted into a Space before its app was known, and the view did not follow it;
-  Axon Terminal did not take typing at once and stayed open after `exit`; the boot check never ran.
+  Axon Terminal did not take typing at once and stayed open after `exit`; the boot check never ran; the installer's Back
+  and Continue buttons were cut off on small screens.
 - Not tested: real hardware.
 
 ## Checks on this PC (Fedora, Python 3.14)

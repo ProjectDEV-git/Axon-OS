@@ -353,6 +353,21 @@ def test_installer_wizard_fits_small_screens(gtk_app):
 
 
 @pytest.mark.integration
+def test_installer_buttons_stay_outside_the_scrolling_part(gtk_app):
+    Gtk, app = gtk_app
+    wizard = _load("axon_installer_wizard", ROOT / "apps" / "axon-installer" / "ui" / "wizard.py")
+    window = wizard.InstallerWindow(app)
+    try:
+        for name in ("network", "identity", "disk", "ai", "summary"):
+            page = window._stack.get_child_by_name(name)
+            scroller, buttons = page.get_first_child(), page.get_last_child()
+            assert isinstance(scroller, Gtk.ScrolledWindow), name
+            assert isinstance(buttons.get_child().get_last_child(), Gtk.Button), name
+    finally:
+        window.destroy()
+
+
+@pytest.mark.integration
 def test_welcome_app_fits_small_screens(gtk_app):
     Gtk, app = gtk_app
     if not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
