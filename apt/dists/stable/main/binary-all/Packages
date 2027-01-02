@@ -18,6 +18,45 @@ Description: Axon Console: a TV and handheld session for Steam
  session so the AI services stay out of the way of the games. Leaving Steam
  returns to the login screen.
 
+Package: axon-console
+Architecture: all
+Version: 2.0.0
+Priority: optional
+Section: games
+Maintainer: Axon OS <axon-os@users.noreply.github.com>
+Depends: gamescope, steam-installer, axon-gaming-core, axon-game-mode, systemd
+Filename: pool/main/axon-console_2.0.0_all.deb
+Size: 2304
+MD5sum: 6ac521b841088fd6a1726f658153409e
+SHA1: cd491ff4ac42485a410ac4c8ebf0b43b3aa7a521
+SHA256: 6adf241bb0053d776de7854af5c8ec9fdb7967020cab70fa7e1eaa96cd071b8d
+SHA512: c903f2b7fadc91dcc8641a66fbe8c7ca49b50e5a3661feba53e415bcef51c8f714c5c0d16670223cb45c03c512213d9689c30ba6bbb4e91ca0ac893fb124e916
+Homepage: https://github.com/ProjectDEV-git/Axon-OS
+Description: Axon Console: a TV and handheld session for Steam
+ Adds "Axon Console" to the login screen. It starts Steam's Big Picture
+ (gamepad) interface inside Gamescope, with Axon game mode on for the whole
+ session so the AI services stay out of the way of the games. Leaving Steam
+ returns to the login screen.
+
+Package: axon-darling
+Architecture: all
+Version: 2.0.0
+Priority: optional
+Section: games
+Maintainer: Axon OS <axon-os@users.noreply.github.com>
+Depends: file, python3
+Filename: pool/main/axon-darling_2.0.0_all.deb
+Size: 2004
+MD5sum: f4cd557c6a9067594173f320eb323dbe
+SHA1: 3f2ca4394641565a45f92179216e3e4a9ee69d5e
+SHA256: 890815f8c29b305cd1b46955750c198ebdb82a61869eb84699b2f55f659a6686
+SHA512: 2e58657ff36cdb93fdc7d8b131b223418cd8a298b1ae8dfc6570be70308598e1b49a68595abe702b9b9a1659dc7ff6058557bd04777c8df6c866d193025a6788
+Homepage: https://github.com/ProjectDEV-git/Axon-OS
+Description: Experimental Mac .app launcher for Axon OS
+ Installs axon-darling-run, a wrapper that tries Darling for Intel macOS
+ apps. Darling itself must still be installed from upstream; this package
+ ships the Axon UX and refusal messages. Not part of the ISO.
+
 Package: axon-game-mode
 Architecture: all
 Version: 1.2.1
@@ -37,6 +76,25 @@ Description: Axon OS game mode command and GameMode hooks
  it, so starting a game through gamemoderun, Steam or Lutris pauses the AI
  services (see org.axonos.Gaming) and ending it brings them back.
 
+Package: axon-game-mode
+Architecture: all
+Version: 2.0.0
+Priority: optional
+Section: games
+Maintainer: Axon OS <axon-os@users.noreply.github.com>
+Depends: gamemode, python3, python3-dbus
+Filename: pool/main/axon-game-mode_2.0.0_all.deb
+Size: 3320
+MD5sum: 9706365b235cc74a6f1d85fd2bd642d2
+SHA1: 04a218c6013785e7b6f4714925227583782d7358
+SHA256: da45d1799f98122f835e89ffd74a11032dece49c790993d2382c556ce4386f3d
+SHA512: 6a05fafec833e5d3c3d146c78a31f161c290002040c8055bdc97dc1920e1cb67f35d8c7d5cf7e3a7256d54ed9b8a7ef079f8e2f72f15c934d7d57d2114722792
+Homepage: https://github.com/ProjectDEV-git/Axon-OS
+Description: Axon OS game mode command and GameMode hooks
+ Installs the axon-game-mode command and the GameMode configuration that runs
+ it, so starting a game through gamemoderun, Steam or Lutris pauses the AI
+ services (see org.axonos.Gaming) and ending it brings them back.
+
 Package: axon-gaming-catalog
 Architecture: all
 Version: 1.2.1
@@ -49,6 +107,24 @@ MD5sum: ff5176857a0aaf935e1b361c0e4c36a7
 SHA1: 38cc4beae9574f9de07945ffc6014191d66a3777
 SHA256: 1b55d9ae6eacfe503226ae8b0ba1d19d985895c6fabacf9d957cd128635bbd4f
 SHA512: 1bdabc186bd8a4eb6f130cbd0f0dfdd56c35fcaac3cb51c666342bcf3d2e49d4bdfb8a5c5aef6b21bcb1a30b8863637c2caee698a82672a0219a5388747d56a3
+Homepage: https://github.com/ProjectDEV-git/Axon-OS
+Description: Axon OS gaming app catalog
+ The list of apps, tools and presets that Axon Game Center and the welcome
+ app offer to install. Shipped as its own package so a new list reaches
+ installed systems through the normal update, without a new ISO.
+
+Package: axon-gaming-catalog
+Architecture: all
+Version: 2.0.0
+Priority: optional
+Section: games
+Maintainer: Axon OS <axon-os@users.noreply.github.com>
+Filename: pool/main/axon-gaming-catalog_2.0.0_all.deb
+Size: 9416
+MD5sum: 10bf5e3557c100bd64f69b5d3635e835
+SHA1: ce9f78b1f85c4feda1b9f3e994fc2bb18460c23b
+SHA256: 9d65772092abce63e53a23af2bd2f2bb06324904d994407674043556a6f79aad
+SHA512: 9d66a291fe7d0371d45102a385e8298ca709081f258a566048de26b003abc33e0e7a91ce5fc8eba86f482458d8dc7c6a5bf94fdf2f30e14011b946f945a9be36
 Homepage: https://github.com/ProjectDEV-git/Axon-OS
 Description: Axon OS gaming app catalog
  The list of apps, tools and presets that Axon Game Center and the welcome
@@ -76,6 +152,27 @@ Description: Axon OS gaming essentials
  MangoHud, the Vulkan loader and the 32-bit graphics libraries 32-bit
  Proton games need. Everything else is a download from Axon Game Center.
 
+Package: axon-gaming-core
+Architecture: all
+Version: 2.0.0
+Priority: optional
+Section: games
+Maintainer: Axon OS <axon-os@users.noreply.github.com>
+Depends: steam-installer, steam-devices, gamemode, libgamemode0, libgamemode0:i386, mangohud, mesa-vulkan-drivers, mesa-vulkan-drivers:i386, libgl1-mesa-dri:i386, libglx-mesa0:i386, vulkan-tools, libvulkan1, libvulkan1:i386
+Recommends: gamescope
+Filename: pool/main/axon-gaming-core_2.0.0_all.deb
+Size: 1032
+MD5sum: 3478c78b566fb65d19f7c5df8115ce03
+SHA1: 4d04c1b6deee5219ea77052c6751fb0a2df2c668
+SHA256: e37f28c5fa65753709862f75a5df234cb73f8df61064615f2670c32d248047a8
+SHA512: cb9bc2d52159fe05ebfd697d3307991b5d26a92215cab0ea020eab83aab37bd497c0f736006b7287855d4045ee968c292439eeb491d89ccb98dd935a487dabc0
+Homepage: https://github.com/ProjectDEV-git/Axon-OS
+Description: Axon OS gaming essentials
+ Metapackage for "gaming works out of the box": the Steam launcher (the
+ Steam runtime downloads on first start), controller udev rules, GameMode,
+ MangoHud, the Vulkan loader and the 32-bit graphics libraries 32-bit
+ Proton games need. Everything else is a download from Axon Game Center.
+
 Package: axon-gaming-tweaks
 Architecture: all
 Version: 1.2.1
@@ -89,6 +186,25 @@ MD5sum: 9c14a495d6440bfe9dea2cb51390c8f1
 SHA1: 72d8bf9735589706d204bb05c22519b3a49fd481
 SHA256: 9befcc6782dc2a8bb056af2df8428db6e0e73ab8808e69d2b2afa78bb1160200
 SHA512: debf07655877361c3e5802c41bf463d77547baa8b9d8ba6a265d8f5aa6af95b0763d554c9a17088dbedeb44e4a4ed38c6e5ff2c3d584c243754b77b7caf80e70
+Homepage: https://github.com/ProjectDEV-git/Axon-OS
+Description: Axon OS system settings for gaming
+ Kernel and systemd settings that Windows games running under Proton need:
+ a large memory-map limit, a high open-file limit, the ntsync device when
+ the kernel has it, and compressed-RAM (zram) swap.
+
+Package: axon-gaming-tweaks
+Architecture: all
+Version: 2.0.0
+Priority: optional
+Section: admin
+Maintainer: Axon OS <axon-os@users.noreply.github.com>
+Depends: systemd-zram-generator, udev
+Filename: pool/main/axon-gaming-tweaks_2.0.0_all.deb
+Size: 2688
+MD5sum: 0c9da608ec9e955377043adbcb40559f
+SHA1: a78c5ae3840db3c970256e4edf245708fbeeb7a2
+SHA256: 3879b5216a21f88ae30ce84c9a539b9a8577031e2e84e9968e363c27375bb52d
+SHA512: 55d74ac68428116dd004298d590c03469702ee6037f5d0836f76838a3f8611e60b285f736de6376d6ce9f74204d9f82123ab224ac3ccba39908094b1edc0bede
 Homepage: https://github.com/ProjectDEV-git/Axon-OS
 Description: Axon OS system settings for gaming
  Kernel and systemd settings that Windows games running under Proton need:
@@ -116,6 +232,27 @@ Description: NVIDIA driver for Axon OS (GTX 16-series, RTX and newer)
  older than the GTX 16-series are not supported by the open modules; use the
  Standard edition and install the driver from Game Center.
 
+Package: axon-nvidia
+Architecture: all
+Version: 2.0.0
+Priority: optional
+Section: libs
+Maintainer: Axon OS <axon-os@users.noreply.github.com>
+Depends: linux-modules-nvidia-595-open-generic, nvidia-kernel-common-595, libnvidia-gl-595, libnvidia-gl-595:i386, libnvidia-compute-595, libnvidia-extra-595, libnvidia-decode-595, libnvidia-encode-595, libnvidia-fbc1-595, libnvidia-cfg1-595, nvidia-utils-595, nvidia-compute-utils-595, xserver-xorg-video-nvidia-595
+Filename: pool/main/axon-nvidia_2.0.0_all.deb
+Size: 1096
+MD5sum: 87d5a03524a7d514b814f42fb24cf0b4
+SHA1: 70bfe98045c0126e78dfe1851c836c7a60f890e2
+SHA256: d1366051a095ed517518ba9ed88137ae1e2e9c1014f78913156aac7b106c27ea
+SHA512: 1361894554461f5907252fff28de9bc91f87375ca3d71ccbc535df5f3387ab03b0a75bc665a6f66404185ba411583c0e50a4e3beb2ac93b0f50e9fa6fd6ebd92
+Homepage: https://github.com/ProjectDEV-git/Axon-OS
+Description: NVIDIA driver for Axon OS (GTX 16-series, RTX and newer)
+ The NVIDIA 595 driver with the open kernel modules, as Ubuntu's prebuilt
+ and signed packages, so it loads with Secure Boot on and needs no compiler
+ on the machine. Includes the 32-bit OpenGL libraries Steam needs. Cards
+ older than the GTX 16-series are not supported by the open modules; use the
+ Standard edition and install the driver from Game Center.
+
 Package: axon-os
 Architecture: all
 Version: 1.2.1
@@ -129,6 +266,24 @@ MD5sum: 882d1dfae0632d33c8038a91296e8fc9
 SHA1: a97878688d2280e718764bba6d194d666891e5a2
 SHA256: 2e9995ffb34c45247c6aeeee913fd10885ae2d6db0320585999a0305fd45dce8
 SHA512: 16bb395a7d654d0ff32f3555dd8c5486991481458afdfc7d57107d4651b13911b4a6ccde4101192d48a01871bcab331a4f27e12bd9d7e1754e3210bb0d214033
+Homepage: https://github.com/ProjectDEV-git/Axon-OS
+Description: Axon OS desktop components
+ The Axon AI services, apps, GNOME Shell extension, theme and system
+ helpers. Upgrading this package updates Axon OS itself.
+
+Package: axon-os
+Architecture: all
+Version: 2.0.0
+Priority: optional
+Section: misc
+Maintainer: Axon OS <axon-os@users.noreply.github.com>
+Depends: python3 (>= 3.10), python3-gi, gir1.2-secret-1, init-system-helpers (>= 1.60)
+Filename: pool/main/axon-os_2.0.0_all.deb
+Size: 492712
+MD5sum: a2bc8ea568409ef5c71c7a3be017c1b2
+SHA1: bc0ff1af94bc2fdef853f74a557ea38bc01bd95a
+SHA256: 34a09108783e3e9be120e438958cd13ba9991de34e1a6cf0ff1b7ce0e97c2011
+SHA512: d0268047b16b3fd2dc0353fd3ef79d30447c17eae1906d2ce219ea482c804c0f54e04fb49d2a8e9afee8c8afce5a5ce1d4a4c8a9e40098bc7a620501b7e1f4fc
 Homepage: https://github.com/ProjectDEV-git/Axon-OS
 Description: Axon OS desktop components
  The Axon AI services, apps, GNOME Shell extension, theme and system
